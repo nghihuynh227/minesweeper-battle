@@ -1,9 +1,10 @@
 
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const W=26,H=20,S=32, arena=document.querySelector('.arena'), canvas=document.getElementById('canvas');
 let renderer;
-try{renderer=new T.WebGLRenderer({antialias:true,alpha:false});}catch(e){console.warn('WebGL unavailable. Using 2D.',e)}
+try{renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});}catch(e){console.warn('WebGL unavailable. Using 2D.',e)}
 if(renderer){
 renderer.setPixelRatio(1);renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;
 const view=renderer.domElement;let contextLost=false;
@@ -46,6 +47,7 @@ async function loadEffects(){
     composer.addPass(new RenderPass(scene,camera));
     composer.addPass(new UnrealBloomPass(new T.Vector2(832,640),.32,.5,1.25));
     composer.addPass(new OutputPass());
+    layoutKey='';
     resize();
   }catch(e){console.warn('Postprocessing unavailable',e)}
   finally{loadingEffects=false}
@@ -54,17 +56,17 @@ const quality=document.createElement('button');
 toggle.after(quality);
 const profiles=[
   {name:'Hiệu năng',scale:.55,shadows:false,high:false},
-  {name:'Cân bằng',scale:1,shadows:true,high:false},
+  {name:'Cân bằng',scale:.78,shadows:false,high:false},
   {name:'Chi tiết',scale:Math.min(devicePixelRatio,1.4),shadows:true,high:true}
 ];
-let profile=profiles[localStorage.getItem('iron-front-graphics')]??profiles[1];
+let profile=profiles[localStorage.getItem('iron-front-render-profile')]??profiles[1];
 let high=profile.high,renderScale=profile.scale;
 renderer.shadowMap.enabled=profile.shadows;
 quality.textContent='Đồ họa: '+profile.name;
 quality.onclick=()=>{
   const index=(profiles.indexOf(profile)+1)%profiles.length;
   profile=profiles[index];
-  localStorage.setItem('iron-front-graphics',String(index));
+  localStorage.setItem('iron-front-render-profile',String(index));
   quality.textContent='Đồ họa: '+profile.name;
   renderScale=profile.scale;
   renderer.shadowMap.enabled=profile.shadows;
@@ -85,32 +87,29 @@ let perfStart=performance.now(),perfFrames=0,slowWindows=0,fastWindows=0;
 function sampleFPS(t){
   perfFrames++;
   const dt=t-perfStart;
-  if(dt<1200)return;
+  if(dt<750)return;
   const fps=Math.round(perfFrames*1000/dt);
   fpsLabel.textContent=fps+' FPS · '+Math.round(renderScale*100)+'%';
   perfStart=t;
   perfFrames=0;
-  if(profile!==profiles[1])return;
-  if(fps<43){slowWindows++;fastWindows=0}
+  if(profile===profiles[2])return;
+  if(fps<46){slowWindows++;fastWindows=0}
   else if(fps>56){fastWindows++;slowWindows=0}
   else{slowWindows=fastWindows=0}
-  if(slowWindows>=1&&renderScale>.55){
-    renderScale=Math.max(.55,renderScale-.15);
-    if(renderScale<.66)renderer.shadowMap.enabled=false;
+  const minimum=profile===profiles[0]?.38:.42;
+  const maximum=profile===profiles[0]?.55:1;
+  if(slowWindows>=1&&renderScale>minimum){
+    renderScale=Math.max(minimum,renderScale*(fps<25?.72:.87));
     slowWindows=0;
     resize();
-  }else if(fastWindows>=5&&renderScale<1){
-    renderScale=Math.min(1,renderScale+.1);
-    if(renderScale>=.8&&!renderer.shadowMap.enabled){
-      renderer.shadowMap.enabled=true;
-      renderer.shadowMap.needsUpdate=true;
-    }
+  }else if(fastWindows>=6&&renderScale<maximum){
+    renderScale=Math.min(maximum,renderScale+.07);
     fastWindows=0;
     resize();
   }
 }
 const materials=new Map(), geos=new Map();
-function mat(c){if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.78,flatShading:true,envMapIntensity:.15}));return materials.get(c)}
+function mat(c){if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return materials.get(c)}
 function geo(type,a,b,c){let key=[type,a,b,c].join();if(!geos.has(key))geos.set(key,type==='box'?new T.BoxGeometry(a,b,c):type==='cone'?new T.ConeGeometry(a,b,c||7):type==='cyl'?new T.CylinderGeometry(a,a,b,c||10):new T.IcosahedronGeometry(a,b||0));return geos.get(key)}
 function mesh(g,type,color,a,b,c,x=0,y=0,z=0){let m=new T.Mesh(geo(type,a,b,c),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m}
 function box(g,c,w,h,d,x,y,z){return mesh(g,'box',c,w,h,d,x,y,z)}
@@ -118,12 +117,12 @@ const ground=new T.Group(), walls=new T.Group(), units=new T.Group(), dynamic=ne
 function clear(g){for(let child of [...g.children]){child.traverse(m=>{if(m.userData.ownedMaterial)m.material.dispose();if(m.userData.ownedGeometry)m.geometry.dispose();if(m.isInstancedMesh)m.dispose()});g.remove(child)}}
 // Normalize primitive sizes into shared unit meshes; use per-instance tint.
 // Keep authored GLB and vertex-colored crowns in their own shared batches.
-const batchGeometry=new Map(),batchMaterial=new T.MeshStandardMaterial({color:0xffffff,roughness:.78,flatShading:true,envMapIntensity:.15});
+const batchGeometry=new Map(),batchMaterial=new T.MeshLambertMaterial({color:0xffffff,flatShading:true});
 function batchGround(){
  ground.updateMatrixWorld(true);let groups=new Map(),scale=new T.Vector3(),scaleMatrix=new T.Matrix4();
  ground.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||Array.isArray(m.material)||m.userData.ownedMaterial||m.userData.ownedGeometry)return;
  let geom=m.geometry,material=m.material,params=geom.parameters||{},key=geom.uuid,normalized=false;scale.set(1,1,1);
- if(!geom.attributes.color&&material.isMeshStandardMaterial&&!material.map&&!material.transparent&&material.emissive.getHex()===0){
+ if(!geom.attributes.color&&material.isMeshLambertMaterial&&!material.map&&!material.transparent&&material.emissive.getHex()===0){
  let kind=geom.type;
  if(kind==='BoxGeometry'){key='box';scale.set(params.width,params.height,params.depth);if(!batchGeometry.has(key))batchGeometry.set(key,new T.BoxGeometry(1,1,1));normalized=true}
  else if(kind==='ConeGeometry'){key='cone'+params.radialSegments;scale.set(params.radius,params.height,params.radius);if(!batchGeometry.has(key))batchGeometry.set(key,new T.ConeGeometry(1,1,params.radialSegments));normalized=true}
@@ -139,7 +138,7 @@ function batchGround(){
  ground.updateMatrixWorld(true);ground.traverse(o=>{o.matrixAutoUpdate=false}); 
 }
 const modelLibrary=new Map();
-const naturalMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,envMapIntensity:.12,flatShading:true});
+const naturalMaterial=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
 function recolorModel(root,key){root.updateMatrixWorld(true);let bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3()),v=new T.Vector3(),color=new T.Color();root.traverse(m=>{if(!m.isMesh||!m.geometry.attributes.position)return;let geom=m.geometry.clone(),p=geom.attributes.position,col=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);let h=(v.y-bounds.min.y)/Math.max(.001,size.y),n=.86+.14*Math.sin(v.x*17+v.z*13+v.y*11);let hue;if(key==='tree'||key==='pine'||key==='pineSnow'){hue=h<.17?0x69462d: h<.48?0x284c21:h<.72?0x4e702b:0x7a9639}else if(key==='rock'||key==='cliff')hue=h<.3?0x69685e:h<.66?0x9b9684:0xc7bda8;else if(key==='bush'||key==='grass')hue=h<.35?0x34572a:0x668b35;else if(key==='flower')hue=h<.55?0x4b7429:0xe9b752;else if(key==='bridge')hue=0x8b633b;else if(key==='cactus')hue=0x58834d;else hue=h<.4?0x8b7f6e:0xbcae98;color.setHex(hue).multiplyScalar(n);col[i*3]=color.r;col[i*3+1]=color.g;col[i*3+2]=color.b}geom.setAttribute('color',new T.BufferAttribute(col,3));m.geometry=geom;m.material=naturalMaterial})}
 let modelEpoch=0;
 
@@ -152,9 +151,9 @@ const names=["Forest Valley","Lost Temple","Desert Canyon","River Kingdom","Froz
 function rand(x,y,n=0){let v=Math.sin(x*127.1+y*311.7+n*91.7)*43758.5453;return v-Math.floor(v)}
 // Sculpted conifer crown: jagged skirts, overlapping tiers and per-vertex canopy shading.
 const pineGeom=new Map();
-function pineTier(k){if(pineGeom.has(k))return pineGeom.get(k);let pos=[],colors=[],indices=[],rings=4,N=14;for(let j=0;j<rings;j++)for(let i=0;i<N;i++){let a=i/N*Math.PI*2,rad=[1,.83,.48,.045][j]*(1+.09*Math.sin(i*4+k)),height=[0,.19,.53,1][j]-(j===0&&i%2? .12:0);pos.push(Math.cos(a)*rad,height,Math.sin(a)*rad);let color=new T.Color([0x294923,0x46692b,0x688637,0x8ba54b][j]).multiplyScalar(.88+.12*rand(i,k,j));colors.push(color.r,color.g,color.b)}for(let j=0;j<rings-1;j++)for(let i=0;i<N;i++){let a=j*N+i,b=j*N+(i+1)%N;indices.push(a,b,b+N,a,b+N,a+N)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();pineGeom.set(k,g);return g}
-const pineMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:T.DoubleSide,envMapIntensity:.08});
-function tree(g,x,z,c,scale=1){let n=rand(x,z),p=new T.Group();p.position.set(x,0,z);p.scale.setScalar(scale);p.rotation.y=n*6.28;g.add(p);mesh(p,'cyl',0x62442d,2.9,19,7,0,9,0);for(let i=0;i<4;i++){let m=new T.Mesh(pineTier(i),pineMaterial);m.scale.set(14-i*2.65,22-i*2,14-i*2.65);m.position.y=8+i*9;m.rotation.y=i*.64;m.castShadow=true;m.receiveShadow=true;p.add(m)}return p}
+function pineTier(k){if(pineGeom.has(k))return pineGeom.get(k);let pos=[],colors=[],indices=[],rings=4,N=8;for(let j=0;j<rings;j++)for(let i=0;i<N;i++){let a=i/N*Math.PI*2,rad=[1,.83,.48,.045][j]*(1+.09*Math.sin(i*4+k)),height=[0,.19,.53,1][j]-(j===0&&i%2? .12:0);pos.push(Math.cos(a)*rad,height,Math.sin(a)*rad);let color=new T.Color([0x294923,0x46692b,0x688637,0x8ba54b][j]).multiplyScalar(.88+.12*rand(i,k,j));colors.push(color.r,color.g,color.b)}for(let j=0;j<rings-1;j++)for(let i=0;i<N;i++){let a=j*N+i,b=j*N+(i+1)%N;indices.push(a,b,b+N,a,b+N,a+N)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();pineGeom.set(k,g);return g}
+const pineMaterial=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide});
+function tree(g,x,z,c,scale=1){let n=rand(x,z),p=new T.Group();p.position.set(x,0,z);p.scale.setScalar(scale);p.rotation.y=n*6.28;g.add(p);mesh(p,'cyl',0x62442d,2.9,19,7,0,9,0);for(let i=0;i<3;i++){let m=new T.Mesh(pineTier(0),pineMaterial);m.scale.set(14-i*3.05,25-i*3,14-i*3.05);m.position.y=8+i*11;m.rotation.y=i*.64;m.castShadow=true;m.receiveShadow=true;p.add(m)}return p}
 function ruin(g,x,z,kind){let p=new T.Group();p.position.set(x,0,z);g.add(p);let stone=0xa99c83;box(p,0x716b5f,36,4,36,0,2,0);box(p,stone,30,4,30,0,6,0);for(let dx of [-11,11]){box(p,stone,7,30,9,dx,23,0);box(p,0xc6b99f,10,4,13,dx,39,0);box(p,0x827d68,10,4,13,dx,10,0)}if(kind===0){box(p,stone,32,8,14,0,44,0);box(p,0xc6b99f,36,4,17,0,50,0)}else{box(p,stone,12,8,14,-10,44,0)}return p}
 function scenery(s,grass,dirt,green){
 const winter=s.map==='Frozen Fortress',desert=s.map==='Desert Canyon',temple=s.map==='Lost Temple',river=s.map==='River Kingdom';
@@ -171,7 +170,7 @@ for(let y=3;y<17;y++)for(let x=2;x<24;x++){let v=s.tiles[y*W+x];if(v!==0&&v!==4&
 function landscapeRelief(s){
  const desert=s.map==='Desert Canyon',winter=s.map==='Frozen Fortress',temple=s.map==='Lost Temple',river=s.map==='River Kingdom';
  const low=desert?0x80563a:winter?0x667e8e:temple?0x62605b:0x48563b,high=desert?0xc08b54:winter?0xb5c9d4:temple?0xa59981:0x748359;
- const material=new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:T.DoubleSide,envMapIntensity:.08});
+ const material=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide});
  // Back and lateral relief only: the foreground stays open, so tanks remain visible.
  function ridge(side,back=false){
  let vertices=[],indices=[],colors=[],N=back?29:23,rows=4;
@@ -317,7 +316,7 @@ function terrain(s){
  g.save();g.scale(sx,sz);for(let j=0;j<1100;j++){let x=rand(j,73)*832,z=rand(j,74)*640,t=s.tiles[Math.min(19,Math.floor(z/32))*W+Math.min(25,Math.floor(x/32))];if(t!==0&&t!==4)continue;let a=rand(j,75);g.strokeStyle=winter?'#b3c8d0':desert?'#c39658':a>.5?'#c6d38c':'#5d7842';g.globalAlpha=.20+a*.18;g.lineWidth=.7;g.beginPath();g.moveTo(x,z);g.lineTo(x+1.5+a*2,z-2-a*3);g.stroke()}g.restore();
  if(temple){g.save();g.scale(sx,sz);for(let side of [0,1]){let yy=side?480:0;g.fillStyle='#c6b59a';g.globalAlpha=.45;g.fillRect(286,yy,260,160);g.strokeStyle='#8c806c';g.lineWidth=.75;for(let y=yy;y<yy+160;y+=16)for(let x=286;x<546;x+=24)g.strokeRect(x+(Math.round((y-yy)/16)%2)*4,y,24,16)}g.restore();}
  let map=new T.CanvasTexture(tex);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);if(ground.userData.texture)ground.userData.texture.dispose();ground.userData.texture=map;
- box(ground,temple?0x504657:0x5e5c4e,866,28,674,0,-17,0);let floor=box(ground,0xffffff,832,5,640,0,-3,0);floor.material=new T.MeshStandardMaterial({map,roughness:1});floor.userData.ownedMaterial=true;floor.castShadow=false;
+ box(ground,temple?0x504657:0x5e5c4e,866,28,674,0,-17,0);let floor=box(ground,0xffffff,832,5,640,0,-3,0);floor.material=new T.MeshLambertMaterial({map});floor.userData.ownedMaterial=true;floor.castShadow=false;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=s.tiles[y*W+x],xx=x*32+16-416,z=y*32+16-320,r=rand(x,y);
  if(v===2&&(y===3||y===16)&&x>=10&&x<=15){let col=temple?0xb9aa8d:desert?0xc28c57:winter?0xa4bbc9:0x81958b;box(ground,0x495650,32,5,32,xx,2.5,z);box(ground,col,32,31,30,xx,20,z);box(ground,new T.Color(col).multiplyScalar(1.22).getHex(),32,4,32,xx,37,z);for(let dx of [-9,9])box(ground,new T.Color(col).multiplyScalar(.8).getHex(),3,29,31,xx+dx,19,z);if(x===10||x===15){box(ground,col,27,10,27,xx,43,z);box(ground,0x48575a,23,4,23,xx,50,z)}}
  else if(v===2){let near=0;for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(x+dx>=0&&x+dx<W&&y+dy>=0&&y+dy<H&&s.tiles[(y+dy)*W+x+dx]===2)near++;
@@ -344,34 +343,60 @@ function terrain(s){
 const contactTexture=(()=>{let cv=document.createElement('canvas');cv.width=cv.height=64;let x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,4,32,32,31);gr.addColorStop(0,'rgba(12,20,18,.72)');gr.addColorStop(.55,'rgba(12,20,18,.35)');gr.addColorStop(1,'rgba(12,20,18,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new T.CanvasTexture(cv)})();
 function contact(g,size){let m=new T.Mesh(new T.PlaneGeometry(size,size),new T.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));m.rotation.x=-Math.PI/2;m.position.y=.7;m.userData.ownedGeometry=true;m.userData.ownedMaterial=true;g.add(m)}
 function ring(g,c,r){let m=new T.Mesh(new T.RingGeometry(r-1.6,r,40),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.8,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.8;m.userData.ownedGeometry=true;m.userData.ownedMaterial=true;g.add(m);return m}
+const unitMaterial=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
+function batchUnit(group,animated=[]){
+  group.updateMatrixWorld(true);
+  const inverse=group.matrixWorld.clone().invert(),pieces=[],originals=[];
+  for(const mesh of group.children){
+    if(!mesh.isMesh||!mesh.material.isMeshLambertMaterial||animated.includes(mesh))continue;
+    const geometry=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();
+    geometry.applyMatrix4(inverse.clone().multiply(mesh.matrixWorld));
+    geometry.deleteAttribute('uv');
+    const colors=new Float32Array(geometry.attributes.position.count*3);
+    for(let i=0;i<colors.length;i+=3)mesh.material.color.toArray(colors,i);
+    geometry.setAttribute('color',new T.BufferAttribute(colors,3));
+    pieces.push(geometry);
+    originals.push(mesh);
+  }
+  const merged=mergeGeometries(pieces);
+  pieces.forEach(geometry=>geometry.dispose());
+  if(!merged)return;
+  for(const mesh of originals){
+    if(mesh.userData.ownedGeometry)mesh.geometry.dispose();
+    mesh.removeFromParent();
+  }
+  const unit=new T.Mesh(merged,unitMaterial);
+  unit.castShadow=unit.receiveShadow=true;
+  unit.userData.ownedGeometry=true;
+  group.add(unit);
+}
 function makeTank(team,bot){
 let g=new T.Group(),body=new T.Group();g.add(body);
 let color=team?0xd94f32:0x2686c7,light=team?0xff9b5d:0x79caff,metal=0x697b80;
 contact(g,55);ring(g,color,20);
-function bevel(w,h,d,rad,c,x,y,z){let sh=new T.Shape();let X=w/2,Y=d/2;sh.moveTo(-X+rad,-Y);sh.lineTo(X-rad,-Y);sh.quadraticCurveTo(X,-Y,X,-Y+rad);sh.lineTo(X,Y-rad);sh.quadraticCurveTo(X,Y,X-rad,Y);sh.lineTo(-X+rad,Y);sh.quadraticCurveTo(-X,Y,-X,Y-rad);sh.lineTo(-X,-Y+rad);sh.quadraticCurveTo(-X,-Y,-X+rad,-Y);let geom=new T.ExtrudeGeometry(sh,{depth:h,bevelEnabled:true,bevelSize:1.3,bevelThickness:1.3,bevelSegments:2,steps:1,curveSegments:3});geom.rotateX(-Math.PI/2);geom.translate(0,-h/2,0);let m=new T.Mesh(geom,mat(c));m.castShadow=true;m.receiveShadow=true;m.position.set(x,y,z);body.add(m);return m}
+function bevel(w,h,d,rad,c,x,y,z){let sh=new T.Shape();let X=w/2,Y=d/2;sh.moveTo(-X+rad,-Y);sh.lineTo(X-rad,-Y);sh.quadraticCurveTo(X,-Y,X,-Y+rad);sh.lineTo(X,Y-rad);sh.quadraticCurveTo(X,Y,X-rad,Y);sh.lineTo(-X+rad,Y);sh.quadraticCurveTo(-X,Y,-X,Y-rad);sh.lineTo(-X,-Y+rad);sh.quadraticCurveTo(-X,-Y,-X+rad,-Y);let geom=new T.ExtrudeGeometry(sh,{depth:h,bevelEnabled:true,bevelSize:1.3,bevelThickness:1.3,bevelSegments:2,steps:1,curveSegments:3});geom.rotateX(-Math.PI/2);geom.translate(0,-h/2,0);let m=new T.Mesh(geom,mat(c));m.castShadow=true;m.receiveShadow=true;m.position.set(x,y,z);m.userData.ownedGeometry=true;body.add(m);return m}
 for(let x of [-12,12]){bevel(8,9,28,3,0x30383d,x,6,0);for(let z=-11;z<=11;z+=4)box(body,0x748082,8.4,1.4,1.8,x,11,z);for(let z of [-9,-3,3,9]){let w=mesh(body,'cyl',0x7f9193,3.9,2,12,x+Math.sign(x)*3.9,6,z);w.rotation.z=Math.PI/2;let hub=mesh(body,'cyl',0x343e44,1.6,2.4,8,x+Math.sign(x)*4.8,6,z);hub.rotation.z=Math.PI/2}}
 bevel(22,8,27,5,0x384d55,0,11,0);bevel(21,6,24,5,color,0,16,0);bevel(17,2,8,3,light,0,20,-7);bevel(12,2,6,2,0x394b54,0,20,8);for(let z of [6,8,10])box(body,metal,10,.6,1,0,21,z);
 bevel(16,7,16,5,color,0,24,0);bevel(12,2,12,4,light,0,29,0);let hatch=mesh(body,'cyl',0x43535a,3,2,12,3,31,1);
 let collar=mesh(body,'cyl',metal,4.3,7,12,0,25,-8);collar.rotation.x=Math.PI/2;let barrel=mesh(body,'cyl',0x50646c,2.7,16,12,0,25,-17);barrel.rotation.x=Math.PI/2;let tip=mesh(body,'cyl',light,3.6,5,12,0,25,-25);tip.rotation.x=Math.PI/2;
 for(let x of [-7,7]){bevel(3,2,3,1,0xffe5a8,x,20,-11);bevel(3,2,3,1,0x9c3f25,x,20,11)}
-if(bot)body.scale.setScalar(.78);let shield=new T.Mesh(new T.SphereGeometry(21,24,16),new T.MeshBasicMaterial({color:light,transparent:true,opacity:.13,wireframe:true}));shield.position.y=13;g.add(shield);g.userData={body,shield,barrel,tip,collar};units.add(g);return g}
+batchUnit(body,[barrel,tip,collar]);if(bot)body.scale.setScalar(.78);let shield=new T.Mesh(new T.SphereGeometry(21,12,8),new T.MeshBasicMaterial({color:light,transparent:true,opacity:.13,wireframe:true}));shield.position.y=13;g.add(shield);g.userData={body,shield,barrel,tip,collar};units.add(g);return g}
 function makeBase(i,theme){let g=new T.Group(),c=i?0xe35a39:0x338bdc;contact(g,68);ring(g,c,28);box(g,0x515b5c,45,6,45,0,3,0);box(g,0x859797,35,20,35,0,15,0);box(g,c,37,5,37,0,27,0);box(g,0x3a454c,19,12,19,0,33,0);mesh(g,'cyl',c,10,5,8,0,42,0);for(let x of [-14,14])for(let z of [-14,14]){box(g,0x56636a,8,26,8,x,16,z);box(g,0xc6c9ad,9,4,9,x,30,z)}for(let side of [-1,1]){box(g,0x263a45,16,9,1,0,17,side*18);box(g,c,3,7,1,0,17,side*19);for(let x of [-8,8])box(g,0xf0d49b,3,3,2,x,10,side*19)}mesh(g,'cyl',0x53616a,1.2,15,7,9,40,9);box(g,c,10,6,1,14,46,9);let stone=theme==='Lost Temple'?0xb8a78a:theme==='Desert Canyon'?0xb6824d:theme==='Frozen Fortress'?0xa1b7c4:0x6e8270;
 if(theme==='Lost Temple'){for(let x of [-18,18]){mesh(g,'cyl',stone,3.2,27,8,x,16,15);box(g,0xd4c6a5,9,4,9,x,31,15)}box(g,stone,43,5,38,0,30,0)}
 else if(theme==='Desert Canyon'){for(let x of [-17,17])box(g,stone,7,23,34,x,14,0);box(g,0xd5aa72,41,3,37,0,29,0)}
 else if(theme==='Frozen Fortress'){for(let x of [-17,17])for(let z of [-15,15])box(g,0xdde9ed,10,5,10,x,32,z);box(g,0xbad1dc,42,3,40,0,28,0)}
 else if(theme==='River Kingdom'){for(let x of [-19,19]){box(g,0x7b674a,4,5,39,x,2.5,0);for(let z of [-16,16])box(g,0x816844,5,18,5,x,11,z)}}
 else{for(let x of [-17,17])for(let z of [-16,16]){let m=mesh(g,'rock',stone,6,1,0,x,4,z);m.scale.y=.65}}
-g.userData.theme=theme;g.position.set(0,0,i?272:-272);units.add(g);return g}
+batchUnit(g);g.userData.theme=theme;g.position.set(0,0,i?272:-272);units.add(g);return g}
 const labelLayer=document.createElement('div');labelLayer.style.cssText='position:absolute;inset:8px;pointer-events:none;overflow:hidden';arena.insertBefore(labelLayer,document.getElementById('overlay'));
-function label(i){if(!labels[i]){let el=document.createElement('div');el.style.cssText='position:absolute;transform:translate(-50%,-100%);text-align:center;font:900 12px system-ui;color:white;text-shadow:0 1px 3px black;white-space:nowrap';let name=document.createElement('div'),bar=document.createElement('div'),fill=document.createElement('div');bar.style.cssText='width:46px;height:7px;border:2px solid #172328;background:#29323a;border-radius:4px;overflow:hidden';fill.style.height='100%';bar.append(fill);el.append(name,bar);labelLayer.append(el);labels[i]={el,name,fill}}return labels[i]}
+function label(i){if(!labels[i]){let el=document.createElement('div');el.style.cssText='position:absolute;left:0;top:0;will-change:transform;text-align:center;font:900 12px system-ui;color:white;text-shadow:0 1px 3px black;white-space:nowrap';let name=document.createElement('div'),bar=document.createElement('div'),fill=document.createElement('div');bar.style.cssText='width:46px;height:7px;border:2px solid #172328;background:#29323a;border-radius:4px;overflow:hidden';fill.style.height='100%';bar.append(fill);el.append(name,bar);labelLayer.append(el);labels[i]={el,name,fill}}return labels[i]}
 const labelPosition=new T.Vector3();
 function updateLabel(i,g,name,hp,max,team){
   const l=label(i);
   labelPosition.set(g.position.x,i<2?54:36,g.position.z).project(camera);
   l.el.hidden=!g.visible||Math.abs(labelPosition.x)>1.02||Math.abs(labelPosition.y)>1.02;
   if(l.el.hidden)return;
-  l.el.style.left=((labelPosition.x+1)*50)+'%';
-  l.el.style.top=((1-labelPosition.y)*50)+'%';
+  l.el.style.transform='translate3d('+((labelPosition.x+1)*labelWidth/2)+'px,'+((1-labelPosition.y)*labelHeight/2)+'px,0) translate(-50%,-100%)';
   const key=name+'|'+hp+'|'+team;
   if(l.key===key)return;
   l.key=key;
@@ -385,13 +410,13 @@ const mc=mini.getContext('2d');let lastMini=0;
 function minimap(s){mini.style.display=enabled&&closeCamera?'block':'none';if(!closeCamera||performance.now()-lastMini<100)return;lastMini=performance.now();mc.fillStyle='#293d2b';mc.fillRect(0,0,208,160);let cols=['#6e8454','#b98b59','#89928c','#416d99','#2f5c37','#a8c7d2'];for(let i=0;i<s.tiles.length;i++){mc.fillStyle=cols[s.tiles[i]]||cols[0];mc.fillRect(i%W*8,Math.floor(i/W)*8,8,8)}for(let i=0;i<2;i++){mc.fillStyle=i?'#f27456':'#4cb9ff';mc.fillRect(100,(i?592:48)/4-4,8,8)}for(let [i,p] of [...s.players,...(s.bots||[])].entries()){if(!p||p.dead)continue;mc.fillStyle=(i<2?i:p.team)?'#ff7058':'#39baff';mc.beginPath();mc.arc(p.x/4,p.y/4,3.1,0,Math.PI*2);mc.fill()}mc.strokeStyle='#ffffffbc';mc.lineWidth=1.1;mc.strokeRect((focusX+416-340)/4,(focusZ+320-330)/4,170,165)}
 const shots=[], items=[], blasts=[];const sparks=[], smoke=[], flashes=[], trail=[];let previousHP=[],previousBase=[],previousRound=null,seenShots=new Set(),seenHits=new Set(),shake=0,lastFrame=performance.now();const puffs=[];const flashEvents=[];const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function puff(x,z,now,size=1){puffs.push({x,z,born:now,size});if(puffs.length>16)puffs.shift()}
-function combatFeedback(s,now){const roundKey=s.code+':'+s.round;if(previousRound!==roundKey){previousRound=roundKey;previousHP=[];previousBase=[];seenShots.clear();seenHits.clear();puffs.length=0;flashEvents.length=0;shake=0}
+function combatFeedback(s,now,position,t){const roundKey=s.code+':'+s.round;if(previousRound!==roundKey){previousRound=roundKey;previousHP=[];previousBase=[];seenShots.clear();seenHits.clear();puffs.length=0;flashEvents.length=0;shake=0}
 let all=[s.players[0],s.players[1],...(s.bots||[])];all.forEach((p,i)=>{if(!p)return;if(previousHP[i]!=null&&p.hp<previousHP[i]){shake=Math.max(shake,p.hp===0?9:5);puff(p.x-416,p.y-320,now,p.hp===0?2:1)}previousHP[i]=p.hp});
 s.bases.forEach((hp,i)=>{if(previousBase[i]!=null&&hp<previousBase[i]){shake=Math.max(shake,hp===0?17:10);puff(0,i?272:-272,now,3)}previousBase[i]=hp});
 let active=new Set();for(let b of s.bullets){let key=[b.owner,!!b.bot,b.until].join(':');active.add(key);if(!seenShots.has(key)){let i=b.owner+(b.bot?2:0),p=all[i];if(p){let d=[[0,-1],[1,0],[0,1],[-1,0]][b.dir];flashEvents.push({x:p.x-416+d[0]*28,z:p.y-320+d[1]*28,born:now});if(tanks[i])tanks[i].userData.recoil=now;if(i===s.you)shake=Math.max(shake,2.5)}}}seenShots=active;
 let hits=new Set();for(let f of s.fx){let key=f.x+':'+f.y+':'+f.until;hits.add(key);if(!seenHits.has(key)){puff(f.x-416,f.y-320,now,.7);shake=Math.max(shake,1.8)}}seenHits=hits;
-let target=s.players[s.you],preview=s.code==='PREVIEW';let tx=closeCamera&&!preview&&target?T.MathUtils.clamp(target.x-416,-180,180):0,tz=closeCamera&&!preview&&target?T.MathUtils.clamp(target.y-320,-160,160):0;focusX+=(tx-focusX)*.12;focusZ+=(tz-focusZ)*.12;let dt=Math.min(50,performance.now()-lastFrame);lastFrame=performance.now();shake*=Math.exp(-dt/130);const motion=reducedMotion.matches?0:shake;let dx=Math.sin(now*.095)*motion,dz=Math.cos(now*.117)*motion;camera.position.set(focusX+dx,overhead?1170:700+dz*.3,(overhead?770:965)+focusZ+dz);camera.lookAt(focusX+dx,8,focusZ+dz);camera.updateMatrixWorld(true);
-for(let i=0;i<tanks.length;i++){let u=tanks[i].userData,amount=u.recoil?Math.max(0,1-(now-u.recoil)/170)*5:0;u.barrel.position.z=-17+amount;u.tip.position.z=-25+amount;u.collar.position.z=-8+amount*.5}
+let target=position.players[s.you],preview=s.code==='PREVIEW';let tx=closeCamera&&!preview&&target?T.MathUtils.clamp(target.x-416,-180,180):0,tz=closeCamera&&!preview&&target?T.MathUtils.clamp(target.y-320,-160,160):0;let dt=Math.min(80,Math.max(0,t-lastFrame));lastFrame=t;const follow=1-Math.exp(-dt/85);focusX+=(tx-focusX)*follow;focusZ+=(tz-focusZ)*follow;shake*=Math.exp(-dt/130);const motion=reducedMotion.matches?0:shake;let dx=Math.sin(now*.095)*motion,dz=Math.cos(now*.117)*motion;camera.position.set(focusX+dx,overhead?1170:700+dz*.3,(overhead?770:965)+focusZ+dz);camera.lookAt(focusX+dx,8,focusZ+dz);camera.updateMatrixWorld(true);
+for(const tank of tanks){if(!tank)continue;let u=tank.userData,amount=u.recoil?Math.max(0,1-(now-u.recoil)/170)*5:0;u.barrel.position.z=-17+amount;u.tip.position.z=-25+amount;u.collar.position.z=-8+amount*.5}
 }
 function extraEffects(now){for(let i=puffs.length-1;i>=0;i--)if(now-puffs[i].born>1050)puffs.splice(i,1);for(let i=flashEvents.length-1;i>=0;i--)if(now-flashEvents[i].born>140)flashEvents.splice(i,1);
 const density=high?4:profile.shadows?2:1;
@@ -401,14 +426,31 @@ for(let i=0;i<Math.max(flashes.length,flashEvents.length);i++){let p=flashEvents
 
 function updateUnitShadows(g){g.traverse(m=>{if(m.isMesh){if(m.userData.originalCast===undefined)m.userData.originalCast=m.castShadow;m.castShadow=high&&m.userData.originalCast}})}
 function pool(arr,i,create){if(!arr[i]){arr[i]=create();if(arr[i].parent===units)updateUnitShadows(arr[i]);else if(arr[i].parent===dynamic)arr[i].traverse(m=>{if(m.isMesh)m.castShadow=false})}return arr[i]}
-function resize(){let w=Math.max(300,view.clientWidth||832),h=w*640/832;renderer.setPixelRatio(renderScale);renderer.setSize(w,h,false);if(composer&&high){composer.setPixelRatio(renderScale);composer.setSize(w,h);}let extent=closeCamera?315:495;camera.left=-extent;camera.right=extent;camera.top=extent*h/w;camera.bottom=-extent*h/w;camera.updateProjectionMatrix()}
+let labelWidth=0,labelHeight=0,layoutKey='';
+function resizePostprocessing(w,h){if(composer&&high){composer.setPixelRatio(renderScale);composer.setSize(w,h)}}
+function resize(){const width=view.clientWidth;if(!width)return;const w=Math.max(300,width),h=w*640/832;const key=[w,renderScale,high,closeCamera].join(':');if(key===layoutKey)return;layoutKey=key;labelWidth=width;labelHeight=width*640/832;renderer.setPixelRatio(renderScale);renderer.setSize(w,h,false);resizePostprocessing(w,h);let extent=closeCamera?315:495;camera.left=-extent;camera.right=extent;camera.top=extent*h/w;camera.bottom=-extent*h/w;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(arena);resize();
-function frame(t=performance.now()){requestAnimationFrame(frame);let s=window.tankState?.();if(!enabled||document.hidden||!s||!view.clientWidth){perfStart=t;perfFrames=0;return;}terrain(s);sampleFPS(t);let now=s.now+(Date.now()-(window.tankReceived||Date.now()));combatFeedback(s,now);for(let i=0;i<2;i++){if(bases[i]&&bases[i].userData.theme!==s.map){clear(bases[i]);units.remove(bases[i]);bases[i]=null}let g=pool(bases,i,()=>makeBase(i,s.map));g.visible=s.bases[i]>0;updateLabel(i,g,'HQ '+s.bases[i]+'/6',s.bases[i],6,i)}
-let all=[s.players[0],s.players[1],...(s.bots||[])];for(let i=0;i<4;i++){let p=all[i],team=i%2,g=pool(tanks,i,()=>makeTank(team,i>=2));g.visible=!!p&&!p.dead;if(!p){if(labels[i+2])labels[i+2].el.hidden=true;continue}let x=p.x-416,z=p.y-320;if(!g.userData.init||Math.hypot(g.position.x-x,g.position.z-z)>75){g.position.set(x,0,z);g.userData.init=true}else{g.position.x+=(x-g.position.x)*.32;g.position.z+=(z-g.position.z)*.32}{let a=-p.dir*Math.PI/2,old=g.userData.body.rotation.y;g.userData.body.rotation.y=old+Math.atan2(Math.sin(a-old),Math.cos(a-old))*.35};g.userData.shield.visible=p.shield>now;updateLabel(i+2,g,i>=2?'AI':p.name+(i===s.you?' • YOU':''),p.hp,i>=2?1:2,team)}
+function frame(t=performance.now()){requestAnimationFrame(frame);let s=window.tankState?.();if(!enabled||document.hidden||!s||!labelWidth){perfStart=t;perfFrames=0;return;}terrain(s);sampleFPS(t);let now=s.now+(Date.now()-(window.tankReceived||Date.now()));const position=window.tankMotion(t)??s;combatFeedback(s,now,position,t);for(let i=0;i<2;i++){if(bases[i]&&bases[i].userData.theme!==s.map){clear(bases[i]);units.remove(bases[i]);bases[i]=null}let g=pool(bases,i,()=>makeBase(i,s.map));g.visible=s.bases[i]>0;updateLabel(i,g,'HQ '+s.bases[i]+'/6',s.bases[i],6,i)}
+const all=[position.players[0],position.players[1],...position.bots];
+for(let i=0;i<4;i++){
+  const p=all[i],team=i%2;
+  if(!p){
+    if(tanks[i])tanks[i].visible=false;
+    if(labels[i+2])labels[i+2].el.hidden=true;
+    continue;
+  }
+  const g=pool(tanks,i,()=>makeTank(team,i>=2));
+  g.visible=!p.dead;
+  g.position.set(p.x-416,0,p.y-320);
+  const angle=-p.dir*Math.PI/2,old=g.userData.body.rotation.y;
+  g.userData.body.rotation.y=old+Math.atan2(Math.sin(angle-old),Math.cos(angle-old))*.6;
+  g.userData.shield.visible=p.shield>now;
+  updateLabel(i+2,g,i>=2?'AI':p.name+(i===s.you?' • YOU':''),p.hp,i>=2?1:2,team);
+}
 for(let i=0;i<Math.max(shots.length,s.bullets.length);i++){let b=s.bullets[i],g=pool(shots,i,()=>{let g=new T.Group();let m=mesh(g,'cyl',0xffb442,2.5,11,8);m.rotation.x=Math.PI/2;m.material=new T.MeshBasicMaterial({color:new T.Color(2.0,1.1,.3),toneMapped:false});let t=mesh(g,'cyl',0xffac32,1.6,22,8,0,0,15);t.rotation.x=Math.PI/2;t.material=new T.MeshBasicMaterial({color:0xffa63b,transparent:true,opacity:.5,depthWrite:false});dynamic.add(g);return g});g.visible=!!b;if(b){const axis=[[0,-1],[1,0],[0,1],[-1,0]][b.dir];const advance=Math.min(12,Math.max(0,now-s.now)*.45);g.position.set(b.x-416+axis[0]*advance,15,b.y-320+axis[1]*advance);g.rotation.y=-b.dir*Math.PI/2}}
 for(let i=0;i<Math.max(items.length,(s.items||[]).length);i++){let b=(s.items||[])[i],g=pool(items,i,()=>{let g=new T.Group();box(g,0xd5d6ab,15,15,15,0,0,0);dynamic.add(g);return g});g.visible=!!b;if(b){g.position.set(b.x-416,12+Math.sin(now*.006)*3,b.y-320);g.rotation.y=now*.002;g.children[0].material=mat({repair:0x57d879,shield:0x57bbef,speed:0xf4b84c,fortify:0xdbc56a}[b.kind]||0xffffff)}}
 for(let i=0;i<Math.max(blasts.length,s.fx.length);i++){let b=s.fx[i],g=pool(blasts,i,()=>{let m=new T.Mesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:0xffad37,transparent:true}));dynamic.add(m);return m});g.visible=!!b&&b.until>now;if(g.visible){let t=Math.max(0,Math.min(1,1-(b.until-now)/300));g.position.set(b.x-416,9+t*15,b.y-320);g.scale.setScalar(5+t*20);g.material.opacity=1-t}}
-if(high&&performance.now()-shadowTime>250){renderer.shadowMap.needsUpdate=true;shadowTime=performance.now()}const sparkCount=high?7:profile.shadows?4:2;for(let i=0;i<Math.max(sparks.length,s.fx.length*sparkCount);i++){let f=s.fx[Math.floor(i/sparkCount)],k=i%sparkCount;let m=pool(sparks,i,()=>{let m=new T.Mesh(new T.IcosahedronGeometry(2,0),new T.MeshBasicMaterial({color:0xffdb78,transparent:true}));dynamic.add(m);return m});m.visible=!!f&&f.until>now;if(m.visible){let t=Math.max(0,1-(f.until-now)/300),a=k*2.399;m.position.set(f.x-416+Math.cos(a)*t*34,8+Math.sin(t*Math.PI)*26,f.y-320+Math.sin(a)*t*34);m.scale.setScalar(1.5-t);m.material.opacity=1-t}}extraEffects(now);minimap(s);if(high&&composer){try{composer.render()}catch(e){console.warn('Postprocessing disabled',e);composer=null;renderer.render(scene,camera)}}else renderer.render(scene,camera)}
+if(high&&performance.now()-shadowTime>250){renderer.shadowMap.needsUpdate=true;shadowTime=performance.now()}const sparkCount=high?7:profile.shadows?4:2;for(let i=0;i<Math.max(sparks.length,s.fx.length*sparkCount);i++){let f=s.fx[Math.floor(i/sparkCount)],k=i%sparkCount;let m=pool(sparks,i,()=>{let m=new T.Mesh(new T.IcosahedronGeometry(2,0),new T.MeshBasicMaterial({color:0xffdb78,transparent:true}));dynamic.add(m);return m});m.visible=!!f&&f.until>now;if(m.visible){let t=Math.max(0,1-(f.until-now)/300),a=k*2.399;m.position.set(f.x-416+Math.cos(a)*t*34,8+Math.sin(t*Math.PI)*26,f.y-320+Math.sin(a)*t*34);m.scale.setScalar(1.5-t);m.material.opacity=1-t}}extraEffects(now);minimap({...s,...position});if(high&&composer){try{composer.render()}catch(e){console.warn('Postprocessing disabled',e);composer=null;renderer.render(scene,camera)}}else renderer.render(scene,camera)}
 if(high)loadEffects();
 frame();
 }

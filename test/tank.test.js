@@ -7,7 +7,7 @@ const vm=require('node:vm');
 function game(){
   let now=100000;
   const context={
-    require,
+    require:require('node:module').createRequire(require.resolve('../tank')),
     Date:{now:()=>now},
     setInterval:()=>({unref(){}})
   };
@@ -129,4 +129,20 @@ test('HQ only takes damage from eligible tank shots and wall destruction invalid
   const after=(await api('input',{...auth(created),terrainKey:before.terrainKey})).state;
   assert.notEqual(after.terrainKey,before.terrainKey);
   assert.equal(after.tiles[16*26+12],0);
+});
+
+test('late heartbeat cannot overwrite a newer direction or leak into the next round',async t=>{
+  const {api,room}=await fixture(t);
+  const created=await api('practice');
+  const control=auth(created);
+  assert.equal((await api('control',{...control,dir:1,round:1,seq:9})).status,200);
+  assert.equal((await api('input',{...control,dir:0,round:1,seq:8})).status,200);
+  const r=room(control.code);
+  assert.equal(r.players[0].input.dir,1);
+  r.winner=0;
+  await api('next',control);
+  await api('control',{...control,dir:2,round:1,seq:10});
+  assert.equal(r.players[0].input.dir,undefined);
+  await api('control',{...control,dir:3,round:2,seq:10});
+  assert.equal(r.players[0].input.dir,3);
 });

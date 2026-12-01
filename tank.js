@@ -1,5 +1,6 @@
 const crypto=require('crypto');
-const rooms=new Map(),W=26,H=20,T=32,D=[[0,-1],[1,0],[0,1],[-1,0]];
+const motion=require('./tank-motion');
+const rooms=new Map(),W=26,H=20,T=32,D=motion.directions;
 const names=["Forest Valley","Lost Temple","Desert Canyon","River Kingdom","Frozen Fortress"];
 const bases=[{x:416,y:48},{x:416,y:592}];
 const ROUND_MS=240000;
@@ -42,8 +43,8 @@ function map(k){return layouts[k].tiles.slice()}
 function roadMask(k){return layouts[k].roads}
 function spawn(p,i,now){Object.assign(p,{x:p.bot?496:336,y:i?592:48,dir:i?0:2,hp:p.bot?1:2,shield:now+(p.bot?650:2000),dead:0,cd:now+(p.bot?1800:250),aimSince:0,aimDir:null,aimTarget:null,input:{},lastInput:0,route:[],routeTarget:-1,rethink:0,boost:0,freeze:0})}
 function reset(r){if(!r.deck||!r.deck.length){r.deck=Array.from({length:names.length},(_,i)=>i);for(let i=r.deck.length-1;i>0;i--){let j=crypto.randomInt(i+1);[r.deck[i],r.deck[j]]=[r.deck[j],r.deck[i]]}if(r.deck[r.deck.length-1]===r.map)[r.deck[0],r.deck[r.deck.length-1]]=[r.deck[r.deck.length-1],r.deck[0]]}r.map=r.deck.pop();r.tiles=map(r.map);r.terrainRevision=0;r.bases=[6,6];r.bots=[0,1].map(i=>{let p={bot:true,name:'AI',team:i};spawn(p,i,0);return p});if(r.practice)r.bots=[];r.bullets=[];r.fx=[];r.items=[];r.nextItem=0;r.fort=[0,0];r.end=0;r.start=0;r.winner=null;r.players.forEach((p,i)=>{spawn(p,i,0);p.ready=false;p.kills=0;p.deaths=0})}
-function tile(r,x,y){if(x<0||y<0||x>=W*T||y>=H*T)return 2;return r.tiles[Math.floor(y/T)*W+Math.floor(x/T)]}
-function blocked(r,p,x,y){for(let dx of [-11,11])for(let dy of [-11,11])if([1,2,3].includes(tile(r,x+dx,y+dy)))return true;for(let b of bases)if(Math.abs(b.x-x)<28&&Math.abs(b.y-y)<28)return true;return [...r.players,...r.bots].some(q=>q!==p&&!q.dead&&Math.abs(q.x-x)<23&&Math.abs(q.y-y)<23)}
+function tile(r,x,y){return motion.tile(r.tiles,x,y)}
+function blocked(r,p,x,y){return motion.blocked(r.tiles,r.players,r.bots,p,x,y)}
 function inAttackZone(owner,y){return owner===0?y>=H*T-192:y<=192}
 function impact(r,x,y,now){r.fx.push({x,y,until:now+300})}
 // A bounded grid search runs only when the cached path is stale.
@@ -128,9 +129,9 @@ function botInput(r,p,now){
 function supply(r,now){if(now<r.nextItem)return;r.nextItem=now+18000;if(r.items.length)return;let kinds=['repair','shield','speed','fortify'],kind=kinds[crypto.randomInt(kinds.length)];let candidates=[];for(let y=5;y<=8;y++)for(let x=3;x<=12;x++){let v=r.tiles[y*W+x];if(v===0||v===5)candidates.push([x,y])}if(!candidates.length)return;let [x,y]=candidates[crypto.randomInt(candidates.length)];r.items=[{x:x*32+16,y:y*32+16,kind,until:now+14000},{x:(25-x)*32+16,y:(19-y)*32+16,kind,until:now+14000}]}
 function collect(r,p,i,now){if(p.bot||p.dead)return;r.items=r.items.filter(v=>{if(Math.hypot(v.x-p.x,v.y-p.y)>19)return true;if(v.kind==='repair')p.hp=2;if(v.kind==='shield')p.shield=Math.max(p.shield,now+4000);if(v.kind==='speed')p.boost=now+7000;if(v.kind==='fortify')r.fort[i]=now+7000;return false})}
 function finish(r,w,now){r.winner=w;r.end=now;if(w>=0)r.players[w].score++;r.bullets=[]}
-function tick(r,now){if(!r.start||now<r.start||r.winner!==null)return;if(now-r.start>=ROUND_MS){let a=r.bases[0],b=r.bases[1];finish(r,a===b?-1:a>b?0:1,now);return}r.items=r.items.filter(v=>v.until>now);supply(r,now);r.fx=r.fx.filter(f=>f.until>now);for(let p of [...r.players,...r.bots]){let i=p.bot?p.team:r.players.indexOf(p);if(p.dead){if(now>=p.dead){let positions=p.bot?[496,528,560,304]:[336,304,272,240];let y=i?592:48;let x=positions.find(x=>!blocked(r,p,x,y));if(x!==undefined){spawn(p,i,now);p.x=x}}continue}let input=p.bot||p.practiceAI?botInput(r,p,now):now-p.lastInput<500?p.input:{};let dir=input.dir;if(Number.isInteger(dir)&&dir>=0&&dir<4){p.dir=dir;let [dx,dy]=D[dir],speed=input.speed??((tile(r,p.x,p.y)===5?5:4)*(p.boost>now?1.3:1));let x=p.x+dx*speed,y=p.y+dy*speed;if(!blocked(r,p,x,y)){p.x=x;p.y=y}}collect(r,p,i,now);if(input.fire&&now>=p.cd){p.cd=now+(p.bot?SUPPORT_AI.cooldown:p.practiceAI?PRACTICE_AI.cooldown:1000);if(p.bot||p.practiceAI){p.aimDir=null;p.aimTarget=null;p.aimSince=0;}let [dx,dy]=D[p.dir];r.bullets.push({x:p.x+dx*17,y:p.y+dy*17,dir:p.dir,owner:i,bot:!!p.bot,siege:inAttackZone(i,p.y),until:now+(p.bot?650:2500)})}}
+function tick(r,now){if(!r.start||now<r.start||r.winner!==null)return;if(now-r.start>=ROUND_MS){let a=r.bases[0],b=r.bases[1];finish(r,a===b?-1:a>b?0:1,now);return}r.items=r.items.filter(v=>v.until>now);supply(r,now);r.fx=r.fx.filter(f=>f.until>now);for(let p of [...r.players,...r.bots]){let i=p.bot?p.team:r.players.indexOf(p);if(p.dead){if(now>=p.dead){let positions=p.bot?[496,528,560,304]:[336,304,272,240];let y=i?592:48;let x=positions.find(x=>!blocked(r,p,x,y));if(x!==undefined){spawn(p,i,now);p.x=x}}continue}let input=p.bot||p.practiceAI?botInput(r,p,now):now-p.lastInput<500?p.input:{};let dir=input.dir;if(Number.isInteger(dir)&&dir>=0&&dir<4){p.dir=dir;let [dx,dy]=D[dir],speed=input.speed??motion.speed(r.tiles,p.x,p.y,p.boost>now);let x=p.x+dx*speed,y=p.y+dy*speed;if(!blocked(r,p,x,y)){p.x=x;p.y=y}}collect(r,p,i,now);if(input.fire&&now>=p.cd){p.cd=now+(p.bot?SUPPORT_AI.cooldown:p.practiceAI?PRACTICE_AI.cooldown:1000);if(p.bot||p.practiceAI){p.aimDir=null;p.aimTarget=null;p.aimSince=0;}let [dx,dy]=D[p.dir];r.bullets.push({x:p.x+dx*17,y:p.y+dy*17,dir:p.dir,owner:i,bot:!!p.bot,siege:inAttackZone(i,p.y),until:now+(p.bot?650:2500)})}}
 let next=[];for(let b of r.bullets){if(now>b.until)continue;let [dx,dy]=D[b.dir],hit=false;for(let step=0;step<3;step++){b.x+=dx*5;b.y+=dy*5;let x=b.x,y=b.y;if(x<0||y<0||x>=W*T||y>=H*T){hit=true;break}let idx=Math.floor(y/T)*W+Math.floor(x/T),v=r.tiles[idx];if(v===1||v===2){if(v===1){r.tiles[idx]=0;r.terrainRevision++;}impact(r,x,y,now);hit=true;break}let enemy=1-b.owner,base=bases[enemy],p=[r.players[enemy],r.bots[enemy]].find(q=>q&&!q.dead&&Math.abs(x-q.x)<14&&Math.abs(y-q.y)<14);if(Math.abs(x-base.x)<19&&Math.abs(y-base.y)<19){if(!b.bot&&b.siege&&now>=r.fort[enemy])r.bases[enemy]--;impact(r,x,y,now);hit=true;if(r.bases[enemy]<=0){finish(r,b.owner,now);return}break}if(p){hit=true;impact(r,x,y,now);if(now>=p.shield){p.hp--;if(p.hp<=0){p.dead=now+(p.bot?4200:900);if(!p.bot)p.deaths++;if(!b.bot)r.players[b.owner].kills++}}break}}if(!hit)next.push(b)}r.bullets=next}
-setInterval(()=>{let now=Date.now();for(let [code,r] of rooms){if(now-r.updated>3600000)rooms.delete(code);else tick(r,now)}},33).unref();
+setInterval(()=>{let now=Date.now();for(let [code,r] of rooms){if(now-r.updated>3600000)rooms.delete(code);else tick(r,now)}},motion.tickMs).unref();
 function state(r,p,terrainKey){
   const key=[r.code,r.round,r.terrainRevision].join(':');
   return {
@@ -139,7 +140,7 @@ function state(r,p,terrainKey){
     bases:r.bases,bullets:r.bullets,fx:r.fx,start:r.start,now:Date.now(),winner:r.winner,end:r.end,
     items:r.items,fort:r.fort,
     bots:r.bots.map(({name,x,y,dir,hp,shield,dead,team})=>({name,x,y,dir,hp,shield,dead,team,bot:true})),
-    players:r.players.map(({name,x,y,dir,hp,shield,dead,ready,score,kills,deaths})=>({name,x,y,dir,hp,shield,dead,ready,score,kills,deaths}))
+    players:r.players.map(({name,x,y,dir,hp,shield,dead,boost,ready,score,kills,deaths})=>({name,x,y,dir,hp,shield,dead,boost,ready,score,kills,deaths}))
   };
 }
 function selectedMap(value){
@@ -230,10 +231,18 @@ module.exports=async function(req,res){
         if(r.practice)rooms.delete(r.code);
         else{p.input={};p.lastInput=0}
         return send(200,{ok:true});
-      case 'input':
-        p.input={dir:Number.isInteger(b.dir)?b.dir:null,fire:b.fire===true};
-        p.lastInput=Date.now();
+      case 'control':
+      case 'input': {
+        const sequenced=Number.isSafeInteger(b.seq)&&b.seq>=0;
+        const valid=sequenced?b.round===r.round&&b.seq>=(p.inputSeq??-1):p.inputSeq===undefined;
+        if(valid){
+          if(sequenced)p.inputSeq=b.seq;
+          p.input={dir:Number.isInteger(b.dir)&&b.dir>=0&&b.dir<4?b.dir:null,fire:b.fire===true};
+          p.lastInput=Date.now();
+        }
+        if(b.action==='control')return send(200,{ok:true});
         return send(200,{state:state(r,p,b.terrainKey)});
+      }
       default:
         return send(400,{error:'Invalid action'});
     }
