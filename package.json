@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "postinstall": "python3 prepare_tank_art.py || true"
+    "postinstall": "python3 prepare_tank_art.py || true; python3 prepare_tank_models.py || true"
   },
   "engines": {
     "node": ">=18"
