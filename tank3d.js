@@ -48,7 +48,7 @@ const renderer=new T.WebGLRenderer({canvas,context});
 renderer.setSize(canvas.width,canvas.height,false);
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
-renderer.toneMappingExposure=.88;
+renderer.toneMappingExposure=1.0;
 renderer.shadowMap.autoUpdate=false;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
 
@@ -58,7 +58,7 @@ const camera=new T.OrthographicCamera(-495,495,495*640/832,-495*640/832,1,3000);
 camera.position.set(0,980,900);
 camera.lookAt(0,8,0);
 camera.updateMatrixWorld(true);
-const sky=new T.HemisphereLight(0xdce6ff,0x665c3b,.85);
+const sky=new T.HemisphereLight(0xdce6ff,0x84775a,1.08);
 const sun=new T.DirectionalLight(0xffe1b5,2.15);
 sun.position.set(-490,620,-390);
 const rim=new T.DirectionalLight(0xa7d7ff,.23);
