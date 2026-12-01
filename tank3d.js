@@ -3,12 +3,12 @@ import * as T from '/tank-three.module.js';
 const W=26,H=20,S=32, arena=document.querySelector('.arena'), canvas=document.getElementById('canvas');
 let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,alpha:false});}catch(e){console.warn(e);throw e}
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const view=renderer.domElement;view.style.cssText='width:100%;height:auto;aspect-ratio:832/640;max-height:72vh;object-fit:contain';arena.insertBefore(view,canvas);canvas.style.display='none';
 const toggle=document.createElement('button');toggle.textContent='3D / 2D';document.getElementById('leave').after(toggle);let enabled=true;toggle.onclick=()=>{enabled=!enabled;view.style.display=enabled?'block':'none';canvas.style.display=enabled?'none':'block';toggle.blur()};
 const scene=new T.Scene();scene.background=new T.Color(0x253843);
-const camera=new T.OrthographicCamera(-470,470,360,-360,1,3000);camera.position.set(0,980,560);camera.lookAt(0,0,0);
-scene.add(new T.HemisphereLight(0xe1f0ff,0x7d624a,2.4));const sun=new T.DirectionalLight(0xffe1b5,3.0);sun.position.set(-420,850,-300);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-570,right:570,top:570,bottom:-570,near:10,far:1800});sun.shadow.bias=-.0004;sun.shadow.normalBias=1.2;scene.add(sun);
+const camera=new T.OrthographicCamera(-470,470,360,-360,1,3000);camera.position.set(0,1080,680);camera.lookAt(0,0,0);
+scene.add(new T.HemisphereLight(0xe1f0ff,0x806448,1.65));const sun=new T.DirectionalLight(0xffe1b5,2.6);sun.position.set(-420,850,-300);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-570,right:570,top:570,bottom:-570,near:10,far:1800});sun.shadow.bias=-.0004;sun.shadow.normalBias=1.2;scene.add(sun);
 const materials=new Map(), geos=new Map();
 function mat(c){if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.82,flatShading:true}));return materials.get(c)}
 function geo(type,a,b,c){let key=[type,a,b,c].join();if(!geos.has(key))geos.set(key,type==='box'?new T.BoxGeometry(a,b,c):type==='cone'?new T.ConeGeometry(a,b,c||7):type==='cyl'?new T.CylinderGeometry(a,a,b,c||10):new T.IcosahedronGeometry(a,b||0));return geos.get(key)}
@@ -21,16 +21,31 @@ const themes=[[0x859352,0x9d885b,0xb87950,0x5d843a],[0x8a9891,0x788784,0x9e8270,
 const names=['Brick City','Steel Fortress','River Crossing','Forest Ambush','Twin Castles','Ice Arena','Desert Ruins','Crossroads','Island Siege','Maze','Iron Bridge','Final Citadel'];
 function rand(x,y,n=0){let v=Math.sin(x*127.1+y*311.7+n*91.7)*43758.5453;return v-Math.floor(v)}
 function tree(g,x,z,c,scale=1){let p=new T.Group();p.position.set(x,0,z);p.scale.setScalar(scale);g.add(p);mesh(p,'cyl',0x755338,3,15,6,0,7,0);for(let i=0;i<3;i++){let m=mesh(p,'cone',i===2?new T.Color(c).multiplyScalar(1.25).getHex():c,15-i*3,22,7,0,15+i*9,0);m.rotation.y=i*.8}return p}
-function terrain(s){let key=s.map+'|'+s.tiles.join('');if(key===terrainKey)return;terrainKey=key;clear(ground);let [grass,dirt,brick,green]=themes[Math.max(0,names.indexOf(s.map))];box(ground,0x424a43,866,28,674,0,-17,0);let floor=box(ground,grass,832,5,640,0,-3,0);floor.castShadow=false;
-for(let y=0;y<H;y++)for(let x=0;x<W;x++){let i=y*W+x,v=s.tiles[i],xx=x*S+16-416,z=y*S+16-320,r=rand(x,y);let color=new T.Color((x<3||x>22||x===10||x===15||y<3||y>16)?dirt:grass).multiplyScalar(.91+r*.17).getHex();let tile=box(ground,color,32.05,1,32.05,xx,-.4,z);tile.castShadow=false;
-if(v===1){for(let row=0;row<3;row++)for(let j=0;j<2;j++)box(ground,new T.Color(brick).multiplyScalar(.85+rand(x,y,row*2+j)*.3).getHex(),14.8,7.5,28,xx+(j-.5)*15,4+row*8,z);box(ground,new T.Color(brick).multiplyScalar(1.2).getHex(),31,3,31,xx,25,z)}
-else if(v===2){box(ground,0x677477,30,25,30,xx,12.5,z);box(ground,0xa8b5b0,26,3,26,xx,26,z);for(let dx of [-10,10])for(let dz of [-10,10])mesh(ground,'cyl',0x394b4d,2,2,6,xx+dx,28,z+dz)}
-else if(v===3){box(ground,0x398aa4,32,1,32,xx,.3,z);for(let j=0;j<2;j++){let m=box(ground,0x70b9c6,10+rand(x,y,j)*10,.3,1,xx+(j?4:-4),1,z+(j?7:-7));m.castShadow=false}}
-else if(v===4){tree(ground,xx-6,z-5,green,.78);tree(ground,xx+8,z+7,green,.65)}
-else if(v===5){box(ground,0xb9e2ed,31,1,31,xx,.5,z);let m=box(ground,0xe8fbff,19,.2,1,xx,1.1,z);m.rotation.y=.7;m.castShadow=false}
-else if(r>.83&&x>2&&x<23&&y>2&&y<17){let m=mesh(ground,'rock',0x9e9c80,2+r*2,0,0,xx+9,2,z-9);m.scale.y=.55;m.castShadow=false}
-}
-for(let x=-432;x<=432;x+=27){for(let z of [-337,337]){let m=mesh(ground,'rock',0x88877a,18+rand(x,z)*8,0,0,x,7,z);m.scale.set(1,.65,1.1)}}for(let z=-310;z<=310;z+=27)for(let x of [-432,432]){let m=mesh(ground,'rock',0x88877a,19,0,0,x,9,z);m.scale.set(.85,.8,1.1)}
+function terrain(s){
+ let key=s.map+'|'+s.tiles.join('');if(key===terrainKey)return;terrainKey=key;clear(ground);
+ let [grass,dirt,brick,green]=themes[Math.max(0,names.indexOf(s.map))], winter=s.map==='Ice Arena', desert=s.map==='Desert Ruins', temple=s.map==='Final Citadel', forest=s.map==='Forest Ambush';
+ // Continuous painted terrain: no visible square-grid seams. Gameplay coordinates stay unchanged.
+ const tex=document.createElement('canvas');tex.width=1024;tex.height=788;const g=tex.getContext('2d');const sx=1024/832,sz=788/640;
+ const color=(n)=>'#'+new T.Color(n).getHexString();g.fillStyle=color(grass);g.fillRect(0,0,1024,788);
+ function patch(x,z,r,c,a){let grad=g.createRadialGradient(x*sx,z*sz,0,x*sx,z*sz,r*sx);grad.addColorStop(0,c);grad.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=grad;g.fillRect((x-r)*sx,(z-r)*sz,2*r*sx,2*r*sz);g.globalAlpha=1}
+ for(let j=0;j<170;j++){let x=rand(j,10)*832,z=rand(j,11)*640;patch(x,z,24+rand(j,12)*55,color(rand(j,13)>.5?dirt:green),.22)}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=s.tiles[y*W+x],xx=x*32+16,zz=y*32+16;if(v===0||v===5){let lane=x<3||x>22||y<3||y>16;patch(xx,zz,lane?39:25,color(dirt),lane?.75:.38)}else if(v===4)patch(xx,zz,27,color(green),.75)}
+ for(let j=0;j<1800;j++){let x=rand(j,17)*1024,y=rand(j,18)*788;g.fillStyle=rand(j,19)>.5?'#ffffff0b':'#34291c13';g.fillRect(x,y,1+rand(j,20)*3,1+rand(j,21)*2)}
+ let map=new T.CanvasTexture(tex);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);if(ground.userData.texture)ground.userData.texture.dispose();ground.userData.texture=map;
+ box(ground,temple?0x504657:0x5e5c4e,866,28,674,0,-17,0);let floor=box(ground,0xffffff,832,5,640,0,-3,0);floor.material=new T.MeshStandardMaterial({map,roughness:1});floor.castShadow=false;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=s.tiles[y*W+x],xx=x*32+16-416,z=y*32+16-320,r=rand(x,y);
+ if(v===1){let base=box(ground,new T.Color(brick).multiplyScalar(.72).getHex(),31,4,31,xx,2,z);for(let row=0;row<3;row++)for(let j=0;j<2;j++){let col=new T.Color(brick).multiplyScalar(.85+rand(x,y,row*2+j)*.35).getHex();let m=box(ground,col,15,7.4,29,xx+(j-.5)*15,7+row*8,z);m.rotation.y=(rand(x,y,row+j)-.5)*.025}box(ground,new T.Color(brick).multiplyScalar(1.16).getHex(),31,3,31,xx,27,z)}
+ else if(v===2){let col=temple?0x9b91a8:0x969d92;let m=mesh(ground,'rock',col,20,1,0,xx,13,z);m.scale.set(.84,.84,.84);m.rotation.y=r*6;box(ground,new T.Color(col).multiplyScalar(.76).getHex(),29,4,29,xx,2,z)}
+ else if(v===3){let m=box(ground,0x398fa5,32.2,1,32.2,xx,.4,z);m.material=new T.MeshStandardMaterial({color:0x398fa5,roughness:.3,metalness:.15});m.castShadow=false;for(let j=0;j<2;j++){let w=box(ground,0x8ec8cd,8+rand(x,y,j)*14,.2,1,xx+(j?4:-4),1,z+(j?7:-7));w.castShadow=false}}
+ else if(v===4){if(temple){for(let j=0;j<5;j++){let m=mesh(ground,'rock',new T.Color(green).multiplyScalar(.8+j*.09).getHex(),9,0,0,xx+(rand(x,y,j+8)-.5)*22,6,z+(rand(y,x,j+8)-.5)*22);m.scale.set(1.1,.75,.8)}}else{tree(ground,xx-7,z-6,green,.85+r*.25);tree(ground,xx+8,z+7,green,.65+r*.22)}}
+ else if(v===5){let m=box(ground,0xbce3ed,31.9,.6,31.9,xx,.2,z);m.castShadow=false}
+ else if(r>.7){for(let j=0;j<2;j++){let m=mesh(ground,'rock',winter?0xe1e9e8:0xa5a28d,1.8+rand(x,y,j)*2.5,0,0,xx+(rand(x,y,j+4)-.5)*23,1.4,z+(rand(y,x,j+4)-.5)*23);m.scale.y=.55;m.castShadow=false}}
+ }
+ // Scenic border outside playable arena: cliffs, irregular boulders, forest clusters.
+ for(let x=-450;x<=450;x+=28)for(let z of [-348,348]){let m=mesh(ground,'rock',temple?0x8d8198:0x9b9788,20+rand(x,z)*10,1,0,x,8+rand(z,x)*6,z);m.scale.set(1,.8,1.1);m.rotation.y=rand(x,z,1)*6}
+ for(let z=-320;z<=320;z+=29)for(let x of [-444,444]){let m=mesh(ground,'rock',temple?0x8d8198:0x99968a,22+rand(x,z)*7,1,0,x,10,z);m.scale.set(.85,1,1.1);m.rotation.y=rand(x,z,2)*6}
+ if(!desert&&!winter&&!temple)for(let j=0;j<16;j++){let z=-300+j*40;for(let side of [-1,1])tree(ground,side*(465+rand(j,side)*12),z,green,.8+rand(j,side,7)*.7)}
+ if(temple)for(let side of [-1,1])for(let z of [-240,-80,80,240]){let x=side*455;box(ground,0xa99aaa,25,55,25,x,27,z);box(ground,0xd3b9a1,31,7,31,x,57,z)}
 }
 function ring(g,c,r){let m=new T.Mesh(new T.RingGeometry(r-1.6,r,40),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.8,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.8;g.add(m);return m}
 function makeTank(team,bot){let g=new T.Group(), body=new T.Group();g.add(body);let color=team?0xe45b37:0x318ce7,light=team?0xff9763:0x71c9ff;ring(g,color,19);for(let x of [-11,11]){box(body,0x242e35,8,10,27,x,5,0);for(let z=-11;z<=11;z+=5)box(body,0x65747b,8.2,2,2,x,10.2,z);for(let z of [-9,0,9]){let wheel=mesh(body,'cyl',0x8a9698,3.6,1.5,10,x+(x>0?4:-4),5,z);wheel.rotation.z=Math.PI/2}}
@@ -42,7 +57,7 @@ function label(i){if(!labels[i]){let el=document.createElement('div');el.style.c
 function updateLabel(i,g,name,hp,max,team){let l=label(i),p=new T.Vector3(g.position.x,34,g.position.z).project(camera);l.el.style.display=g.visible?'block':'none';l.el.style.left=((p.x+1)*50)+'%';l.el.style.top=((1-p.y)*50)+'%';l.name.textContent=name;l.name.style.color=team?'#ffb396':'#a7dcff';l.fill.style.width=(100*hp/max)+'%';l.fill.style.background=team?'#f66448':'#55d3ff'}
 const shots=[], items=[], blasts=[];
 function pool(arr,i,create){if(!arr[i])arr[i]=create();return arr[i]}
-function resize(){let w=Math.max(300,view.clientWidth||832),h=w*640/832;renderer.setSize(w,h,false);camera.left=-470;camera.right=470;camera.top=470*h/w;camera.bottom=-470*h/w;camera.updateProjectionMatrix()}
+function resize(){let w=Math.max(300,view.clientWidth||832),h=w*640/832;renderer.setSize(w,h,false);camera.left=-495;camera.right=495;camera.top=495*h/w;camera.bottom=-495*h/w;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(arena);resize();
 function frame(){requestAnimationFrame(frame);labelLayer.style.display=enabled?'block':'none';if(!enabled)return;let s=window.tankState?.();if(!s)return;terrain(s);let now=s.now+(Date.now()-(window.tankReceived||Date.now()));for(let i=0;i<2;i++){let g=pool(bases,i,()=>makeBase(i));g.visible=s.bases[i]>0;updateLabel(i,g,'HQ '+s.bases[i]+'/6',s.bases[i],6,i)}
 let all=[s.players[0],s.players[1],...(s.bots||[])];for(let i=0;i<4;i++){let p=all[i],team=i%2,g=pool(tanks,i,()=>makeTank(team,i>=2));g.visible=!!p&&!p.dead;if(!p){if(labels[i+2])labels[i+2].el.style.display='none';continue}let x=p.x-416,z=p.y-320;if(!g.userData.init||Math.hypot(g.position.x-x,g.position.z-z)>75){g.position.set(x,0,z);g.userData.init=true}else{g.position.x+=(x-g.position.x)*.32;g.position.z+=(z-g.position.z)*.32}g.userData.body.rotation.y=-p.dir*Math.PI/2;g.userData.shield.visible=p.shield>now;updateLabel(i+2,g,i>=2?'AI':p.name+(i===s.you?' • YOU':''),p.hp,i>=2?1:2,team)}
