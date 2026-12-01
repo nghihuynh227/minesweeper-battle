@@ -35,7 +35,7 @@ for(let x of [4,5,12,13,20,21]){set(x,9,0);roads[9*W+x]=roads[10*W+25-x]=1}
 for(let i=0;i<a.length;i++)if([1,2,3].includes(a[i]))roads[i]=0;
 return {tiles:a,roads}}
 function map(k){return buildMap(k).tiles}
-function roadMask(k){return buildMap(k).roads}
+const roadCache=plans.map((_,k)=>buildMap(k).roads);function roadMask(k){return roadCache[k]}
 function spawn(p,i,now){Object.assign(p,{x:p.bot?496:336,y:i?592:48,dir:i?0:2,hp:p.bot?1:2,shield:now+(p.bot?650:2000),dead:0,cd:now+(p.bot?1800:250),aimSince:0,aimDir:null,aimTarget:null,input:{},lastInput:0,route:null,way:null,rethink:0,boost:0,freeze:0})}
 function reset(r){if(!r.deck||!r.deck.length){r.deck=Array.from({length:names.length},(_,i)=>i);for(let i=r.deck.length-1;i>0;i--){let j=crypto.randomInt(i+1);[r.deck[i],r.deck[j]]=[r.deck[j],r.deck[i]]}if(r.deck[r.deck.length-1]===r.map)[r.deck[0],r.deck[r.deck.length-1]]=[r.deck[r.deck.length-1],r.deck[0]]}r.map=r.deck.pop();r.tiles=map(r.map);r.bases=[6,6];r.bots=[0,1].map(i=>{let p={bot:true,name:'AI',team:i};spawn(p,i,0);return p});r.bullets=[];r.fx=[];r.items=[];r.nextItem=0;r.fort=[0,0];r.end=0;r.start=0;r.winner=null;r.players.forEach((p,i)=>{spawn(p,i,0);p.ready=false;p.kills=0;p.deaths=0})}
 function tile(r,x,y){if(x<0||y<0||x>=W*T||y>=H*T)return 2;return r.tiles[Math.floor(y/T)*W+Math.floor(x/T)]}
