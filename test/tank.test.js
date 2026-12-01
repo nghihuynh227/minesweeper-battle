@@ -1,0 +1,132 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const http=require('node:http');
+const test=require('node:test');
+const vm=require('node:vm');
+
+function game(){
+  let now=100000;
+  const context={
+    require,
+    Date:{now:()=>now},
+    setInterval:()=>({unref(){}})
+  };
+  context.module={};
+  const source=fs.readFileSync(require.resolve('../tank'),'utf8');
+  vm.runInNewContext(source+'\nthis.simulation={rooms,tick};',context);
+  return {
+    handle:context.module.exports,
+    room:code=>context.simulation.rooms.get(code),
+    step(room,ms){
+      for(let elapsed=0;elapsed<ms;elapsed+=33){
+        now+=33;
+        context.simulation.tick(room,now);
+      }
+    }
+  };
+}
+
+async function fixture(t){
+  const sim=game();
+  const server=http.createServer(sim.handle);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const url='http://127.0.0.1:'+server.address().port;
+  async function api(action,extra={}){
+    const response=await fetch(url,{method:'POST',body:JSON.stringify({action,...extra})});
+    return {status:response.status,...await response.json()};
+  }
+  return {...sim,api};
+}
+const auth=d=>({code:d.state.code,token:d.token});
+
+test('all five practice maps support movement, base attacks and a rematch',async t=>{
+  const {api,room,step}=await fixture(t);
+  const maps=new Set();
+  for(let map=0;map<5;map++){
+    const preview=await api('preview',{map});
+    const created=await api('practice',{map,name:'Blue'});
+    assert.equal(created.status,200);
+    assert.equal(created.state.practice,true);
+    assert.equal(created.state.map,preview.state.map);
+    assert.equal(created.state.tiles.length,520);
+    maps.add(created.state.map);
+    const r=room(created.state.code);
+    const control=auth(created);
+    assert.equal((await api('join',control)).status,403);
+    assert.equal((await api('input',{code:control.code,token:null})).status,403);
+
+    step(r,3100);
+    const moved=r.players[0].x;
+    const cached=await api('input',{...control,dir:3,terrainKey:created.state.terrainKey});
+    assert.equal(cached.state.tiles,undefined);
+    step(r,300);
+    assert.ok(r.players[0].x<moved);
+    step(r,45000);
+    assert.equal(r.winner,1,'practice AI should reach and destroy unattended HQ on '+created.state.map);
+
+    const next=await api('next',control);
+    assert.equal(next.state.round,2);
+    assert.equal(next.state.map,created.state.map);
+    assert.deepEqual(next.state.bases,[6,6]);
+    assert.equal(next.state.players[1].score,1);
+    assert.equal((await api('leave',control)).status,200);
+    assert.equal((await api('input',control)).status,404);
+  }
+  assert.equal(maps.size,5);
+});
+
+test('online rounds require both players and rotate through five distinct maps',async t=>{
+  const {api,room,step}=await fixture(t);
+  const one=await api('create',{name:'Blue'});
+  const two=await api('join',{code:one.state.code,name:'Red'});
+  const r=room(one.state.code);
+  assert.equal((await api('ready',auth(one))).state.start,0);
+  assert.ok((await api('ready',auth(two))).state.start>0);
+  assert.equal((await api('input',auth(one))).state.bots.length,2);
+  assert.equal((await api('join',{code:one.state.code})).status,400);
+  const maps=new Set([one.state.map]);
+  for(let round=2;round<=5;round++){
+    step(r,244000);
+    const next=await api('next',auth(one));
+    assert.equal(next.state.round,round);
+    maps.add(next.state.map);
+    await api('ready',auth(one));
+    await api('ready',auth(two));
+  }
+  assert.equal(maps.size,5);
+});
+
+test('HQ only takes damage from eligible tank shots and wall destruction invalidates terrain',async t=>{
+  const {api,room,step}=await fixture(t);
+  const created=await api('create');
+  const guest=await api('join',{code:created.state.code});
+  await api('ready',auth(created));
+  await api('ready',auth(guest));
+  const r=room(created.state.code);
+  step(r,3000);
+  for(const player of r.players)player.shield=Infinity;
+  for(const bot of r.bots)bot.dead=Infinity;
+  const p=r.players[0];
+  Object.assign(p,{x:416,y:336,dir:2,cd:0});
+  for(let y=10;y<20;y++)r.tiles[y*26+13]=0;
+  await api('input',{...auth(created),fire:true});
+  step(r,800);
+  assert.equal(r.bases[1],6);
+
+  Object.assign(p,{x:416,y:520,cd:0});
+  await api('input',{...auth(created),fire:true});
+  step(r,250);
+  assert.equal(r.bases[1],5);
+  r.bullets.push({x:416,y:565,dir:2,owner:0,bot:true,siege:true,until:Infinity});
+  step(r,100);
+  assert.equal(r.bases[1],5);
+
+  const before=(await api('input',auth(created))).state;
+  r.tiles[16*26+12]=1;
+  r.bullets.push({x:400,y:528,dir:3,owner:0,bot:false,siege:true,until:Infinity});
+  step(r,33);
+  const after=(await api('input',{...auth(created),terrainKey:before.terrainKey})).state;
+  assert.notEqual(after.terrainKey,before.terrainKey);
+  assert.equal(after.tiles[16*26+12],0);
+});
