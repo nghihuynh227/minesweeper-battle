@@ -19,14 +19,14 @@ function clear(g){for(let child of [...g.children]){child.traverse(m=>{if(m.user
 function batchGround(){ground.updateMatrixWorld(true);let groups=new Map();ground.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||Array.isArray(m.material))return;let key=m.geometry.uuid+'|'+m.material.uuid+'|'+m.castShadow+'|'+m.receiveShadow;let a=groups.get(key)||[];a.push(m);groups.set(key,a)});for(let a of groups.values()){if(a.length<3)continue;let first=a[0],im=new T.InstancedMesh(first.geometry,first.material,a.length);im.castShadow=first.castShadow;im.receiveShadow=first.receiveShadow;for(let i=0;i<a.length;i++){im.setMatrixAt(i,a[i].matrixWorld);a[i].removeFromParent()}im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();ground.add(im)}}
 
 let terrainKey='', tanks=[], bases=[], labels=[], last=performance.now(),shadowTime=0;
-const themes=[[0x859352,0x9d885b,0xb87950,0x5d843a],[0x8a9891,0x788784,0x9e8270,0x537a61],[0x82a15d,0xc5ae76,0xa67a54,0x538a4c],[0x597d40,0x9b7950,0x996342,0x2e6c3b],[0x879067,0xb7a17b,0xc28d61,0x4f8050],[0xbcd8df,0xd5e1e2,0x899baf,0x527e81],[0xcab27c,0xdfc38f,0xb18454,0x68814c],[0x818c69,0x9c927b,0xad8b66,0x58804a],[0x73a077,0xc2aa77,0xb17e56,0x448a65],[0x77845e,0xab9875,0x9c765c,0x4b7748],[0x789c85,0xafb7a0,0x9a8870,0x447d68],[0x77728f,0x9b8f9f,0xbba48b,0x287a65]];
-const names=['Brick City','Steel Fortress','River Crossing','Forest Ambush','Twin Castles','Ice Arena','Desert Ruins','Crossroads','Island Siege','Maze','Iron Bridge','Final Citadel'];
+const themes=[[0x71954a,0xc3a16a,0xa36e43,0x387944],[0x789259,0xc5b99c,0xa99679,0x36775c],[0xd8b576,0xe9ce92,0xad7349,0x7e9252],[0x72a16a,0xc6ae77,0xa97b54,0x32855b],[0xc3dce6,0xdce8ea,0x879ba9,0x477682]];
+const names=["Forest Valley","Lost Temple","Desert Canyon","River Kingdom","Frozen Fortress"];
 function rand(x,y,n=0){let v=Math.sin(x*127.1+y*311.7+n*91.7)*43758.5453;return v-Math.floor(v)}
 function tree(g,x,z,c,scale=1){let p=new T.Group();p.position.set(x,0,z);p.scale.setScalar(scale);g.add(p);let bark=0x795638;mesh(p,'cyl',bark,3.4,18,7,0,9,0);let pine=rand(x,z)>.42;if(pine){for(let i=0;i<3;i++){let m=mesh(p,'cone',new T.Color(c).multiplyScalar(.8+i*.22).getHex(),15-i*3,23,9,0,17+i*9,0);m.rotation.y=i*.8}}else{for(let i=0;i<5;i++){let a=i*2.4;let m=mesh(p,'rock',new T.Color(c).multiplyScalar(.8+i*.1).getHex(),12,1,0,Math.cos(a)*6,22+i*2,Math.sin(a)*6);m.scale.set(1.15,.85,1.05)}}return p}
 function ruin(g,x,z,kind){let p=new T.Group();p.position.set(x,0,z);g.add(p);let stone=0xa99c83;box(p,0x716b5f,36,4,36,0,2,0);box(p,stone,30,4,30,0,6,0);for(let dx of [-11,11]){box(p,stone,7,30,9,dx,23,0);box(p,0xc6b99f,10,4,13,dx,39,0);box(p,0x827d68,10,4,13,dx,10,0)}if(kind===0){box(p,stone,32,8,14,0,44,0);box(p,0xc6b99f,36,4,17,0,50,0)}else{box(p,stone,12,8,14,-10,44,0)}return p}
 function terrain(s){
  let key=s.map+'|'+s.tiles.join('');if(key===terrainKey)return;terrainKey=key;clear(ground);
- let [grass,dirt,brick,green]=themes[Math.max(0,names.indexOf(s.map))], winter=s.map==='Ice Arena', desert=s.map==='Desert Ruins', temple=s.map==='Final Citadel', forest=s.map==='Forest Ambush';
+ let [grass,dirt,brick,green]=themes[Math.max(0,names.indexOf(s.map))], winter=s.map==='Frozen Fortress', desert=s.map==='Desert Canyon', temple=s.map==='Lost Temple', forest=s.map==='Forest Valley';
  // Continuous painted terrain: no visible square-grid seams. Gameplay coordinates stay unchanged.
  const tex=document.createElement('canvas');tex.width=1024;tex.height=788;const g=tex.getContext('2d');const sx=1024/832,sz=788/640;
  const color=(n)=>'#'+new T.Color(n).getHexString();g.fillStyle=color(grass);g.fillRect(0,0,1024,788);
@@ -39,7 +39,7 @@ function terrain(s){
  box(ground,temple?0x504657:0x5e5c4e,866,28,674,0,-17,0);let floor=box(ground,0xffffff,832,5,640,0,-3,0);floor.material=new T.MeshStandardMaterial({map,roughness:1});floor.userData.ownedMaterial=true;floor.castShadow=false;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=s.tiles[y*W+x],xx=x*32+16-416,z=y*32+16-320,r=rand(x,y);
  if(v===1){let base=box(ground,new T.Color(brick).multiplyScalar(.72).getHex(),31,4,31,xx,2,z);for(let row=0;row<3;row++)for(let j=0;j<2;j++){let col=new T.Color(brick).multiplyScalar(.85+rand(x,y,row*2+j)*.35).getHex();let m=box(ground,col,15,7.4,29,xx+(j-.5)*15,7+row*8,z);m.rotation.y=(rand(x,y,row+j)-.5)*.025}box(ground,new T.Color(brick).multiplyScalar(1.16).getHex(),31,3,31,xx,27,z)}
- else if(v===2){let col=temple?0x9b91a8:0x969d92;let m=mesh(ground,'rock',col,20,1,0,xx,13,z);m.scale.set(.84,.84,.84);m.rotation.y=r*6;box(ground,new T.Color(col).multiplyScalar(.76).getHex(),29,4,29,xx,2,z)}
+ else if(v===2){let col=temple?0xb9aa8d:desert?0xc28c57:winter?0x9aafba:0x969d92;let m=mesh(ground,'rock',col,20,1,0,xx,13,z);m.scale.set(.84,desert?1.25:.84,.84);m.rotation.y=r*6;box(ground,new T.Color(col).multiplyScalar(.76).getHex(),29,4,29,xx,2,z)}
  else if(v===3){let m=box(ground,0x398fa5,32.2,1,32.2,xx,.4,z);m.material=mat(0x398fa5);m.castShadow=false;for(let j=0;j<2;j++){let w=box(ground,0x8ec8cd,8+rand(x,y,j)*14,.2,1,xx+(j?4:-4),1,z+(j?7:-7));w.castShadow=false}}
  else if(v===4){if(temple){for(let j=0;j<5;j++){let m=mesh(ground,'rock',new T.Color(green).multiplyScalar(.8+j*.09).getHex(),9,0,0,xx+(rand(x,y,j+8)-.5)*22,6,z+(rand(y,x,j+8)-.5)*22);m.scale.set(1.1,.75,.8)}}else{tree(ground,xx-7,z-6,green,.85+r*.25);tree(ground,xx+8,z+7,green,.65+r*.22)}}
  else if(v===5){let m=box(ground,0xbce3ed,31.9,.6,31.9,xx,.2,z);m.castShadow=false}
@@ -50,7 +50,12 @@ function terrain(s){
  for(let z=-320;z<=320;z+=29)for(let x of [-444,444]){let m=mesh(ground,'rock',temple?0x8d8198:0x99968a,22+rand(x,z)*7,1,0,x,10,z);m.scale.set(.85,1,1.1);m.rotation.y=rand(x,z,2)*6}
  if(!desert&&!winter&&!temple)for(let j=0;j<16;j++){let z=-300+j*40;for(let side of [-1,1])tree(ground,side*(465+rand(j,side)*12),z,green,.8+rand(j,side,7)*.7)}
  if(temple)for(let side of [-1,1])for(let z of [-240,-80,80,240]){let x=side*455;box(ground,0xa99aaa,25,55,25,x,27,z);box(ground,0xd3b9a1,31,7,31,x,57,z)}
- if(temple||s.map==='Twin Castles'){for(let side of [-1,1])for(let z of [-160,160])ruin(ground,side*445,z,rand(side,z)>.5?0:1)}
+ if(temple){for(let side of [-1,1])for(let z of [-160,160])ruin(ground,side*445,z,rand(side,z)>.5?0:1)}
+ // Theme-specific scenery is outside collision area or lies on existing solid tiles.
+ if(temple){for(let y=3;y<17;y++)for(let x=2;x<24;x++){if(s.tiles[y*W+x]!==2)continue;if(rand(x,y)>.65){let px=x*32+16-416,pz=y*32+16-320;box(ground,0xb8a88c,18,36,18,px,18,pz);box(ground,0xd8c9a8,23,5,23,px,38,pz);}}}
+ if(desert){for(let side of [-1,1])for(let j=0;j<9;j++){let px=side*454,pz=-300+j*72;let m=mesh(ground,'rock',0xb9824c,25,1,0,px,24,pz);m.scale.set(.85,1.6,1.1);}}
+ if(winter){for(let side of [-1,1])for(let j=0;j<12;j++){let p=tree(ground,side*463,-300+j*54,0x496b79,.9);mesh(p,'cone',0xe5f2f5,9,13,8,0,36,0);}}
+ if(s.map==='River Kingdom'){for(let y=0;y<H;y++)for(let x=1;x<W-1;x++){let i=y*W+x;if(s.tiles[i]!==0||s.tiles[i-1]!==3&&s.tiles[i+1]!==3)continue;let px=x*32+16-416,pz=y*32+16-320;for(let j=0;j<4;j++){let m=box(ground,0xb58e60,31,.5,7.5,px,.3,pz-12+j*8);m.castShadow=false;}}}
  batchGround();renderer.shadowMap.needsUpdate=true;
 }
 function ring(g,c,r){let m=new T.Mesh(new T.RingGeometry(r-1.6,r,40),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.8,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.8;g.add(m);return m}
