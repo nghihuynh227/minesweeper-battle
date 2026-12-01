@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi" data-build="7.5-beta"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Iron Front | Tank Battle</title><style>
+<!doctype html><html lang="vi" data-build="7.6-beta"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Iron Front | Tank Battle</title><style>
 *{box-sizing:border-box}body{margin:0;background:#0d1117;color:#e9efd7;font:15px system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{margin:4px 0;font-size:27px;letter-spacing:1px}small,p{color:#9da99e}a{color:#c0f276}section{background:#1b251f;border:1px solid #39483c;padding:16px;border-radius:10px;margin:14px 0}button,input{font:inherit;color:#e9efd7;background:#293b30;border:1px solid #536551;border-radius:7px;padding:10px}button{cursor:pointer}button.primary{background:#c0f276;color:#192614;font-weight:bold;border:0}button:disabled{opacity:.5}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hidden{display:none!important}.hud{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}.team{padding:10px;border-radius:7px;background:#18252d;border:1px solid #508bd4}.team.red{background:#301c1b;border-color:#bc6451;text-align:right}.blue{color:#7bb9ff}.redtext{color:#ff927c}.hp{font-size:17px;font-weight:bold;letter-spacing:2px}.center{text-align:center}.map{font-size:12px;color:#d3dbb9}canvas{width:100%;height:auto;display:block;background:#151d19;border:3px solid #4b5844;image-rendering:pixelated;border-radius:5px;touch-action:none}.arena{position:relative}.overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}.overlay b{font-size:clamp(22px,5vw,46px);background:#0d1117e8;padding:16px 28px;border:2px solid #a5c379;box-shadow:0 5px 30px #000}.touch{display:flex;justify-content:space-between;align-items:center;margin:12px 0;touch-action:none}.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:4px}.pad button,.fire{user-select:none;touch-action:none;font-size:22px}.fire{width:85px;height:85px;border-radius:50%;background:#923f30;font-weight:bold}.key{padding:2px 6px;background:#293b30;border:1px solid #536551;border-radius:4px}.err{color:#ff9589;min-height:20px}@media(min-width:900px) and (pointer:fine){.touch{display:none}}@media(max-width:600px){main{padding:8px}h1{font-size:21px}.hud{font-size:12px}.team{padding:6px}.hp{font-size:13px}section{padding:10px}}
  
 :root{color-scheme:dark;--gold:#e5c484;--ink:#101619;--line:#34434a}
@@ -10,9 +10,10 @@ body{background:radial-gradient(ellipse at 50% 0%,#283a43,#0c141b 65%)}canvas{bo
 #lobby .training{border-top-color:#62818a55} #lobby .training #practice{border-color:#b4a272;color:#ffe0a3} #lobby input{width:min(100%,156px)}
 @media(max-width:650px){#lobby{padding-top:108px;background:linear-gradient(0deg,#0d191f 0%,#0d191f 63%,#0d191f18 100%),url('/tank-art/forest-valley.webp') center top / 100% auto no-repeat,#0d191f}}
 </style><main><header><div><small>IRON FRONT</small><h1>TANK BATTLE <span class="brand">//</span></h1></div><a href="/">Dò mìn ↗</a></header><section id="lobby"><h2>Phá căn cứ<br>đối thủ.</h2><p>Luồn qua địa hình, giữ căn cứ và tấn công từ sườn. Đấu 1v1 qua link mời hoặc luyện tập với AI trên 5 chiến trường.</p><div class="controls"><input id="name" placeholder="Tên người chơi" aria-label="Tên người chơi" maxlength="20"><button class="primary" id="create">Tạo phòng</button><input id="code" placeholder="Mã phòng" aria-label="Mã phòng" size="11"><button id="join">Vào phòng</button></div><div class="controls training">
-<label for="practice-map">Chiến trường</label><select id="practice-map"></select><button id="practice">Luyện tập với AI</button><button id="preview">Xem bản đồ 3D</button>
-</div></section><div id="error" class="err" role="status"></div><div id="game" class="hidden"><section><div class="controls"><b id="room"></b><button id="copy">Sao chép link mời</button><button class="primary" id="ready">Sẵn sàng</button><button id="next" class="hidden">Ván mới</button><button id="leave">Rời phòng</button><button id="sound" aria-pressed="true">Âm thanh: Bật</button><small id="net"></small></div><div class="hud" style="margin-top:14px"><div class="team"><b class="blue" id="p0"></b><div class="hp" id="hp0"></div><small id="base0"></small><div id="stat0"></div></div><div class="center"><b id="round"></b><div class="map" id="map"></div><strong id="timer">00:00</strong></div><div class="team red"><b class="redtext" id="p1"></b><div class="hp" id="hp1"></div><small id="base1"></small><div id="stat1"></div></div></div></section><div class="arena"><canvas id="canvas" width="832" height="640"></canvas><div class="overlay" id="overlay"><b id="message"></b></div></div><div class="touch"><div class="pad"><span></span><button data-dir="0">▲</button><span></span><button data-dir="3">◀</button><button data-dir="2">▼</button><button data-dir="1">▶</button></div><button class="fire" id="fire">FIRE</button></div><details class="field-guide"><summary>Điều khiển và luật trận</summary><p><span class="key">W A S D</span> hoặc <span class="key">↑ ↓ ← →</span> di chuyển · <span class="key">SPACE</span> bắn (tối đa 1 viên/giây khi giữ phím). Gạch phá được, thép chặn đạn, nước chặn xe, bụi cây che xe, băng tăng tốc. Tiến vào 6 hàng ô cuối sân đối phương để bắn phá căn cứ. Mỗi ván 4 phút. Hết giờ, đội còn nhiều máu căn cứ hơn thắng. Tank chịu 2 phát, căn cứ chịu 6 phát. Trong đấu 1v1, mỗi đội có một xe AI hỗ trợ. Chỉ xe người chơi mới gây sát thương lên HQ. Xe hồi sinh sau 0.9s và bất tử 2s.</p><div class="legend"><span>✚ Repair: hồi máu</span><span>S Shield: bất tử 4s</span><span>» Speed: tăng tốc 7s</span><span>F Fortify: bảo vệ nhà 7s</span></div></details></div></main><script src="/tank-motion.js?v=75"></script><script>
-const $=id=>document.getElementById(id),ctx=$('canvas').getContext('2d'),W=26,H=20,T=32;let S=null,auth=null,busy=false,offset=0,keys=[],fire=false,touchDir=null;const invite=new URLSearchParams(location.search).get('room');if(invite)$('code').value=invite;$('name').value=localStorage.getItem('tankName')||'';const keymap={ArrowUp:0,KeyW:0,ArrowRight:1,KeyD:1,ArrowDown:2,KeyS:2,ArrowLeft:3,KeyA:3};
+<label for="practice-map">Chiến trường</label><select id="practice-map"></select><button id="practice">Luyện tập với AI</button><button id="preview">Xem chiến trường</button>
+</div></section><div id="error" class="err" role="status"></div><div id="game" class="hidden"><section><div class="controls"><b id="room"></b><button id="copy">Sao chép link mời</button><button class="primary" id="ready">Sẵn sàng</button><button id="next" class="hidden">Ván mới</button><button id="leave">Rời phòng</button><button id="sound" aria-pressed="true">Âm thanh: Bật</button><small id="net"></small></div><div class="hud" style="margin-top:14px"><div class="team"><b class="blue" id="p0"></b><div class="hp" id="hp0"></div><small id="base0"></small><div id="stat0"></div></div><div class="center"><b id="round"></b><div class="map" id="map"></div><strong id="timer">00:00</strong></div><div class="team red"><b class="redtext" id="p1"></b><div class="hp" id="hp1"></div><small id="base1"></small><div id="stat1"></div></div></div></section><div class="arena"><canvas id="canvas" width="832" height="640"></canvas><div class="overlay" id="overlay"><b id="message"></b></div></div><div class="touch"><div class="pad"><span></span><button data-dir="0">▲</button><span></span><button data-dir="3">◀</button><button data-dir="2">▼</button><button data-dir="1">▶</button></div><button class="fire" id="fire">FIRE</button></div><details class="field-guide"><summary>Điều khiển và luật trận</summary><p><span class="key">W A S D</span> hoặc <span class="key">↑ ↓ ← →</span> di chuyển · <span class="key">SPACE</span> bắn (tối đa 1 viên/giây khi giữ phím). Gạch phá được, thép chặn đạn, nước chặn xe, bụi cây che xe, băng tăng tốc. Tiến vào 6 hàng ô cuối sân đối phương để bắn phá căn cứ. Mỗi ván 4 phút. Hết giờ, đội còn nhiều máu căn cứ hơn thắng. Tank chịu 2 phát, căn cứ chịu 6 phát. Trong đấu 1v1, mỗi đội có một xe AI hỗ trợ. Chỉ xe người chơi mới gây sát thương lên HQ. Xe hồi sinh sau 0.9s và bất tử 2s.</p><div class="legend"><span>✚ Repair: hồi máu</span><span>S Shield: bất tử 4s</span><span>» Speed: tăng tốc 7s</span><span>F Fortify: bảo vệ nhà 7s</span></div></details></div></main><script src="/tank-motion.js?v=76"></script><script src="/tank-simulation.js?v=76"></script><script src="/tank-render.js?v=76"></script><script>
+const $=id=>document.getElementById(id),previewing=new URLSearchParams(location.search).has('preview');let practice=null,previousLocal=null,remaining=0,paintedPreview=null;
+let S=null,auth=null,busy=false,offset=0,keys=[],fire=false,touchDir=null;const invite=new URLSearchParams(location.search).get('room');if(invite)$('code').value=invite;$('name').value=localStorage.getItem('tankName')||'';const keymap={ArrowUp:0,KeyW:0,ArrowRight:1,KeyD:1,ArrowDown:2,KeyS:2,ArrowLeft:3,KeyA:3};
 async function api(action,extra={}){
   const response=await fetch('/tank-api',{
     method:'POST',headers:{'Content-Type':'application/json'},
@@ -67,12 +68,7 @@ function matchSounds(state,previous){
   }
 }
 const motion=TankMotion.createPresenter();
-let displayedMotion=null,displayedAt=-1;
-window.tankMotion=at=>{
-  if(at!==displayedAt){displayedAt=at;displayedMotion=motion.sample(at)}
-  return displayedMotion;
-};
-let lastHudKey='',lastHudTime=0;
+let lastHudKey='';
 function apply(s,rtt){
   if(S?.code===s.code&&s.code!=='PREVIEW'&&(s.round<S.round||(s.round===S.round&&s.now<S.now)))return;
   if(!s.tiles){
@@ -82,13 +78,14 @@ function apply(s,rtt){
   }
   matchSounds(s,S);
   S=s;
+  if(previewing)queueFrame();
   window.tankReceived=Date.now();
   offset=s.now-Date.now();
-  motion.accept(s,performance.now(),rtt);
-  const key=JSON.stringify([s.code,s.round,s.map,s.start,s.winner,s.bases,s.players.map(p=>[p.name,p.hp,p.ready,p.score,p.kills,p.deaths])]);
-  if(key!==lastHudKey||performance.now()-lastHudTime>200){
+  if(!practice)motion.accept(s,performance.now(),rtt);
+  const countdown=s.start?Math.max(0,Math.ceil((s.start-s.now)/1000)):0;
+  const key=JSON.stringify([s.code,s.round,s.map,s.start,countdown,s.winner,s.bases,s.players.map(p=>[p.name,p.hp,p.ready,p.score,p.kills,p.deaths])]);
+  if(key!==lastHudKey){
     lastHudKey=key;
-    lastHudTime=performance.now();
     hud();
   }
 }
@@ -100,6 +97,7 @@ function showRoom(state){
   $('error').textContent='';
   document.activeElement?.blur();
   apply(state);
+  queueFrame();
 }
 let entering=false,acting=false,nextPoll=0;
 async function enter(action){
@@ -119,7 +117,17 @@ async function enter(action){
 }
 $('create').onclick=()=>enter('create');
 $('join').onclick=()=>enter('join');
-$('practice').onclick=()=>enter('practice');
+$('practice').onclick=()=>{
+  if(entering||auth)return;
+  const name=$('name').value.trim()||'Player';
+  localStorage.setItem('tankName',name);
+  practice=TankSimulation.createPractice(name,Number($('practice-map').value),Date.now());
+  previousLocal=practice.state();
+  remaining=0;
+  history.replaceState(null,'','/tank');
+  showRoom(previousLocal);
+  connection('Luyện tập trên máy');
+};
 $('leave').onclick=async()=>{
   if(auth)await api('leave').catch(()=>{});
   sessionStorage.removeItem('tankAuth');
@@ -145,19 +153,25 @@ async function act(action){
   finally{acting=false}
 }
 $('ready').onclick=()=>act('ready');
-$('next').onclick=()=>act('next');
+$('next').onclick=()=>{
+  if(!practice)return act('next');
+  if(S.winner===null)return;
+  remaining=0;
+  previousLocal=practice.replay();
+  apply(previousLocal);
+};
 let control={dir:null,fire:false,seq:Date.now()*1000};
 function updateControl(){
   const dir=touchDir??(keys.length?keymap[keys.at(-1)]:null);
   if(dir===control.dir&&fire===control.fire)return;
   control={dir,fire,seq:control.seq+1};
-  motion.input(dir,performance.now());
+  if(!practice)motion.input(dir,performance.now());
   if(auth&&S?.start&&S.winner===null){
     api('control',{...control,round:S.round}).catch(()=>{});
   }
 }
 addEventListener('keydown',e=>{
-  if(!auth||(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||(e.code==='Space'&&e.target.tagName==='BUTTON')))return;
+  if((!auth&&!practice)||(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||(e.code==='Space'&&e.target.tagName==='BUTTON')))return;
   if(!audio)unlockAudio();
   if(e.code in keymap){e.preventDefault();if(!keys.includes(e.code))keys.push(e.code)}
   if(e.code==='Space'){e.preventDefault();fire=true}
@@ -170,7 +184,7 @@ addEventListener('keyup',e=>{
 });
 function releaseControls(){keys=[];fire=false;touchDir=null;updateControl()}
 addEventListener('blur',releaseControls);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseControls();nextPoll=0});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseControls();else queueFrame();lastFrame=null;nextPoll=0});
 document.querySelectorAll('[data-dir]').forEach(b=>{
   b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touchDir=+b.dataset.dir;updateControl()};
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{touchDir=null;updateControl()};
@@ -181,7 +195,7 @@ function connection(message){
   if($('net').textContent!==message)$('net').textContent=message;
 }
 setInterval(async()=>{
-  if(!auth||busy||acting||performance.now()<nextPoll)return;
+  if(practice||!auth||busy||acting||performance.now()<nextPoll)return;
   busy=true;
   const start=performance.now();
   const active=S?.start&&S.winner===null;
@@ -205,47 +219,55 @@ setInterval(async()=>{
     $('error').textContent=e.message;
   }finally{busy=false}
 },30);
-function hud(){let s=S,now=Date.now()+offset;$('room').textContent=s.practice?'Luyện tập với AI':'Phòng '+s.code;$('round').textContent='VÁN '+s.round;$('map').textContent=s.map;$('ready').classList.toggle('hidden',!!s.start);$('ready').disabled=s.players.length<2||s.players[s.you].ready;$('next').classList.toggle('hidden',s.winner===null);for(let i=0;i<2;i++){let p=s.players[i];$('p'+i).textContent=p?p.name+(i===s.you?' (Bạn)':''):'Đang chờ…';$('hp'+i).innerHTML=Array.from({length:2},(_,j)=>'<i class="'+(j<(p?.hp||0)?'on':'')+'"></i>').join('');$('base'+i).textContent='NHÀ '+s.bases[i]+'/6';$('stat'+i).textContent='Win '+(p?.score||0)+' · K/D '+(p?.kills||0)+'/'+(p?.deaths||0)}let msg=s.winner!==null?(s.winner===-1?'HÒA!':s.winner===s.you?'CHIẾN THẮNG!':'THẤT BẠI!'):s.players.length<2?'CHỜ ĐỐI THỦ':!s.start?(s.players[s.you].ready?'CHỜ SẴN SÀNG':'BẤM SẴN SÀNG'):now<s.start?String(Math.ceil((s.start-now)/1000)):'';$('message').textContent=msg;$('overlay').classList.toggle('hidden',!msg)}
-function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
-const palette=[['#68735a','#4a5947','#93a078'],['#707b81','#49565d','#acb3ad'],['#647b64','#3d584d','#9aaf85'],['#455d3e','#273b2b','#6f8b50'],['#78745c','#595342','#a59b78'],['#8babb5','#567785','#c7dbe0'],['#ae8d62','#7c654c','#c4a77e'],['#777b70','#4e5753','#a4aa99'],['#6c8d78','#496e62','#a0b79a'],['#77776a','#4c5046','#a9aa91'],['#718085','#44575f','#9eafb2'],['#6b696b','#44454d','#9a9292']];
-const mapnames=["Forest Valley","Lost Temple","Desert Canyon","River Kingdom","Frozen Fortress"];
-const terrain=document.createElement('canvas');terrain.width=832;terrain.height=640;const tc=terrain.getContext('2d');const canopy=document.createElement('canvas');canopy.width=832;canopy.height=640;
-const canopyCtx=canopy.getContext('2d');
-const vignette=ctx.createRadialGradient(416,320,220,416,320,520);
-vignette.addColorStop(0,'#0000');vignette.addColorStop(1,'#0a141755');
-let terrainKey='',lastRound=-1,particles=[],seenFx=new Set(),prevHP=[],prevBase=[],shake=0;
-function hash(x,y,k=0){let n=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453;return n-Math.floor(n)}
-function box(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
-function line(g,x,y,X,Y,c,w=1){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}
-function circle(g,x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
-function gradient(g,x,y,w,h,c1,c2){let a=g.createLinearGradient(x,y,x+w,y+h);a.addColorStop(0,c1);a.addColorStop(1,c2);return a}
-const art={};let artCount=0;fetch('/tank-art/manifest.json').then(r=>r.json()).then(m=>{for(let [k,file] of Object.entries(m)){let im=new Image();im.onload=()=>{art[k]=im;artCount++;terrainKey='';};im.src='/tank-art/'+encodeURIComponent(file)}}).catch(()=>{});
-function sprite(c,k,x,y,w,h){let im=art[k];if(!im)return false;c.drawImage(im,x,y,w,h);return true}
-function terrainRender(s){let k=s.terrainKey??s.map;if(k===terrainKey)return;terrainKey=k;let pal=palette[Math.max(0,mapnames.indexOf(s.map))];box(tc,0,0,832,640,pal[0]);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=x*T,b=y*T,v=s.tiles[y*W+x],n=hash(x,y);box(tc,a,b,32,32,n>.5?pal[0]:pal[1]);tc.globalAlpha=.18;box(tc,a+1,b+1,30,30,pal[2]);tc.globalAlpha=1;for(let z=0;z<13;z++){let xx=a+hash(x,y,z+5)*30,yy=b+hash(y,x,z+30)*30;box(tc,xx,yy,1+hash(x,z)*3,1,z%2?pal[1]:pal[2])}if((x===12||x===13)&&v===0){box(tc,a,b,32,32,'#626a63');line(tc,a,b,a+32,b,'#757d72');if(x===12&&y%2===0)box(tc,a+29,b+6,3,19,'#c7b68a')}
-if(v===0&&art[/Desert/.test(s.map)?'sand':'grass'])sprite(tc,/Desert/.test(s.map)?'sand':'grass',a,b,32,32);if(v===1&&sprite(tc,'brick',a,b,32,32))continue;if(v===2&&sprite(tc,'steel',a,b,32,32))continue;if(v===3&&sprite(tc,'water',a,b,32,32))continue;if(v===1){box(tc,a+2,b+4,30,28,'#23231b88');box(tc,a,b,30,30,'#3d2c28');for(let j=0;j<4;j++)for(let i=-1;i<2;i++){let xx=a+i*16+(j%2)*8,yy=b+j*8;tc.save();tc.beginPath();tc.rect(a,b,30,30);tc.clip();box(tc,xx+1,yy+1,14,6,gradient(tc,xx,yy,2,7,'#bc8462','#714636'));line(tc,xx+2,yy+1,xx+13,yy+1,'#dbac86');box(tc,xx+2,yy+5,11,1,'#603c30');tc.restore()}}
-if(v===2){box(tc,a+2,b+4,30,28,'#18252caa');box(tc,a+1,b+1,29,29,gradient(tc,a,b,30,30,'#bac5c5','#49595c'));box(tc,a+4,b+4,23,23,gradient(tc,a,b,25,25,'#647b80','#9eabaa'));line(tc,a+5,b+5,a+25,b+5,'#d3dcd8');for(let dx of [5,25])for(let dy of [5,25]){circle(tc,a+dx,b+dy,2,'#293b41');circle(tc,a+dx-.5,b+dy-.5,.9,'#dce3d8')}line(tc,a+9,b+23,a+23,b+9,'#cad3c955',2)}
-if(v===3){box(tc,a,b,32,32,gradient(tc,a,b,20,32,'#307d91','#17485f'));for(let j=0;j<4;j++)line(tc,a+hash(x,y,j)*12,b+4+j*7,a+18+hash(y,x,j)*12,b+4+j*7,'#80c7cb55',1.5)}
-if(v===5){box(tc,a+1,b+1,30,30,gradient(tc,a,b,32,32,'#c7dce1','#719ba9'));line(tc,a+2,b+25,a+23,b+3,'#e4f4f1',2);line(tc,a+12,b+31,a+30,b+12,'#9acbd3',1)}
-}cacheCanopy(s)}
-function cacheCanopy(s){
-  canopyCtx.clearRect(0,0,832,640);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(s.tiles[y*W+x]===4){let a=x*32,b=y*32;if(sprite(canopyCtx,'tree',a,b,32,32))continue;canopyCtx.save();canopyCtx.beginPath();canopyCtx.rect(a,b,32,32);canopyCtx.clip();canopyCtx.globalAlpha=.92;for(let j=0;j<10;j++){let xx=a+hash(x,y,j+1)*32,yy=b+hash(y,x,j+20)*32;circle(canopyCtx,xx+2,yy+3,8,'#263f2c');circle(canopyCtx,xx,yy,7,j%2?'#52754b':'#395c3b');circle(canopyCtx,xx-2,yy-2,3,'#7b9759')}canopyCtx.restore()}
+function hud(){let s=S,now=practice?s.now:Date.now()+offset;$('room').textContent=s.practice?'Luyện tập với AI':'Phòng '+s.code;$('round').textContent='VÁN '+s.round;$('map').textContent=s.map;$('ready').classList.toggle('hidden',!!s.start);$('ready').disabled=s.players.length<2||s.players[s.you].ready;$('next').classList.toggle('hidden',s.winner===null);for(let i=0;i<2;i++){let p=s.players[i];$('p'+i).textContent=p?p.name+(i===s.you?' (Bạn)':''):'Đang chờ…';$('hp'+i).innerHTML=Array.from({length:2},(_,j)=>'<i class="'+(j<(p?.hp||0)?'on':'')+'"></i>').join('');$('base'+i).textContent='NHÀ '+s.bases[i]+'/6';$('stat'+i).textContent='Win '+(p?.score||0)+' · K/D '+(p?.kills||0)+'/'+(p?.deaths||0)}let msg=s.winner!==null?(s.winner===-1?'HÒA!':s.winner===s.you?'CHIẾN THẮNG!':'THẤT BẠI!'):s.players.length<2?'CHỜ ĐỐI THỦ':!s.start?(s.players[s.you].ready?'CHỜ SẴN SÀNG':'BẤM SẴN SÀNG'):now<s.start?String(Math.ceil((s.start-now)/1000)):'';$('message').textContent=msg;$('overlay').classList.toggle('hidden',!msg)}
+
+const renderer=TankRender.create($('canvas'));
+const stepMs=TankMotion.tickMs;
+let lastFrame=null,frameQueued=false,lastTimer='';
+function queueFrame(){
+  if(frameQueued||document.hidden)return;
+  frameQueued=true;
+  requestAnimationFrame(draw);
 }
-function baseDraw(i,s,now){let x=416,y=i?592:48,c=i?'#ff9469':'#74d8fa';ctx.save();ctx.translate(x,y);circle(ctx,3,5,25,'#13201f66');circle(ctx,0,0,26,'#252e30');ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(0,0,25,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);rect(-19,-19,38,38,'#273234');rect(-17,-17,34,34,gradient(ctx,-17,-17,34,34,'#9caaa4','#46565a'));rect(-12,-12,24,24,'#26343a');rect(-10,-10,20,20,gradient(ctx,-10,-10,20,20,c,'#293c40'));rect(-6,-6,12,12,'#e7e5d1');rect(-3,-3,6,6,'#24363b');for(let a of [-14,14])for(let b of [-14,14])circle(ctx,a,b,2,'#1b2a2d');if(s.bases[i]<=0){rect(-17,-17,34,34,'#171d20aa');line(ctx,-14,-14,14,14,'#ffae61',3);line(ctx,14,-14,-14,14,'#ffae61',3)}if(s.bases[i]>0&&art.base)sprite(ctx,'base',-19,-19,38,38);rect(-23,29,46,5,'#1b272c');rect(-23,29,46*s.bases[i]/6,5,c);ctx.restore()}
-function tankDraw(p,i,s,now){if(p.dead)return;let x=p.x,y=p.y,move=Math.hypot(x-(i<2?s.players[i]:s.bots[i-2]).x,y-(i<2?s.players[i]:s.bots[i-2]).y),team=p.bot?p.team:i,c=team?'#d96a4b':'#4b9cc3',light=team?'#ffc28e':'#b2e8ff',dark=team?'#794235':'#285972';ctx.save();ctx.translate(x,y);if(p.bot)ctx.scale(.80,.80);circle(ctx,3,5,17,'#10181b77');ctx.rotate(p.dir*Math.PI/2);if(now<p.shield&&Math.floor(now/105)%2===0)ctx.globalAlpha=.5;if(sprite(ctx,team?'red':'blue',-15,-15,30,30)){let gun=team?'redgun':'bluegun';if(!sprite(ctx,gun,-4,-23,8,23)){rect(-3,-22,6,20,dark);rect(-2,-22,3,17,light)}}else{for(let a of [-14,7]){rect(a,-14,7,29,'#172023');rect(a+1,-13,5,27,'#485153');for(let j=0;j<6;j++){let yy=-13+((j*5+(move>1?Math.floor(now/45)%5:0))%27);rect(a,yy,7,2,'#89918a');rect(a+1,yy+2,5,1,'#141c1f')}}rect(-8,-12,16,26,dark);rect(-7,-11,14,24,gradient(ctx,-8,-12,16,26,light,c));rect(-6,6,12,5,dark);for(let j=-4;j<=4;j+=4)rect(j,7,2,4,'#a0aeaa');rect(-6,-12,12,4,c);circle(ctx,1,2,8,'#16262c');circle(ctx,0,0,7,gradient(ctx,-7,-7,14,14,light,dark));rect(-4,-8,8,8,c);rect(-3,-22,6,17,dark);rect(-2,-22,3,16,light);rect(-4,-23,8,4,'#25343a');rect(-3,-23,6,2,light);circle(ctx,2,2,2,'#23363b');}ctx.restore();ctx.globalAlpha=1;if(now<p.shield){ctx.strokeStyle=light;ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.lineDashOffset=-now/65;ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}rect(x-15,y+19,30,4,'#172025');rect(x-15,y+19,30*p.hp/(p.bot?1:2),4,light);if(i===s.you||p.bot){ctx.fillStyle=p.bot?'#f4e3a1':'#fff';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(p.bot?'AI':'YOU',x,y-28)}}
-function burst(x,y,n,now){for(let j=0;j<n;j++){let a=Math.random()*Math.PI*2,v=30+Math.random()*100;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,born:now,life:220+Math.random()*420,c:j%3?'#ffd291':'#d76c40'})}if(particles.length>350)particles.splice(0,particles.length-350)}
-function draw(at=performance.now()){requestAnimationFrame(draw);if(!S||document.hidden)return;let s=S,now=Date.now()+offset;if($('canvas').style.display==='none'){let sec=s.start?Math.max(0,Math.ceil((s.start+240000-(s.end||now))/1000)):240;let v=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if($('timer').textContent!==v)$('timer').textContent=v;return;}if(lastRound!==s.round){lastRound=s.round;particles=[];seenFx.clear();prevHP=[];prevBase=[]}terrainRender(s);const position=window.tankMotion(at)??s;
-for(let f of s.fx){let k=f.x+','+f.y+','+f.until;if(!seenFx.has(k)&&f.until>now){seenFx.add(k);burst(f.x,f.y,12,now)}}if(seenFx.size>1000)seenFx.clear();for(let i=0;i<s.players.length;i++){let p=s.players[i];if(prevHP[i]>p.hp){burst(p.x,p.y,p.hp===0?42:10,now);shake=p.hp===0?5:2}prevHP[i]=p.hp}for(let i=0;i<2;i++){if(prevBase[i]>s.bases[i]){burst(416,i?592:48,s.bases[i]===0?65:22,now);shake=6}prevBase[i]=s.bases[i]}ctx.save();rect(0,0,832,640,'#172127');if(shake>.1){ctx.translate(Math.sin(now*.11)*shake,Math.cos(now*.14)*shake);shake*=.82}ctx.drawImage(terrain,0,0);
-for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(s.tiles[y*W+x]===3){ctx.globalAlpha=.25;let a=x*32,b=y*32;for(let j=0;j<3;j++){let t=(now*.018+j*10+x*3)%30;line(ctx,a+2,b+t,a+14,b+t,'#b9f2eb',1)}ctx.globalAlpha=1}
-for(let i=0;i<2;i++){baseDraw(i,s,now);if((s.fort||[])[i]>now){ctx.strokeStyle='#f4df89';ctx.lineWidth=3;ctx.beginPath();ctx.arc(416,i?592:48,29,0,Math.PI*2);ctx.stroke()}}for(let item of s.items||[]){let x=item.x,y=item.y+Math.sin(now/200)*2,col={repair:'#7ce69f',shield:'#83d9ff',speed:'#ffca76',fortify:'#f0de99'}[item.kind],symbol={repair:'+',shield:'S',speed:'»',fortify:'F'}[item.kind];ctx.save();ctx.shadowColor=col;ctx.shadowBlur=12;circle(ctx,x,y,13,'#192a30');ctx.shadowBlur=0;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.strokeRect(x-10,y-10,20,20);ctx.fillStyle=col;ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(symbol,x,y);ctx.restore()}for(let i=0;i<s.players.length;i++)tankDraw(position.players[i],i,s,now);for(let i=0;i<(s.bots||[]).length;i++)tankDraw(position.bots[i],i+2,s,now);
-ctx.drawImage(canopy,0,0);
-for(let b of s.bullets){let d=[[0,-1],[1,0],[0,1],[-1,0]][b.dir];line(ctx,b.x-d[0]*15,b.y-d[1]*15,b.x,b.y,'#eec07888',3);ctx.shadowColor='#ffcb69';ctx.shadowBlur=10;circle(ctx,b.x,b.y,3,'#fff6be');ctx.shadowBlur=0}
-particles=particles.filter(p=>now-p.born<p.life);for(let p of particles){let t=Math.max(0,now-p.born)/1000;ctx.globalAlpha=Math.max(0,1-(now-p.born)/p.life);rect(p.x+p.vx*t,p.y+p.vy*t+45*t*t,2.8,2.8,p.c)}ctx.globalAlpha=1;rect(0,0,832,640,vignette);ctx.restore();let sec=s.start?Math.max(0,Math.ceil((s.start+240000-(s.end||now))/1000)):240;$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
+function localPosition(){
+  const alpha=remaining/stepMs;
+  return {
+    players:S.players.map((unit,index)=>{
+      const old=previousLocal.players[index];
+      if(!old||old.dead!==unit.dead)return unit;
+      return {...unit,x:old.x+(unit.x-old.x)*alpha,y:old.y+(unit.y-old.y)*alpha};
+    }),bots:S.bots
+  };
+}
+function draw(at){
+  frameQueued=false;
+  if(!S||document.hidden){lastFrame=null;return}
+  if(previewing){
+    if(paintedPreview!==S){renderer.draw(S,S,S.now);paintedPreview=S}
+    return;
+  }
+  const elapsed=lastFrame===null?0:Math.min(100,at-lastFrame);
+  lastFrame=at;
+  if(practice){
+    remaining+=elapsed;
+    while(remaining>=stepMs){
+      remaining-=stepMs;
+      previousLocal=S;
+      apply(practice.step(control));
+    }
+  }
+  const now=practice?S.now+remaining:Date.now()+offset;
+  const shown=practice?localPosition():motion.sample(at)??S;
+  renderer.draw(S,shown,now);
+  const sec=S.start?Math.max(0,Math.min(240,Math.ceil((S.start+240000-(S.end||now))/1000))):240;
+  const timer=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+  if(timer!==lastTimer){$('timer').textContent=timer;lastTimer=timer}
+  queueFrame();
+}
 window.tankState=()=>S;
-draw();
 const query=new URLSearchParams(location.search);
 const practiceMap=$('practice-map');
-mapnames.forEach((name,index)=>practiceMap.add(new Option(name,index)));
+TankSimulation.names.forEach((name,index)=>practiceMap.add(new Option(name,index)));
 $('preview').onclick=()=>location.href='/tank?preview=1&map='+practiceMap.value;
 if(query.has('preview')){
   $('lobby').classList.add('hidden');
@@ -284,4 +306,4 @@ if(query.has('preview')){
     }).finally(()=>acting=false);
   }
 }
-</script><script type="importmap">{"imports":{"three":"/tank-three.module.js","three/addons/":"/tank-three-addons/"}}</script><script type="module" src="/tank3d.js?v=75"></script></html>
+</script></html>
