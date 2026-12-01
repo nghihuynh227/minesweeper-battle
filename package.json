@@ -1,1 +1,12 @@
-{"name":"minesweeper-battle","version":"1.0.0","private":true,"scripts":{"start":"node server.js"},"engines":{"node":">=18"}}
+{
+  "name": "minesweeper-battle",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "postinstall": "python3 prepare_tank_art.py || true"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
