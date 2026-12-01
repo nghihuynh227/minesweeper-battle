@@ -53,7 +53,33 @@ for(let side of [-1,1])for(let j=0;j<8;j++)cliff(side*477,-286+j*82,j+side*19);
 if(temple){for(let side of [-1,1])for(let z of [-275,275]){let x=side*443;for(let j=0;j<3;j++)box(ground,stone,44-j*7,5,44-j*7,x,2.5+j*5,z);let m=mesh(ground,'cyl',0xd0c4a7,11,42,8,x,36,z);box(ground,0xcfc0a2,30,6,30,x,59,z);mesh(ground,'rock',0x7b9074,11,1,0,x,68,z)}}
 if(river){for(let side of [-1,1])for(let j=0;j<7;j++){let z=-250+j*82;let x=side*431;for(let k=0;k<4;k++){let reed=mesh(ground,'cone',0x8ba754,1.8,12,5,x+k*3,6,z+k*2);reed.rotation.z=(k-1.5)*.13}}}
 if(desert){for(let side of [-1,1])for(let j=0;j<7;j++){let x=side*436,z=-290+j*88;mesh(ground,'cyl',0x5c8651,3,22,7,x,11,z);let arm=mesh(ground,'cyl',0x659052,2.5,10,7,x+5,11,z);arm.rotation.z=Math.PI/2;mesh(ground,'cyl',0x659052,2.5,10,7,x+9,15,z)}}
-for(let y=3;y<17;y++)for(let x=2;x<24;x++){let v=s.tiles[y*W+x];if(v!==0&&v!==4&&v!==5)continue;let n=rand(x,y,55);if(n<.58)continue;let px=x*32+16-416,pz=y*32+16-320;if(!winter&&!desert&&placeModel(ground,n>.93?'flower':'grass',px+7,pz-8,5,9,n*6.28))continue;for(let j=0;j<3;j++){let dx=(rand(x,y,60+j)-.5)*22,dz=(rand(y,x,70+j)-.5)*22;if(!winter&&!desert){let h=3+rand(x,y,j)*3;let m=mesh(ground,'cone',new T.Color(green).multiplyScalar(1.2+j*.12).getHex(),1.3,h,4,px+dx,h*.5,pz+dz);m.castShadow=false;if(n>.93){let flower=mesh(ground,'rock',j%2?0xffd879:0xf2e4c4,1.4,0,0,px+dx,h,pz+dz);flower.castShadow=false}}else{let m=mesh(ground,'rock',winter?0xe5f0f4:0xc3a16e,2.1,0,0,px+dx,1,pz+dz);m.scale.y=.4;m.castShadow=false}}}
+for(let y=3;y<17;y++)for(let x=2;x<24;x++){let v=s.tiles[y*W+x];if(v!==0&&v!==4&&v!==5||s.roads?.[y*W+x])continue;let n=rand(x,y,55);if(n<.58)continue;let px=x*32+16-416,pz=y*32+16-320;if(!winter&&!desert&&placeModel(ground,n>.93?'flower':'grass',px+7,pz-8,5,9,n*6.28))continue;for(let j=0;j<3;j++){let dx=(rand(x,y,60+j)-.5)*22,dz=(rand(y,x,70+j)-.5)*22;if(!winter&&!desert){let h=3+rand(x,y,j)*3;let m=mesh(ground,'cone',new T.Color(green).multiplyScalar(1.2+j*.12).getHex(),1.3,h,4,px+dx,h*.5,pz+dz);m.castShadow=false;if(n>.93){let flower=mesh(ground,'rock',j%2?0xffd879:0xf2e4c4,1.4,0,0,px+dx,h,pz+dz);flower.castShadow=false}}else{let m=mesh(ground,'rock',winter?0xe5f0f4:0xc3a16e,2.1,0,0,px+dx,1,pz+dz);m.scale.y=.4;m.castShadow=false}}}
+}
+function landmarkArt(s){
+const theme=s.map, temple=theme==='Lost Temple',desert=theme==='Desert Canyon',river=theme==='River Kingdom',winter=theme==='Frozen Fortress',forest=theme==='Forest Valley';
+const stone=temple?0xa99b81:desert?0xb48a56:winter?0x93aab5:0x718270;
+function rock(x,z,r,h,c){let m=mesh(ground,'rock',c,r,1,0,x,h*.5,z);m.scale.y=h/(r*2);m.rotation.y=rand(x,z,129)*6;return m}
+function masonry(x,z,w,d,h,c){box(ground,c,w,h,d,x,h/2,z);box(ground,new T.Color(c).multiplyScalar(1.17).getHex(),w+2,3,d+2,x,h+1,z);for(let yy=5;yy<h;yy+=8){box(ground,new T.Color(c).multiplyScalar(.76).getHex(),w+.2,.65,.7,x,yy,z+d/2);box(ground,new T.Color(c).multiplyScalar(.76).getHex(),.7,.65,d+.2,x+w/2,yy,z)}}
+function pillar(x,z,h){masonry(x,z,17,17,h,stone);box(ground,0xc7b899,23,4,23,x,h+3,z);box(ground,0x726c60,22,4,22,x,2,z)}
+function torch(x,z){mesh(ground,'cyl',0x504333,2,13,6,x,6.5,z);mesh(ground,'cyl',0x6c5640,4,3,7,x,14,z);let f=mesh(ground,'rock',0xffcc68,4,0,0,x,19,z);f.scale.set(.8,1.5,.8);f.material=new T.MeshStandardMaterial({color:0xffb23d,emissive:0xff6b10,emissiveIntensity:1.6});f.userData.ownedMaterial=true;}
+for(let side of [-1,1]){
+// Landmark outside playable bounds, never introduces invisible obstacles.
+let z=side*356;
+if(temple){for(let j=0;j<3;j++)box(ground,stone,118-j*22,5,42-j*8,side*225,2.5+j*5,z);for(let x of [-38,0,38])pillar(side*225+x,z,42);box(ground,0xb8aa8e,106,9,28,side*225,47,z);box(ground,0xcbbd9e,114,5,34,side*225,54,z);torch(side*225-50,z+side*8);torch(side*225+50,z+side*8)}
+else if(desert){for(let j=0;j<5;j++){rock(side*(170+j*42),z,27+j*2,35+j*6,j%2?0xc69864:0xa97146);rock(side*(174+j*42),z,17,26,0xd0a36c)}}
+else if(winter){for(let x of [-44,0,44]){masonry(side*230+x,z,38,26,28,stone);for(let j of [-1,1])box(ground,0xdce9eb,9,8,24,side*230+x+j*11,32,z)}}
+else if(forest){for(let j=0;j<6;j++){rock(side*(155+j*40),z,22,18+j%3*9,0x77816a);tree(ground,side*(165+j*40),z+side*20,0x44652d,1.12+j%3*.14)}}
+else if(river){for(let j=0;j<6;j++){let x=side*(170+j*38);rock(x,z,17,15,0x728579);for(let k=0;k<3;k++){let reed=mesh(ground,'cone',0x8f9b53,1.5,12+k*3,5,x+k*3,7,z+side*8);reed.rotation.z=k*.12}}}
+}
+for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){
+let i=y*W+x,xx=x*32+16-416,z=y*32+16-320,v=s.tiles[i];if(v!==2)continue;
+if((y===3||y===16)&&x>=10&&x<=15)continue;
+let n=rand(x,y,88),near=0;for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(s.tiles[(y+dy)*W+x+dx]===2)near++;
+if(temple&&near>=2&&n>.64){pillar(xx,z,26+n*16);if(n>.87)torch(xx+9,z)}
+if(desert&&near>=3&&n>.52){rock(xx,z,14,36+n*18,0xc38c56);rock(xx+2,z-3,10,44+n*16,0xd3a473)}
+if(winter&&near>=2&&n>.57){let m=rock(xx,z,15,23,0xe0ebef);m.scale.y=.45}
+if(forest&&near>=2&&n>.58){rock(xx,z,14,21,0x8d9c6b);if(n>.82)tree(ground,xx,z,0x4a6a31,.62)}
+}
 }
 function terrain(s){
  let key=modelEpoch+'|'+s.map+'|'+s.tiles.join('');if(key===terrainKey)return;terrainKey=key;clear(ground);const moods={'Forest Valley':[0xffe1b0,0xa9c8ff,0x374d41],'Lost Temple':[0xffc98c,0x9bafff,0x49465f],'Desert Canyon':[0xffd39a,0xb0d8ff,0x9b7756],'River Kingdom':[0xffe3ba,0x9edcff,0x395b58],'Frozen Fortress':[0xe7efff,0xa4cfff,0x637c93]};let mood=moods[s.map]||moods['Forest Valley'];sun.color.setHex(mood[0]);rim.color.setHex(mood[1]);scene.background.setHex(mood[2]);
@@ -101,7 +127,7 @@ function terrain(s){
  if(desert){for(let side of [-1,1])for(let j=0;j<9;j++){let px=side*454,pz=-300+j*72;let m=mesh(ground,'rock',0xb9824c,25,1,0,px,24,pz);m.scale.set(.85,1.6,1.1);}}
  if(winter){for(let side of [-1,1])for(let j=0;j<12;j++){let p=tree(ground,side*463,-300+j*54,0x496b79,.9);mesh(p,'cone',0xe5f2f5,9,13,8,0,36,0);}}
  if(s.map==='River Kingdom'){for(let y=0;y<H;y++)for(let x=1;x<W-1;x++){let i=y*W+x;if(s.tiles[i]!==0||s.tiles[i-1]!==3&&s.tiles[i+1]!==3)continue;let px=x*32+16-416,pz=y*32+16-320;for(let j=0;j<4;j++){let m=box(ground,0xb58e60,31,.5,7.5,px,.3,pz-12+j*8);m.castShadow=false;}}}
- scenery(s,grass,dirt,green);batchGround();renderer.shadowMap.needsUpdate=true;
+ scenery(s,grass,dirt,green);landmarkArt(s);batchGround();renderer.shadowMap.needsUpdate=true;
 }
 const contactTexture=(()=>{let cv=document.createElement('canvas');cv.width=cv.height=64;let x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,4,32,32,31);gr.addColorStop(0,'rgba(12,20,18,.72)');gr.addColorStop(.55,'rgba(12,20,18,.35)');gr.addColorStop(1,'rgba(12,20,18,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new T.CanvasTexture(cv)})();
 function contact(g,size){let m=new T.Mesh(new T.PlaneGeometry(size,size),new T.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));m.rotation.x=-Math.PI/2;m.position.y=.7;g.add(m)}
