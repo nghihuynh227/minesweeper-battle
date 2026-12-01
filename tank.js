@@ -13,6 +13,15 @@ const plans=[
 ];
 function buildMap(k){let a=Array(W*H).fill(0),roads=Array(W*H).fill(0),p=plans[k];function set(x,y,v){if(x<0||x>=W||y<0||y>=10)return;a[y*W+x]=v;a[(H-1-y)*W+W-1-x]=v}
 for(let [v,x1,y1,x2,y2] of p.land)for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)set(x,y,v);
+// Soften rectangular terrain masses into hand-shaped, stepped natural boundaries.
+const initial=a.slice();
+for(let y=2;y<9;y++)for(let x=1;x<W-1;x++){
+ let i=y*W+x,v=initial[i];if(v!==2&&v!==3&&v!==4&&v!==5)continue;
+ let same=0,opposite=0;for(let [dx,dy] of D){let n=initial[(y+dy)*W+x+dx];if(n===v)same++;else if(n===0)opposite++}
+ let n=(x*19+y*31+k*17)%11;
+ if(same===2&&opposite>=1&&n<5)set(x,y,v===2&&k===0?4:0);
+ if(v===4&&same===1&&n<3)set(x,y,0);
+}
 function road(x,y){for(let dx of [0,1]){let X=x+dx;if(X>=W||y<0||y>=10)continue;set(X,y,0);roads[y*W+X]=1;roads[(H-1-y)*W+W-1-X]=1}}
 for(let path of p.roads)for(let i=1;i<path.length;i++){let [x,y]=path[i-1],[ex,ey]=path[i],steps=Math.max(Math.abs(ex-x),Math.abs(ey-y));for(let j=0;j<=steps;j++){let t=j/Math.max(1,steps),X=Math.round(x+(ex-x)*t),Y=Math.round(y+(ey-y)*t);road(X,Y);if(j&&Y!==Math.round(y+(ey-y)*(j-1)/Math.max(1,steps)))road(X,Y-1)}}
 // Preserve a full-size base pocket and permanent anti-sniping shield.
