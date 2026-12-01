@@ -29,7 +29,7 @@
 
   function createPresenter(){
     let samples=[],inputs=[{at:-Infinity,dir:null}],current=null,local=null,lastFrame=0;
-    let gap=60,anchor=0,latency=0,offset=0;
+    let gap=60,anchor=0,latency=0,offset=0,playhead=null;
 
     function input(dir,at){
       if(inputs.at(-1).dir!==dir)inputs.push({at,dir});
@@ -43,6 +43,7 @@
         samples=[];
         inputs=[{at:-Infinity,dir:inputs.at(-1).dir}];
         gap=60;
+        playhead=null;
       }else if(state.now>current.now){
         gap=gap*.75+Math.min(220,state.now-current.now)*.25;
       }
@@ -94,17 +95,29 @@
           dir=entry.dir;
         }
         advance(target,dir,at-cursor,serverNow+cursor-at,state);
-        if(!local||Math.hypot(local.x-target.x,local.y-target.y)>52)local=target;
+        if(!local||Math.hypot(local.x-target.x,local.y-target.y)>100)local=target;
         else{
+          const previousX=local.x,previousY=local.y;
           advance(local,dir,dt,serverNow-dt,state);
-          const correction=1-Math.exp(-dt/65);
-          const x=local.x+(target.x-local.x)*correction,y=local.y+(target.y-local.y)*correction;
+          const blend=1-Math.exp(-dt/105);
+          const limit=dt*(dir===null?.14:.055);
+          const correction=value=>Math.max(-limit,Math.min(limit,value*blend));
+          let x=local.x+correction(target.x-local.x),y=local.y+correction(target.y-local.y);
+          if(dir!==null){
+            const [dx,dy]=directions[dir];
+            if(dx&&(x-previousX)*dx<0)x=previousX;
+            if(dy&&(y-previousY)*dy<0)y=previousY;
+          }
           if(!blocked(state.tiles,state.players,state.bots,me,x,y)){local.x=x;local.y=y}
           local.dir=target.dir;
         }
       }else local=null;
 
-      const displayTime=serverNow-Math.max(85,Math.min(240,gap*1.4));
+      const wanted=serverNow-Math.max(100,Math.min(240,gap*1.4));
+      // A late packet can change the desired delay. Never run the replay clock backwards.
+      playhead=playhead===null||wanted-playhead>260?wanted:
+        Math.min(playhead+dt*1.25,Math.max(playhead,wanted));
+      const displayTime=playhead;
       let low=samples[0],high=samples.at(-1);
       for(let i=1;i<samples.length;i++){
         if(samples[i].now>=displayTime){low=samples[i-1];high=samples[i];break}

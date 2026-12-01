@@ -51,3 +51,19 @@ test('remote positions interpolate between snapshots and respawns do not glide',
   motion.accept(snapshot(2040,336,540),1040,60);
   assert.equal(motion.sample(1040).players[1].x,540);
 });
+
+test('jittery snapshots cannot pull a held direction backwards',()=>{
+  const motion=createPresenter();
+  motion.accept(snapshot(1000),0,80);
+  motion.sample(0);
+  motion.input(3,0);
+  let last=336;
+  for(let at=16;at<=240;at+=16){
+    if(at===64)motion.accept(snapshot(1040,334),at,80);
+    if(at===128)motion.accept(snapshot(1085,333),at,130);
+    if(at===160)motion.accept(snapshot(1135,327),at,60);
+    const x=motion.sample(at).players[0].x;
+    assert.ok(x<=last);
+    last=x;
+  }
+});
