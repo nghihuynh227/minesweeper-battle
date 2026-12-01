@@ -1,27 +1,9 @@
 const crypto=require('crypto');
 const rooms=new Map(),W=26,H=20,T=32,D=[[0,-1],[1,0],[0,1],[-1,0]];
-const names=['Brick City','Steel Fortress','River Crossing','Forest Ambush','Twin Castles','Ice Arena','Desert Ruins','Crossroads','Island Siege','Maze','Iron Bridge','Final Citadel'];
+const names=["Forest Valley","Lost Temple","Desert Canyon","River Kingdom","Frozen Fortress"];
 const bases=[{x:416,y:48},{x:416,y:592}];
-function map(k){
-let a=Array(W*H).fill(0);
-function put(x,y,v){for(let xx of [x,25-x])for(let yy of [y,19-y])a[yy*W+xx]=v}
-for(let y=3;y<9;y++)for(let x=3;x<13;x++){let v=0;switch(k){
-case 0:if(x%4<2&&y%3!==0)v=1;break;
-case 1:if(x%4===1&&y%3!==0)v=2;else if(y===5&&x%3===0)v=1;break;
-case 2:if(y===5||y===6)v=[5,6,11,12].includes(x)?0:3;else if(y===8&&x%3===0)v=1;break;
-case 3:if((x+y)%5<3)v=4;else if(x%5===1&&y===7)v=1;break;
-case 4:if((x===5||x===10)&&y>=4&&y<=7)v=2;else if((y===4||y===7)&&x>=5&&x<=10&&x!==7&&x!==8)v=1;break;
-case 5:if((x+y)%7<5)v=5;if(x===7&&(y===4||y===7))v=2;break;
-case 6:if((x*7+y*11)%13<4)v=1;if(x===9&&y===5)v=2;break;
-case 7:if(y===4||y===7)v=[5,6,11,12].includes(x)?0:2;else if(x===8&&y===5)v=1;break;
-case 8:if(x>=6&&x<=9&&y>=4&&y<=7)v=3;else if(x===5||x===10)v=y%2?4:0;break;
-case 9:if(y%2===0&&![5,6,12].includes(x))v=1;else if(x===8&&y===5)v=2;break;
-case 10:if(y===6||y===7)v=x>=10?0:3;else if(x===7&&y===4)v=2;break;
-case 11:if(x===4||x===9)v=y===5||y===8?0:2;else if(y===4||y===7)v=[6,7,11,12].includes(x)?0:1;break;}put(x,y,v)}
-const steel=[[],[4,7,10],[],[6],[5,10],[8],[],[5,9],[7],[4,8],[6,10],[4,7,10]][k];
-for(let x=3;x<13;x++){put(x,9,steel.includes(x)?2:1);if([0,1,4,7,9,11].includes(k)&&x%3===0)put(x,8,1)}
-for(let x=11;x<=12;x++)put(x,2,1);for(let y=0;y<=1;y++)put(11,y,1);
-return a}
+const layouts=[["..........................","..fff................fff..","..ffff..............ffff..","...ff.rr........rr.ff.....","......rr..bb....rr....ff..","..fff.....bb..........ff..","..fff..rr....ff..rr.......",".......rr....ff..rr..ff...","...bb.....rr....ff...ff...","...bb.....rr....ff........"],["..........................","..........................","..rr................rr....","..rr..bbb......bbb..rr....","......b.r......r.b........","...rr.b..........b.rr.....","...rr....rr..rr....rr.....","......bb.rr..rr.bb........","......b..........b........","..rr..b...bbbb...b..rr...."],["..........................","..........................","...rr.................rr..","...rrr.....bb.........rr..",".....rr....bb..rr.........",".....rrr.......rr...bb....","..bb...rr......rrr..bb....","..bb.......rr....rr.......","......rr...rr....rrr......","......rr...........rr....."],["..........................","..........................","...ff.................ff..","...ff...bb......bb....ff..","........bb......bb........","..wwww....wwww....wwww....","..wwww....wwww....wwww....","...ff.....wwww.....ff.....","......rr........rr........","....rr....bbbb....rr......"],["..........................","..........................","..ff....ii......ii....ff..","..ff.rr.ii......ii.rr.ff..",".....rr.iiii..iiii.rr.....","........iiii..iiii........","..bb..iiii......iiii..bb..","..bb..iiii..rr..iiii..bb..","......iiii..rr..iiii......","...rr..............rr....."]];
+function map(k){let a=layouts[k].join('').split('').map(c=>({'.':0,b:1,r:2,w:3,f:4,i:5}[c]));a=a.concat([...a].reverse());for(let x=11;x<=14;x++){a[2*W+x]=1;a[17*W+x]=1}for(let y of [0,1,18,19])for(let x of [11,14])a[y*W+x]=1;return a}
 function spawn(p,i,now){Object.assign(p,{x:p.bot?496:336,y:i?592:48,dir:i?0:2,hp:p.bot?1:2,shield:now+2000,dead:0,cd:now+250,input:{},lastInput:0,route:null,way:null,rethink:0,boost:0,freeze:0})}
 function reset(r){if(!r.deck||!r.deck.length){r.deck=Array.from({length:names.length},(_,i)=>i);for(let i=r.deck.length-1;i>0;i--){let j=crypto.randomInt(i+1);[r.deck[i],r.deck[j]]=[r.deck[j],r.deck[i]]}if(r.deck[r.deck.length-1]===r.map)[r.deck[0],r.deck[r.deck.length-1]]=[r.deck[r.deck.length-1],r.deck[0]]}r.map=r.deck.pop();r.tiles=map(r.map);r.bases=[6,6];r.bots=[0,1].map(i=>{let p={bot:true,name:'AI',team:i};spawn(p,i,0);return p});r.bullets=[];r.fx=[];r.items=[];r.nextItem=0;r.fort=[0,0];r.end=0;r.start=0;r.winner=null;r.players.forEach((p,i)=>{spawn(p,i,0);p.ready=false;p.kills=0;p.deaths=0})}
 function tile(r,x,y){if(x<0||y<0||x>=W*T||y>=H*T)return 2;return r.tiles[Math.floor(y/T)*W+Math.floor(x/T)]}
