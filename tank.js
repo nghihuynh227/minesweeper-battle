@@ -2,7 +2,26 @@ const crypto=require('crypto');
 const rooms=new Map(),W=26,H=20,T=32,D=[[0,-1],[1,0],[0,1],[-1,0]];
 const names=['Brick City','Steel Fortress','River Crossing','Forest Ambush','Twin Castles','Ice Arena','Desert Ruins','Crossroads','Island Siege','Maze','Iron Bridge','Final Citadel'];
 const bases=[{x:416,y:48},{x:416,y:592}];
-function map(k){let a=Array(W*H).fill(0);for(let y=3;y<10;y++)for(let x=1;x<25;x++){if(x===12||x===13)continue;let v=0;switch(k){case 0:if(x%4<2&&y%3!==0)v=1;break;case 1:if(x%5===2&&y%2===0)v=2;else if(x%5===3&&y%3===0)v=1;break;case 2:if(y===7&&x%7<5)v=3;else if(y===4&&x%4<2)v=1;break;case 3:if((x+y)%5<2)v=4;else if(x%6===1&&y%3===0)v=1;break;case 4:if((x%7===1||x%7===5)&&y>4)v=1;else if(y===4&&x%7>1&&x%7<5)v=2;break;case 5:if((x+y)%6<3)v=5;else if(x%5===1&&y%3===0)v=2;break;case 6:if((x*7+y*11)%13<4)v=1;break;case 7:if(y%4===0&&x%8<5)v=2;else if(x%8===6&&y%4!==0)v=1;break;case 8:if(y===5&&x%6<4)v=3;else if(y===8&&x%5===2)v=1;break;case 9:if(y%2===0&&x%5!==0&&x%5!==1)v=1;break;case 10:if(y===8&&x%8>1)v=3;else if(y===5&&x%4===2)v=2;break;case 11:if((x+y)%7===0)v=2;else if((x*y)%7<2)v=1;break;}a[y*W+x]=v;a[(H-1-y)*W+W-1-x]=v} /* Mirror both axes for identical lanes. */ for(let y=0;y<10;y++)for(let x=0;x<13;x++){let v=a[y*W+x];a[y*W+25-x]=v;a[(19-y)*W+x]=v;a[(19-y)*W+25-x]=v;} /* Central barrier: break bricks or flank through two clear side lanes. */ for(let y of [9,10])for(let x=0;x<W;x++)a[y*W+x]=(x<3||x>22)?0:((x===7||x===18)?2:1); /* Identical open approaches on both flanks. */ for(let y=0;y<H;y++)for(let x of [0,1,2,23,24,25])a[y*W+x]=0; /* Fortify each base with a destructible U-shaped perimeter. */ for(let x=11;x<=14;x++){a[2*W+x]=1;a[17*W+x]=1;} for(let y of [0,1,18,19])for(let x of [11,14])a[y*W+x]=1;return a}
+function map(k){
+let a=Array(W*H).fill(0);
+function put(x,y,v){for(let xx of [x,25-x])for(let yy of [y,19-y])a[yy*W+xx]=v}
+for(let y=3;y<9;y++)for(let x=3;x<13;x++){let v=0;switch(k){
+case 0:if(x%4<2&&y%3!==0)v=1;break;
+case 1:if(x%4===1&&y%3!==0)v=2;else if(y===5&&x%3===0)v=1;break;
+case 2:if(y===5||y===6)v=[5,6,11,12].includes(x)?0:3;else if(y===8&&x%3===0)v=1;break;
+case 3:if((x+y)%5<3)v=4;else if(x%5===1&&y===7)v=1;break;
+case 4:if((x===5||x===10)&&y>=4&&y<=7)v=2;else if((y===4||y===7)&&x>=5&&x<=10&&x!==7&&x!==8)v=1;break;
+case 5:if((x+y)%7<5)v=5;if(x===7&&(y===4||y===7))v=2;break;
+case 6:if((x*7+y*11)%13<4)v=1;if(x===9&&y===5)v=2;break;
+case 7:if(y===4||y===7)v=[5,6,11,12].includes(x)?0:2;else if(x===8&&y===5)v=1;break;
+case 8:if(x>=6&&x<=9&&y>=4&&y<=7)v=3;else if(x===5||x===10)v=y%2?4:0;break;
+case 9:if(y%2===0&&![5,6,12].includes(x))v=1;else if(x===8&&y===5)v=2;break;
+case 10:if(y===6||y===7)v=x>=10?0:3;else if(x===7&&y===4)v=2;break;
+case 11:if(x===4||x===9)v=y===5||y===8?0:2;else if(y===4||y===7)v=[6,7,11,12].includes(x)?0:1;break;}put(x,y,v)}
+const steel=[[],[4,7,10],[],[6],[5,10],[8],[],[5,9],[7],[4,8],[6,10],[4,7,10]][k];
+for(let x=3;x<13;x++){put(x,9,steel.includes(x)?2:1);if([0,1,4,7,9,11].includes(k)&&x%3===0)put(x,8,1)}
+for(let x=11;x<=12;x++)put(x,2,1);for(let y=0;y<=1;y++)put(11,y,1);
+return a}
 function spawn(p,i,now){Object.assign(p,{x:p.bot?496:336,y:i?592:48,dir:i?0:2,hp:p.bot?1:2,shield:now+2000,dead:0,cd:now+250,input:{},lastInput:0})}
 function reset(r){if(!r.deck||!r.deck.length){r.deck=Array.from({length:names.length},(_,i)=>i);for(let i=r.deck.length-1;i>0;i--){let j=crypto.randomInt(i+1);[r.deck[i],r.deck[j]]=[r.deck[j],r.deck[i]]}if(r.deck[r.deck.length-1]===r.map)[r.deck[0],r.deck[r.deck.length-1]]=[r.deck[r.deck.length-1],r.deck[0]]}r.map=r.deck.pop();r.tiles=map(r.map);r.bases=[6,6];r.bots=[0,1].map(i=>{let p={bot:true,name:'AI',team:i};spawn(p,i,0);return p});r.bullets=[];r.fx=[];r.start=0;r.winner=null;r.players.forEach((p,i)=>{spawn(p,i,0);p.ready=false;p.kills=0;p.deaths=0})}
 function tile(r,x,y){if(x<0||y<0||x>=W*T||y>=H*T)return 2;return r.tiles[Math.floor(y/T)*W+Math.floor(x/T)]}
