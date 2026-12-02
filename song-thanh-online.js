@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto=require('node:crypto');
-const {createMatch,command,simulate}=require('./song-thanh-simulation');
+const {BASE,PADS,visionRadius,scoutPositions,createMatch,command,simulate}=require('./song-thanh-simulation');
 const rooms=new Map();
 const step=1/60;
 const roomLifetime=60*60*1000;
@@ -34,13 +34,30 @@ function newRound(room){
   }
 }
 
-function snapshot(room,player,now){
+function opponentView(side){
+  // This board holds the requesting player's troops, so only their vicinity is visible.
+  const scouts=scoutPositions(side);
+  const visible=([x,z])=>scouts.some(p=>Math.hypot(p.x-x,p.z-z)<=visionRadius);
   return {
-    code:room.code,you:room.players.indexOf(player),round:room.round,version:++room.version,commandSeq:player.seq,
+    hp:visible(BASE)?side.hp:null,
+    towers:side.towers.map((tower,slot)=>tower&&visible(PADS[slot])?{type:tower.type,level:tower.level}:null),
+    units:side.units,
+    effects:side.effects.map(effect=>{
+      if(effect.type!==2)return effect;
+      const {type,x,z,time}=effect;
+      return {type,x,z,time};
+    })
+  };
+}
+function snapshot(room,player,now){
+  const you=room.players.indexOf(player);
+  const match={...room.match,sides:room.match.sides.map((side,index)=>index===you?side:opponentView(side))};
+  return {
+    code:room.code,you,round:room.round,version:++room.version,commandSeq:player.seq,
     countdown:Math.max(0,room.startAt-now),
-    phase:room.match.ended?'ended':!room.startAt?'waiting':now<room.startAt?'countdown':'playing',
+    phase:match.ended?'ended':!room.startAt?'waiting':now<room.startAt?'countdown':'playing',
     players:room.players.map(p=>p?{name:p.name,ready:p.ready}:null),
-    match:room.match
+    match
   };
 }
 
