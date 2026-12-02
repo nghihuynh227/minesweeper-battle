@@ -187,7 +187,14 @@ function updateBricks(tiles){
     renderer.shadowMap.needsUpdate=true;
   }
 }
-function buildBricks(tiles,brick){
+const strongholdColors=[
+  [0x675b45,0x8e7760,0xa79777],
+  [0x777162,0xa2947c,0xb8ad93],
+  [0x926144,0xb9855e,0xc99e70],
+  [0x547068,0x768b75,0xa3a78c],
+  [0x637985,0x8a9fab,0xc6d8df],
+];
+function buildBricks(tiles,brick,mapIndex){
   const indices=[];
   for(let i=0;i<tiles.length;i++)if(tiles[i]===1)indices.push(i);
   if(!indices.length)return;
@@ -196,25 +203,57 @@ function buildBricks(tiles,brick){
   brickMesh=new T.InstancedMesh(geometry,material,indices.length*parts);
   brickMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   brickMesh.castShadow=brickMesh.receiveShadow=true;
-  const brickColor=new T.Color(brick),transform=new T.Object3D();
+  const brickColor=new T.Color(brick),color=new T.Color(),transform=new T.Object3D();
+  const [foundation,stone,cap]=strongholdColors[mapIndex];
   for(const [slot,i] of indices.entries()){
-    const x=i%W,y=Math.floor(i/W),xx=x*32+16-halfWidth,z=y*32+16-halfHeight;
+    const x=i%W,y=Math.floor(i/W),xx=(x+.5)*S-halfWidth,z=(y+.5)*S-halfHeight;
     const block={start:slot*parts,matrices:[],visible:true};
-    function add(px,py,w,h,d,angle,tint){
-      transform.position.set(px,py,z);
+    function add(px,py,pz,w,h,d,angle,tint){
+      transform.position.set(xx+px,py,z+pz);
       transform.rotation.y=angle;
       transform.scale.set(w,h,d);
       transform.updateMatrix();
       const matrix=transform.matrix.clone(),index=block.start+block.matrices.length;
       block.matrices.push(matrix);
       brickMesh.setMatrixAt(index,matrix);
-      brickMesh.setColorAt(index,brickColor.clone().multiplyScalar(tint));
+      brickMesh.setColorAt(index,tint);
     }
-    add(xx,2,31,4,31,0,.72);
-    for(let row=0;row<3;row++)for(let j=0;j<2;j++){
-      add(xx+(j-.5)*15,7+row*8,15,7.4,29,(rand(x,y,row+j)-.5)*.025,.85+rand(x,y,row*2+j)*.35);
+    const hqRow=Math.min(y,H-1-y);
+    const outer=x===W/2-2||x===W/2+1;
+    if(hqRow<=2&&x>=W/2-2&&x<=W/2+1){
+      const tint=(hex,shade=1)=>color.setHex(hex).multiplyScalar(shade);
+      add(0,1.7,0,31.8,3.4,31.8,0,tint(foundation));
+      if(outer&&hqRow!==1){
+        // Taller corner piers visually tie the two wall runs together.
+        add(0,6.5,0,28,6.4,28,0,tint(stone,.88));
+        add(0,14,0,26,8,26,0,tint(stone));
+        add(0,22,0,26,7.5,26,0,tint(stone,1.08));
+        add(0,27,0,29,3,29,0,tint(cap));
+        const sign=x<W/2?-1:1;
+        const end=y<H/2?-1:1;
+        for(const [dx,dz] of [[sign,end],[-sign,end],[sign,-end]]){
+          add(dx*7.5,31,dz*7.5,8,5,8,0,tint(cap,.94));
+        }
+      }else{
+        const angle=outer?Math.PI/2:0;
+        for(let course=0;course<3;course++){
+          const seam=course===1?3:-3;
+          for(const [start,end] of [[-15.9,seam-.45],[seam+.45,15.9]]){
+            const center=(start+end)/2,len=end-start;
+            add(outer?0:center,6.1+course*5.8,outer?center:0,len,5.4,18,angle,
+              tint(stone,.9+.17*rand(x,y,course*2+Number(start>0))));
+          }
+        }
+        add(0,21.5,0,31.8,3,21,angle,tint(cap));
+      }
+    }else{
+      add(0,2,0,31,4,31,0,color.copy(brickColor).multiplyScalar(.72));
+      for(let row=0;row<3;row++)for(let j=0;j<2;j++){
+        add((j-.5)*15,7+row*8,0,15,7.4,29,(rand(x,y,row+j)-.5)*.025,
+          color.copy(brickColor).multiplyScalar(.85+rand(x,y,row*2+j)*.35));
+      }
+      add(0,27,0,31,3,31,0,color.copy(brickColor).multiplyScalar(1.16));
     }
-    add(xx,27,31,3,31,0,1.16);
     brickGroups.set(i,block);
   }
   brickMesh.computeBoundingSphere();
@@ -222,12 +261,13 @@ function buildBricks(tiles,brick){
 }
 function terrain(s){
  const key=s.code+'|'+s.round+'|'+s.map;
- const [grass,dirt,brick,green]=themes[Math.max(0,names.indexOf(s.map))];
+ const mapIndex=Math.max(0,names.indexOf(s.map));
+ const [grass,dirt,brick,green]=themes[mapIndex];
  if(key!==roundKey){
    clear(walls);
    brickMesh=null;
    brickGroups.clear();
-   buildBricks(s.tiles,brick);
+   buildBricks(s.tiles,brick,mapIndex);
    roundKey=key;
    brickKey=s.terrainKey;
  }else if(brickKey!==s.terrainKey){
@@ -288,6 +328,27 @@ function terrain(s){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=s.tiles[y*W+x];if(v===2||v===4)patch(x*32+16,y*32+16,v===4?29:24,'#273525',v===4?.32:.42)}
  g.save();g.scale(sx,sz);for(let j=0;j<1100;j++){let x=rand(j,73)*arenaWidth,z=rand(j,74)*arenaHeight,t=s.tiles[Math.floor(z/S)*W+Math.floor(x/S)];if(t!==0&&t!==4)continue;let a=rand(j,75);g.strokeStyle=winter?'#b3c8d0':desert?'#c39658':a>.5?'#c6d38c':'#5d7842';g.globalAlpha=.20+a*.18;g.lineWidth=.7;g.beginPath();g.moveTo(x,z);g.lineTo(x+1.5+a*2,z-2-a*3);g.stroke()}g.restore();
  if(temple){g.save();g.scale(sx,sz);for(let side of [0,1]){let yy=side?arenaHeight-160:0;g.fillStyle='#c6b59a';g.globalAlpha=.45;g.fillRect(halfWidth-130,yy,260,160);g.strokeStyle='#8c806c';g.lineWidth=.75;for(let y=yy;y<yy+160;y+=16)for(let x=halfWidth-130;x<halfWidth+130;x+=24)g.strokeRect(x+(Math.round((y-yy)/16)%2)*4,y,24,16)}g.restore();}
+ // Bake staggered paving under each stronghold so a breach reveals a clear lane.
+ g.save();
+ g.scale(sx,sz);
+ const apronLeft=halfWidth-2*S-5,apronWidth=4*S+10,apronDepth=3*S+7;
+ const paving=new T.Color(strongholdColors[mapIndex][0]);
+ for(const top of [0,arenaHeight-apronDepth]){
+   g.save();
+   g.beginPath();
+   g.roundRect(apronLeft,top,apronWidth,apronDepth,8);
+   g.clip();
+   g.fillStyle=color(strongholdColors[mapIndex][0]);
+   g.fillRect(apronLeft,top,apronWidth,apronDepth);
+   for(let row=0;row*11<apronDepth;row++){
+     for(let col=-1;col*18<apronWidth;col++){
+       g.fillStyle=color(paving.clone().multiplyScalar(1.05+rand(col,row,top)*.28));
+       g.fillRect(apronLeft+col*18+(row%2)*9,top+row*11,17,10);
+     }
+   }
+   g.restore();
+ }
+ g.restore();
  let map=new T.CanvasTexture(tex);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);if(ground.userData.texture)ground.userData.texture.dispose();ground.userData.texture=map;
  box(ground,temple?0x504657:0x5e5c4e,arenaWidth+34,28,arenaHeight+34,0,-17,0);let floor=box(ground,0xffffff,arenaWidth,5,arenaHeight,0,-3,0);floor.material=new T.MeshLambertMaterial({map});floor.userData.ownedMaterial=true;floor.castShadow=false;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=s.tiles[y*W+x],xx=x*32+16-halfWidth,z=y*32+16-halfHeight,r=rand(x,y);
