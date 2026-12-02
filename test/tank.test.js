@@ -180,6 +180,11 @@ test('front and side HQ bricks absorb a shot, break, and open the shot behind th
       step(r,250);
       assert.equal(r.tiles[block],0);
       assert.equal(r.bases[1],health);
+      const breach=r.breaches[1];
+      assert.equal(r.breaches[0],null);
+      assert.equal(breach.x,(block%arena.columns+.5)*arena.tileSize);
+      assert.equal(breach.y,(Math.floor(block/arena.columns)+.5)*arena.tileSize);
+      assert.ok(breach.until>r.start);
 
       p.cd=0;
       await api('input',{...control,fire:true});
@@ -190,6 +195,7 @@ test('front and side HQ bricks absorb a shot, break, and open the shot behind th
     r.winner=0;
     const rematch=await api('next',control);
     for(const {block} of approaches)assert.equal(rematch.state.tiles[block],1);
+    assert.deepEqual(rematch.state.breaches,[null,null]);
     assert.equal(rematch.state.bases[1],6);
   }
 });

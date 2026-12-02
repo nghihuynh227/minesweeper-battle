@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createPractice,names}=require('../tank-simulation');
+const {addPlayer,createPractice,names,practiceRound,tick}=require('../tank-simulation');
 const {tickMs,arena}=require('../tank-motion');
 
 test('browser and server share practice simulation across all five maps',()=>{
@@ -62,4 +62,20 @@ test('all five arenas have breakable HQ cover, blocked cross-map HQ sightlines a
       }
     }
   }
+});
+
+test('practice AI abandons its attack to challenge a tank flanking its HQ',()=>{
+  const room={code:'LOCAL',round:1,practice:true,players:[]};
+  const player=addPlayer(room,'Blue',null);
+  const defender=Object.assign(addPlayer(room,'Red',null),{practiceAI:true,team:1});
+  practiceRound(room,0,100000);
+  const {x,y}=arena.bases[1];
+  Object.assign(player,{x:x-144,y,dir:1,shield:0});
+  Object.assign(defender,{x:player.x,y:y-256,dir:0,cd:0});
+  const before=defender.y;
+  for(let now=room.start+300;now<room.start+3500&&player.hp===2;now+=tickMs){
+    tick(room,now);
+  }
+  assert.ok(defender.y>before,'AI should drive back toward its HQ');
+  assert.ok(player.hp<2,'AI should reach a firing position and hit the flanker');
 });

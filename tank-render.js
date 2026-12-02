@@ -281,6 +281,13 @@
         ring(fx.x,fx.y,4+(1-life)*17,'#ffc47e');
         ctx.globalAlpha=1;
       }
+      for(const breach of state.breaches??[]){
+        if(!breach||breach.until<=now)continue;
+        const pulse=.5+.5*Math.sin((breach.until-now)/130);
+        ctx.globalAlpha=.65+.35*pulse;
+        ring(breach.x,breach.y,12+4*pulse,'#ffe4a5');
+        ctx.globalAlpha=1;
+      }
       const me=position.players[state.you];
       if(me&&!me.dead&&state.code!=='PREVIEW'){
         poly(ctx,teams[state.you].edge,[me.x,me.y-21,me.x-4,me.y-26,me.x+4,me.y-26]);

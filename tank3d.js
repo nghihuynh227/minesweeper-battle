@@ -487,6 +487,13 @@ function effect(type,material,a,b,c){
   return item;
 }
 const pickupColors={repair:0x57d879,shield:0x57bbef,speed:0xf4b84c,fortify:0xdbc56a};
+const breachGeometry=new T.RingGeometry(11,14,24).rotateX(-Math.PI/2);
+const breachMaterial=new T.MeshBasicMaterial({color:0xffd077,transparent:true,opacity:.88,depthWrite:false});
+const breachMarkers=basePositions.map(()=>{
+  const marker=new T.Mesh(breachGeometry,breachMaterial);
+  dynamic.add(marker);
+  return marker;
+});
 const directions=[[0,-1],[1,0],[0,1],[-1,0]];
 const indicators=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial(),9);
 indicators.frustumCulled=false;
@@ -554,6 +561,13 @@ function draw(state,position,now){
     mesh.position.set(hit.x-halfWidth,9+(1-life)*12,hit.y-halfHeight);
     mesh.scale.setScalar(5+(1-life)*11);
   });
+  for(const [team,marker] of breachMarkers.entries()){
+    const breach=state.breaches?.[team];
+    marker.visible=breach?.until>now;
+    if(!marker.visible)continue;
+    marker.position.set(breach.x-halfWidth,.8,breach.y-halfHeight);
+    marker.scale.setScalar(1+.17*Math.sin((breach.until-now)/130));
+  }
   drawWithTerrainCapture();
   return true;
 }

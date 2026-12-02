@@ -10,6 +10,8 @@ const D=motion.directions;
 const names=["Forest Valley","Lost Temple","Desert Canyon","River Kingdom","Frozen Fortress"];
 
 const ROUND_MS=240000;
+const BREACH_MS=3600;
+const DEFENSE_RADIUS=hqRange+3*T;
 const SUPPORT_AI={speed:1.35,range:150,reaction:1050,cooldown:4800};
 const PRACTICE_AI={speed:2.75,range:195,reaction:750,cooldown:1900};
 // Three routes per map. Stone, water and foliage masses vary by biome.
@@ -108,7 +110,7 @@ const layouts=plans.map((_,k)=>buildMap(k));
 function map(k){return layouts[k].tiles.slice()}
 function roadMask(k){return layouts[k].roads}
 function spawn(p,i,now){Object.assign(p,{x:width/2+(p.bot?80:-80),y:bases[i].y,dir:i?0:2,hp:p.bot?1:2,shield:now+(p.bot?650:2000),dead:0,cd:now+(p.bot?1800:250),aimSince:0,aimDir:null,aimTarget:null,input:{},lastInput:0,route:[],routeTarget:-1,rethink:0,boost:0,freeze:0})}
-function reset(r){if(!r.deck||!r.deck.length){r.deck=Array.from({length:names.length},(_,i)=>i);for(let i=r.deck.length-1;i>0;i--){let j=randomInt(i+1);[r.deck[i],r.deck[j]]=[r.deck[j],r.deck[i]]}if(r.deck[r.deck.length-1]===r.map)[r.deck[0],r.deck[r.deck.length-1]]=[r.deck[r.deck.length-1],r.deck[0]]}r.map=r.deck.pop();r.tiles=map(r.map);r.terrainRevision=0;r.bases=[6,6];r.bots=[0,1].map(i=>{let p={bot:true,name:'AI',team:i};spawn(p,i,0);return p});if(r.practice)r.bots=[];r.bullets=[];r.fx=[];r.items=[];r.nextItem=0;r.fort=[0,0];r.end=0;r.start=0;r.winner=null;r.players.forEach((p,i)=>{spawn(p,i,0);p.ready=false;p.kills=0;p.deaths=0})}
+function reset(r){if(!r.deck||!r.deck.length){r.deck=Array.from({length:names.length},(_,i)=>i);for(let i=r.deck.length-1;i>0;i--){let j=randomInt(i+1);[r.deck[i],r.deck[j]]=[r.deck[j],r.deck[i]]}if(r.deck[r.deck.length-1]===r.map)[r.deck[0],r.deck[r.deck.length-1]]=[r.deck[r.deck.length-1],r.deck[0]]}r.map=r.deck.pop();r.tiles=map(r.map);r.terrainRevision=0;r.breaches=[null,null];r.bases=[6,6];r.bots=[0,1].map(i=>{let p={bot:true,name:'AI',team:i};spawn(p,i,0);return p});if(r.practice)r.bots=[];r.bullets=[];r.fx=[];r.items=[];r.nextItem=0;r.fort=[0,0];r.end=0;r.start=0;r.winner=null;r.players.forEach((p,i)=>{spawn(p,i,0);p.ready=false;p.kills=0;p.deaths=0})}
 function tile(r,x,y){return motion.tile(r.tiles,x,y)}
 function blocked(r,p,x,y){return motion.blocked(r.tiles,r.players,r.bots,p,x,y)}
 function inAttackZone(owner,x,y){
@@ -116,6 +118,14 @@ function inAttackZone(owner,x,y){
   return (x-base.x)**2+(y-base.y)**2<=hqRange**2;
 }
 function impact(r,x,y,now){r.fx.push({x,y,until:now+300})}
+function breakBrick(r,index,now){
+  r.tiles[index]=0;
+  r.terrainRevision++;
+  const col=index%W,row=Math.floor(index/W);
+  if(col<W/2-2||col>W/2+1||Math.min(row,H-1-row)>2)return;
+  const team=Number(row>=H/2);
+  r.breaches[team]={x:(col+.5)*T,y:(row+.5)*T,until:now+BREACH_MS};
+}
 // A bounded grid search runs only when the cached path is stale.
 const queue=new Int16Array(W*H), previous=new Int16Array(W*H), distance=new Int16Array(W*H);
 function findRoute(r,start,goalX,goalY){
@@ -145,22 +155,28 @@ function findRoute(r,start,goalX,goalY){
 }
 function botInput(r,p,now){
   const team=p.team,enemy=1-team,settings=p.bot?SUPPORT_AI:PRACTICE_AI;
-  const opponents=[r.players[enemy],r.bots[enemy]];
-  let target=bases[enemy],closest=settings.range;
-  const sieging=!p.bot&&inAttackZone(team,p.x,p.y);
-  for(const opponent of sieging?[]:opponents){
-    if(!opponent||opponent.dead)continue;
-    const distance=Math.hypot(opponent.x-p.x,opponent.y-p.y);
-    if(distance<closest){closest=distance;target=opponent}
+  const attacker=r.players[enemy],home=bases[team],enemyHQ=bases[enemy];
+  const attackerRange=attacker?Math.hypot(attacker.x-home.x,attacker.y-home.y):Infinity;
+  const flanking=attacker&&Math.abs(attacker.y-home.y)<=4*T&&Math.abs(attacker.x-home.x)<=12*T;
+  const defending=attacker&&!attacker.dead&&(attackerRange<=DEFENSE_RADIUS||flanking);
+  let target=defending?attacker:enemyHQ;
+  let closest=settings.range;
+  if(!defending&&(p.bot||!inAttackZone(team,p.x,p.y))){
+    for(const opponent of [attacker,r.bots[enemy]]){
+      if(!opponent||opponent.dead)continue;
+      const distance=Math.hypot(opponent.x-p.x,opponent.y-p.y);
+      if(distance<closest){closest=distance;target=opponent}
+    }
   }
   const dx=target.x-p.x,dy=target.y-p.y,range=Math.hypot(dx,dy);
   const aim=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);
   if(range<=settings.range&&Math.min(Math.abs(dx),Math.abs(dy))<9&&now>=p.cd-settings.reaction&&
-      (target!==bases[enemy]||(!p.bot&&inAttackZone(team,p.x,p.y)))){
+      (target!==enemyHQ||(!p.bot&&inAttackZone(team,p.x,p.y)))){
     const [vx,vy]=D[aim];
     let clear=true;
     for(let d=12;d<range-8;d+=4){
-      if(tile(r,p.x+vx*d,p.y+vy*d)===2){clear=false;break}
+      const obstacle=tile(r,p.x+vx*d,p.y+vy*d);
+      if(obstacle===2||(obstacle===1&&target!==enemyHQ)){clear=false;break}
     }
     if(clear){
       if(p.aimDir!==aim||p.aimTarget!==target){p.aimDir=aim;p.aimTarget=target;p.aimSince=now}
@@ -170,9 +186,13 @@ function botInput(r,p,now){
   }
   p.aimDir=null;
   p.aimTarget=null;
-  let goalX=Math.floor(target.x/T);
-  const goalY=Math.floor(target.y/T);
-  if(target===bases[enemy])goalX+=2;
+  let goalX=Math.floor(target.x/T),goalY=Math.floor(target.y/T);
+  if(target===enemyHQ)goalX+=2;
+  if(defending&&attackerRange>hqRange){
+    // Meet the flanker inside the courtyard instead of chasing it along the edge.
+    goalX=Math.max(W/2-5,Math.min(W/2+4,goalX));
+    goalY=team?Math.max(H-5,goalY):Math.min(4,goalY);
+  }
   const goalCell=goalY*W+goalX;
   if(now>=p.rethink&&(p.routeTarget!==goalCell||!p.route.length)){
     const current=Math.floor(p.y/T)*W+Math.floor(p.x/T);
@@ -199,13 +219,13 @@ function supply(r,now){if(now<r.nextItem)return;r.nextItem=now+18000;if(r.items.
 function collect(r,p,i,now){if(p.bot||p.dead)return;r.items=r.items.filter(v=>{if(Math.hypot(v.x-p.x,v.y-p.y)>19)return true;if(v.kind==='repair')p.hp=2;if(v.kind==='shield')p.shield=Math.max(p.shield,now+4000);if(v.kind==='speed')p.boost=now+7000;if(v.kind==='fortify')r.fort[i]=now+7000;return false})}
 function finish(r,w,now){r.winner=w;r.end=now;if(w>=0)r.players[w].score++;r.bullets=[]}
 function tick(r,now){if(!r.start||now<r.start||r.winner!==null)return;if(now-r.start>=ROUND_MS){let a=r.bases[0],b=r.bases[1];finish(r,a===b?-1:a>b?0:1,now);return}r.items=r.items.filter(v=>v.until>now);supply(r,now);r.fx=r.fx.filter(f=>f.until>now);for(let p of [...r.players,...r.bots]){let i=p.bot?p.team:r.players.indexOf(p);if(p.dead){if(now>=p.dead){let offsets=p.bot?[80,112,144,-112]:[-80,-112,-144,-176];let y=bases[i].y;let x=offsets.map(dx=>width/2+dx).find(x=>!blocked(r,p,x,y));if(x!==undefined){spawn(p,i,now);p.x=x}}continue}let input=p.bot||p.practiceAI?botInput(r,p,now):now-p.lastInput<500?p.input:{};let dir=input.dir;if(Number.isInteger(dir)&&dir>=0&&dir<4){p.dir=dir;let [dx,dy]=D[dir],speed=input.speed??motion.speed(r.tiles,p.x,p.y,p.boost>now);let x=p.x+dx*speed,y=p.y+dy*speed;if(!blocked(r,p,x,y)){p.x=x;p.y=y}}collect(r,p,i,now);if(input.fire&&now>=p.cd){p.cd=now+(p.bot?SUPPORT_AI.cooldown:p.practiceAI?PRACTICE_AI.cooldown:1000);if(p.bot||p.practiceAI){p.aimDir=null;p.aimTarget=null;p.aimSince=0;}let [dx,dy]=D[p.dir];r.bullets.push({x:p.x+dx*17,y:p.y+dy*17,dir:p.dir,owner:i,bot:!!p.bot,siege:inAttackZone(i,p.x,p.y),until:now+(p.bot?650:2500)})}}
-let next=[];for(let b of r.bullets){if(now>b.until)continue;let [dx,dy]=D[b.dir],hit=false;for(let step=0;step<3;step++){b.x+=dx*5;b.y+=dy*5;let x=b.x,y=b.y;if(x<0||y<0||x>=width||y>=height){hit=true;break}let idx=Math.floor(y/T)*W+Math.floor(x/T),v=r.tiles[idx];if(v===1||v===2){if(v===1){r.tiles[idx]=0;r.terrainRevision++;}impact(r,x,y,now);hit=true;break}let enemy=1-b.owner,base=bases[enemy],p=[r.players[enemy],r.bots[enemy]].find(q=>q&&!q.dead&&Math.abs(x-q.x)<14&&Math.abs(y-q.y)<14);if(Math.abs(x-base.x)<19&&Math.abs(y-base.y)<19){if(!b.bot&&b.siege&&now>=r.fort[enemy])r.bases[enemy]--;impact(r,x,y,now);hit=true;if(r.bases[enemy]<=0){finish(r,b.owner,now);return}break}if(p){hit=true;impact(r,x,y,now);if(now>=p.shield){p.hp--;if(p.hp<=0){p.dead=now+(p.bot?4200:900);if(!p.bot)p.deaths++;if(!b.bot)r.players[b.owner].kills++}}break}}if(!hit)next.push(b)}r.bullets=next}
+let next=[];for(let b of r.bullets){if(now>b.until)continue;let [dx,dy]=D[b.dir],hit=false;for(let step=0;step<3;step++){b.x+=dx*5;b.y+=dy*5;let x=b.x,y=b.y;if(x<0||y<0||x>=width||y>=height){hit=true;break}let idx=Math.floor(y/T)*W+Math.floor(x/T),v=r.tiles[idx];if(v===1||v===2){if(v===1)breakBrick(r,idx,now);impact(r,x,y,now);hit=true;break}let enemy=1-b.owner,base=bases[enemy],p=[r.players[enemy],r.bots[enemy]].find(q=>q&&!q.dead&&Math.abs(x-q.x)<14&&Math.abs(y-q.y)<14);if(Math.abs(x-base.x)<19&&Math.abs(y-base.y)<19){if(!b.bot&&b.siege&&now>=r.fort[enemy])r.bases[enemy]--;impact(r,x,y,now);hit=true;if(r.bases[enemy]<=0){finish(r,b.owner,now);return}break}if(p){hit=true;impact(r,x,y,now);if(now>=p.shield){p.hp--;if(p.hp<=0){p.dead=now+(p.bot?4200:900);if(!p.bot)p.deaths++;if(!b.bot)r.players[b.owner].kills++}}break}}if(!hit)next.push(b)}r.bullets=next}
 function state(r,p,terrainKey,now){
   const key=[r.code,r.round,r.terrainRevision].join(':');
   return {
     code:r.code,you:r.players.indexOf(p),map:names[r.map],round:r.round,practice:!!r.practice,
     terrainKey:key,...(terrainKey===key?{}:{roads:roadMask(r.map),tiles:r.tiles}),
-    bases:r.bases,bullets:r.bullets,fx:r.fx,start:r.start,now,winner:r.winner,end:r.end,
+    bases:r.bases,breaches:r.breaches,bullets:r.bullets,fx:r.fx,start:r.start,now,winner:r.winner,end:r.end,
     items:r.items,fort:r.fort,
     bots:r.bots.map(({name,x,y,dir,hp,shield,dead,team})=>({name,x,y,dir,hp,shield,dead,team,bot:true})),
     players:r.players.map(({name,x,y,dir,hp,shield,dead,boost,ready,score,kills,deaths})=>({name,x,y,dir,hp,shield,dead,boost,ready,score,kills,deaths}))
