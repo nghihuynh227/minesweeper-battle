@@ -98,6 +98,39 @@ test('online rounds require both players and rotate through five distinct maps',
   assert.equal(maps.size,5);
 });
 
+test('online support guards another lane, advances with its teammate, and redirects to defend',async t=>{
+  const {api,room,step}=await fixture(t);
+  const blue=await api('create',{name:'Blue'});
+  const red=await api('join',{code:blue.state.code,name:'Red'});
+  const r=room(blue.state.code);
+  const {columns,rows,tileSize,width,height,bases}=arena;
+  r.tiles=require('../tank-simulation').map(0);
+  await api('ready',auth(blue));
+  await api('ready',auth(red));
+  step(r,3100);
+
+  const initial=(await api('input',auth(blue))).state.bots;
+  assert.equal(initial[0].order,'hold');
+  assert.equal(initial[1].order,undefined);
+  assert.equal(r.bots[0].routeTarget,(rows/2-2)*columns+6);
+  assert.equal(r.bots[1].routeTarget,(rows/2+1)*columns+columns-7);
+
+  Object.assign(r.players[0],{x:6.5*tileSize,y:height/2+tileSize});
+  step(r,100);
+  assert.equal((await api('input',auth(blue))).state.bots[0].order,'support');
+  assert.equal(r.bots[0].routeTarget,(rows/2+2)*columns+columns/2-1);
+
+  const attacker=r.players[0],defender=r.bots[1];
+  Object.assign(attacker,{x:width/2-144,y:bases[1].y,dir:1,shield:0});
+  Object.assign(defender,{x:attacker.x,y:attacker.y-256,dir:0,cd:0,route:[],rethink:0});
+  step(r,100);
+  assert.equal((await api('input',auth(red))).state.bots[1].order,'defend');
+  step(r,4400);
+  assert.ok(defender.y>attacker.y-256);
+  assert.ok(attacker.hp<2);
+  assert.deepEqual(r.bases,[6,6]);
+});
+
 test('HQ only takes damage from eligible tank shots and wall destruction invalidates terrain',async t=>{
   const {api,room,step}=await fixture(t);
   const created=await api('create');
