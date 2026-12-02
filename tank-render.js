@@ -1,5 +1,5 @@
 (function(root){
-  const width=832,height=640,tile=32,columns=26;
+  const {width,height,tileSize:tile,columns,bases}=root.TankMotion.arena;
   const palettes={
     'Forest Valley':{floor:'#546444',light:'#698258',trail:'#83694f',wall:'#69776a',front:'#3b473b',leaf:'#496439',water:'#326b73'},
     'Lost Temple':{floor:'#766d61',light:'#92826d',trail:'#a18a66',wall:'#b0a286',front:'#665644',leaf:'#5a6948',water:'#417077'},
@@ -206,6 +206,8 @@
     return canvas;
   }
   function create(canvas){
+    canvas.width=width;
+    canvas.height=height;
     const ctx=canvas.getContext('2d',{alpha:false});
     const ground=layer(width,height),trees=layer(width,height);
     const tankSprites=teams.map((_,team)=>axes.map((_,dir)=>tankImage(team,dir)));
@@ -234,10 +236,10 @@
       ctx.drawImage(ground,0,0);
       for(const [x,y] of bricks)ctx.drawImage(brick,x,y);
       for(let i=0;i<2;i++){
-        const y=i?592:48;
+        const {x,y}=bases[i];
         if(state.bases[i]>0){
-          ctx.drawImage(hqs[i],381,y-37);
-          if(state.fort[i]>now)ring(416,y,30,'#ffe890');
+          ctx.drawImage(hqs[i],x-35,y-37);
+          if(state.fort[i]>now)ring(x,y,30,'#ffe890');
         }
       }
       for(const item of state.items){

@@ -1,8 +1,8 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createPresenter}=require('../tank-motion');
+const {createPresenter,arena}=require('../tank-motion');
 
-function snapshot(now,x=336,opponentX=500,tiles=Array(520).fill(0)){
+function snapshot(now,x=336,opponentX=500,tiles=Array(arena.rows*arena.columns).fill(0)){
   return {
     you:0,code:'test',round:1,now,start:900,winner:null,tiles,
     players:[{x,y:48,dir:2,dead:0},{x:opponentX,y:592,dir:3,dead:0}],bots:[]
@@ -27,8 +27,8 @@ test('the local tank starts and turns between server snapshots',()=>{
 });
 
 test('prediction obeys walls and stops after the snapshot expires',()=>{
-  const tiles=Array(520).fill(0);
-  tiles[26+9]=2;
+  const tiles=Array(arena.rows*arena.columns).fill(0);
+  tiles[arena.columns+9]=2;
   const motion=createPresenter();
   motion.accept(snapshot(1000,336,500,tiles),0,120);
   motion.sample(0);

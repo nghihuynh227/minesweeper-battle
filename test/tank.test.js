@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const http=require('node:http');
 const test=require('node:test');
 const vm=require('node:vm');
+const {arena}=require('../tank-motion');
 
 function game(){
   let now=100000;
@@ -49,7 +50,7 @@ test('all five practice maps support movement, base attacks and a rematch',async
     assert.equal(created.status,200);
     assert.equal(created.state.practice,true);
     assert.equal(created.state.map,preview.state.map);
-    assert.equal(created.state.tiles.length,520);
+    assert.equal(created.state.tiles.length,arena.rows*arena.columns);
     maps.add(created.state.map);
     const r=room(created.state.code);
     const control=auth(created);
@@ -107,28 +108,39 @@ test('HQ only takes damage from eligible tank shots and wall destruction invalid
   step(r,3000);
   for(const player of r.players)player.shield=Infinity;
   for(const bot of r.bots)bot.dead=Infinity;
-  const p=r.players[0];
-  Object.assign(p,{x:416,y:336,dir:2,cd:0});
-  for(let y=10;y<20;y++)r.tiles[y*26+13]=0;
+  const p=r.players[0],base=arena.bases[1],tileSize=arena.tileSize,w=arena.columns;
+  const baseRow=Math.floor(base.y/tileSize),baseColumn=Math.floor(base.x/tileSize);
+
+  // Strip the cover for this test to isolate the server-side HQ range rule.
+  for(let row=arena.rows/2;row<arena.rows;row++)r.tiles[row*w+baseColumn]=0;
+  Object.assign(p,{x:base.x,y:arena.height/2,dir:2,cd:0});
   await api('input',{...auth(created),fire:true});
-  step(r,800);
+  step(r,1500);
   assert.equal(r.bases[1],6);
 
-  Object.assign(p,{x:416,y:520,cd:0});
+  // Standing deep in the opponent half is insufficient if the shot starts far to the side.
+  for(let col=0;col<w;col++)r.tiles[baseRow*w+col]=0;
+  Object.assign(p,{x:base.x-arena.hqRange-64,y:base.y,dir:1,cd:0});
+  await api('input',{...auth(created),fire:true});
+  step(r,700);
+  assert.equal(r.bases[1],6);
+
+  Object.assign(p,{x:base.x,y:base.y-72,dir:2,cd:0});
   await api('input',{...auth(created),fire:true});
   step(r,250);
   assert.equal(r.bases[1],5);
-  r.bullets.push({x:416,y:565,dir:2,owner:0,bot:true,siege:true,until:Infinity});
+  r.bullets.push({x:base.x,y:base.y-27,dir:2,owner:0,bot:true,siege:true,until:Infinity});
   step(r,100);
   assert.equal(r.bases[1],5);
 
   const before=(await api('input',auth(created))).state;
-  r.tiles[16*26+12]=1;
-  r.bullets.push({x:400,y:528,dir:3,owner:0,bot:false,siege:true,until:Infinity});
+  const cell=(baseRow-2)*w+baseColumn-1;
+  r.tiles[cell]=1;
+  r.bullets.push({x:base.x,y:base.y-64,dir:3,owner:0,bot:false,siege:true,until:Infinity});
   step(r,33);
   const after=(await api('input',{...auth(created),terrainKey:before.terrainKey})).state;
   assert.notEqual(after.terrainKey,before.terrainKey);
-  assert.equal(after.tiles[16*26+12],0);
+  assert.equal(after.tiles[cell],0);
 });
 
 test('late heartbeat cannot overwrite a newer direction or leak into the next round',async t=>{

@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createPractice,names}=require('../tank-simulation');
-const {tickMs}=require('../tank-motion');
+const {tickMs,arena}=require('../tank-motion');
 
 test('browser and server share practice simulation across all five maps',()=>{
   for(const [index,map] of names.entries()){
@@ -17,7 +17,47 @@ test('browser and server share practice simulation across all five maps',()=>{
     const again=session.replay();
     assert.equal(again.round,2);
     assert.equal(again.map,map);
-    assert.equal(again.players[0].x,336);
+    assert.equal(again.players[0].x,arena.width/2-80);
     assert.deepEqual(again.bases,[6,6]);
+  }
+});
+
+test('all five arenas have open HQ courtyards, blocked cross-map HQ sightlines and three usable crossings',()=>{
+  const {map}=require('../tank-simulation');
+  const {directions,blocked}=require('../tank-motion');
+  const {columns,rows,tileSize,bases}=arena;
+  const center=columns/2,mid=rows/2;
+  for(const [i,name] of names.entries()){
+    const tiles=map(i);
+    assert.equal(tiles.length,34*26);
+    for(const side of [0,1]){
+      const base=bases[side];
+      for(let row=0;row<5;row++){
+        const y=side?rows-1-row:row;
+        for(let x=center-6;x<=center+5;x++){
+          assert.equal(tiles[y*columns+x],0,name+' HQ courtyard');
+        }
+      }
+      for(const x of [center-1,center]){
+        const cover=Array.from({length:mid-5},(_,offset)=>side?rows-6-offset:offset+5);
+        assert.ok(cover.some(row=>tiles[row*columns+x]===2),name+' HQ sightline');
+      }
+
+      const spawn=Math.floor(base.y/tileSize)*columns+Math.floor((base.x-80)/tileSize);
+      const pending=[spawn],seen=new Set(pending);
+      for(const tile of pending){
+        const x=tile%columns,y=Math.floor(tile/columns);
+        for(const [dx,dy] of directions){
+          const nx=x+dx,ny=y+dy,cell=ny*columns+nx;
+          if(seen.has(cell)||nx<0||nx>=columns||ny<0||ny>=rows)continue;
+          if(blocked(tiles,[],[],null,(nx+.5)*tileSize,(ny+.5)*tileSize))continue;
+          seen.add(cell);
+          pending.push(cell);
+        }
+      }
+      for(const x of [6,center-1,columns-7]){
+        assert.ok(seen.has((mid-1)*columns+x)&&seen.has(mid*columns+x),name+' crossing '+x);
+      }
+    }
   }
 });

@@ -2,7 +2,8 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
-const W=26,H=20,S=32;
+const {columns:W,rows:H,tileSize:S,width:arenaWidth,height:arenaHeight,bases:basePositions}=globalThis.TankMotion.arena;
+const halfWidth=arenaWidth/2,halfHeight=arenaHeight/2;
 const modelLibrary=new Map();
 const naturalMaterial=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
 function recolorModel(root,key){root.updateMatrixWorld(true);let bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3()),v=new T.Vector3(),color=new T.Color();root.traverse(m=>{if(!m.isMesh||!m.geometry.attributes.position)return;let geom=m.geometry.clone(),p=geom.attributes.position,col=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);let h=(v.y-bounds.min.y)/Math.max(.001,size.y),n=.86+.14*Math.sin(v.x*17+v.z*13+v.y*11);let hue;if(key==='tree'||key==='pine'||key==='pineSnow'){hue=h<.17?0x69462d: h<.48?0x284c21:h<.72?0x4e702b:0x7a9639}else if(key==='rock'||key==='cliff')hue=h<.3?0x69685e:h<.66?0x9b9684:0xc7bda8;else if(key==='bush'||key==='grass')hue=h<.35?0x34572a:0x668b35;else if(key==='flower')hue=h<.55?0x4b7429:0xe9b752;else if(key==='bridge')hue=0x8b633b;else if(key==='cactus')hue=0x58834d;else hue=h<.4?0x8b7f6e:0xbcae98;color.setHex(hue).multiplyScalar(n);col[i*3]=color.r;col[i*3+1]=color.g;col[i*3+2]=color.b}geom.setAttribute('color',new T.BufferAttribute(col,3));m.geometry=geom;m.material=naturalMaterial})}
@@ -54,7 +55,8 @@ renderer.shadowMap.type=T.PCFSoftShadowMap;
 
 const scene=new T.Scene(),sceneryScene=new T.Scene();
 sceneryScene.background=new T.Color(0x253843);
-const camera=new T.OrthographicCamera(-495,495,495*640/832,-495*640/832,1,3000);
+const cameraHalfWidth=halfWidth+85,cameraHalfHeight=cameraHalfWidth*640/832;
+const camera=new T.OrthographicCamera(-cameraHalfWidth,cameraHalfWidth,cameraHalfHeight,-cameraHalfHeight,1,3000);
 camera.position.set(0,980,900);
 camera.lookAt(0,8,0);
 camera.updateMatrixWorld(true);
@@ -67,7 +69,7 @@ scene.add(sky,sun,rim);
 const staticSun=sun.clone(),staticRim=rim.clone();
 staticSun.castShadow=true;
 staticSun.shadow.mapSize.set(768,768);
-Object.assign(staticSun.shadow.camera,{left:-570,right:570,top:570,bottom:-570,near:10,far:1800});
+Object.assign(staticSun.shadow.camera,{left:-720,right:720,top:720,bottom:-720,near:10,far:2200});
 staticSun.shadow.bias=-.0004;
 staticSun.shadow.normalBias=.8;
 sceneryScene.add(sky.clone(),staticSun,staticRim);
@@ -116,11 +118,11 @@ function scenery(s,grass,dirt,green){
 const winter=s.map==='Frozen Fortress',desert=s.map==='Desert Canyon',temple=s.map==='Lost Temple',river=s.map==='River Kingdom';
 let stone=desert?0xb88352:winter?0x91a9b5:temple?0xa69b81:0x7f8875;
 function cliff(x,z,k){if(placeModel(ground,'cliff',x,z,70,66,rand(k,1)*6.28))return;let g=new T.Group();g.position.set(x,0,z);ground.add(g);for(let j=0;j<4;j++){let a=rand(k,j),m=mesh(g,'rock',new T.Color(stone).multiplyScalar(.83+j*.1).getHex(),20+j*3,1,0,(a-.5)*25,8+j*11,(rand(j,k)-.5)*22);m.scale.set(1.1,.7,1.05);m.rotation.y=a*6.28}if(!desert&&!winter){let m=mesh(g,'rock',green,18,1,0,0,48,0);m.scale.set(1.25,.27,1)}}
-for(let side of [-1,1])for(let j=0;j<8;j++)cliff(side*477,-286+j*82,j+side*19);
-if(temple){for(let side of [-1,1])for(let z of [-275,275]){let x=side*443;for(let j=0;j<3;j++)box(ground,stone,44-j*7,5,44-j*7,x,2.5+j*5,z);let m=mesh(ground,'cyl',0xd0c4a7,11,42,8,x,36,z);box(ground,0xcfc0a2,30,6,30,x,59,z);mesh(ground,'rock',0x7b9074,11,1,0,x,68,z)}}
-if(river){for(let side of [-1,1])for(let j=0;j<7;j++){let z=-250+j*82;let x=side*431;for(let k=0;k<4;k++){let reed=mesh(ground,'cone',0x8ba754,1.8,12,5,x+k*3,6,z+k*2);reed.rotation.z=(k-1.5)*.13}}}
-if(desert){for(let side of [-1,1])for(let j=0;j<7;j++){let x=side*436,z=-290+j*88;mesh(ground,'cyl',0x5c8651,3,22,7,x,11,z);let arm=mesh(ground,'cyl',0x659052,2.5,10,7,x+5,11,z);arm.rotation.z=Math.PI/2;mesh(ground,'cyl',0x659052,2.5,10,7,x+9,15,z)}}
-for(let y=3;y<17;y++)for(let x=2;x<24;x++){let v=s.tiles[y*W+x];if(v!==0&&v!==4&&v!==5||s.roads?.[y*W+x])continue;let n=rand(x,y,55);if(n<.58)continue;let px=x*32+16-416,pz=y*32+16-320;if(!winter&&!desert&&placeModel(ground,n>.93?'flower':'grass',px+7,pz-8,5,9,n*6.28))continue;for(let j=0;j<3;j++){let dx=(rand(x,y,60+j)-.5)*22,dz=(rand(y,x,70+j)-.5)*22;if(!winter&&!desert){let h=3+rand(x,y,j)*3;let m=mesh(ground,'cone',new T.Color(green).multiplyScalar(1.2+j*.12).getHex(),1.3,h,4,px+dx,h*.5,pz+dz);m.castShadow=false;if(n>.93){let flower=mesh(ground,'rock',j%2?0xffd879:0xf2e4c4,1.4,0,0,px+dx,h,pz+dz);flower.castShadow=false}}else{let m=mesh(ground,'rock',winter?0xe5f0f4:0xc3a16e,2.1,0,0,px+dx,1,pz+dz);m.scale.y=.4;m.castShadow=false}}}
+for(let side of [-1,1])for(let j=0;j<11;j++)cliff(side*(halfWidth+61),-halfHeight+34+j*76,j+side*19);
+if(temple){for(let side of [-1,1])for(let z of [-275,275]){let x=side*(halfWidth+27);for(let j=0;j<3;j++)box(ground,stone,44-j*7,5,44-j*7,x,2.5+j*5,z);let m=mesh(ground,'cyl',0xd0c4a7,11,42,8,x,36,z);box(ground,0xcfc0a2,30,6,30,x,59,z);mesh(ground,'rock',0x7b9074,11,1,0,x,68,z)}}
+if(river){for(let side of [-1,1])for(let j=0;j<7;j++){let z=-250+j*82;let x=side*(halfWidth+15);for(let k=0;k<4;k++){let reed=mesh(ground,'cone',0x8ba754,1.8,12,5,x+k*3,6,z+k*2);reed.rotation.z=(k-1.5)*.13}}}
+if(desert){for(let side of [-1,1])for(let j=0;j<7;j++){let x=side*(halfWidth+20),z=-290+j*88;mesh(ground,'cyl',0x5c8651,3,22,7,x,11,z);let arm=mesh(ground,'cyl',0x659052,2.5,10,7,x+5,11,z);arm.rotation.z=Math.PI/2;mesh(ground,'cyl',0x659052,2.5,10,7,x+9,15,z)}}
+for(let y=3;y<H-3;y++)for(let x=2;x<W-2;x++){let v=s.tiles[y*W+x];if(v!==0&&v!==4&&v!==5||s.roads?.[y*W+x])continue;let n=rand(x,y,55);if(n<.58)continue;let px=x*32+16-halfWidth,pz=y*32+16-halfHeight;if(!winter&&!desert&&placeModel(ground,n>.93?'flower':'grass',px+7,pz-8,5,9,n*6.28))continue;for(let j=0;j<3;j++){let dx=(rand(x,y,60+j)-.5)*22,dz=(rand(y,x,70+j)-.5)*22;if(!winter&&!desert){let h=3+rand(x,y,j)*3;let m=mesh(ground,'cone',new T.Color(green).multiplyScalar(1.2+j*.12).getHex(),1.3,h,4,px+dx,h*.5,pz+dz);m.castShadow=false;if(n>.93){let flower=mesh(ground,'rock',j%2?0xffd879:0xf2e4c4,1.4,0,0,px+dx,h,pz+dz);flower.castShadow=false}}else{let m=mesh(ground,'rock',winter?0xe5f0f4:0xc3a16e,2.1,0,0,px+dx,1,pz+dz);m.scale.y=.4;m.castShadow=false}}}
 }
 // A continuous, faceted landscape skirt gives the battlefield real depth without
 // raising driveable surfaces or changing authoritative collision coordinates.
@@ -131,15 +133,15 @@ function landscapeRelief(s){
  // Back and lateral relief only: the foreground stays open, so tanks remain visible.
  function ridge(side,back=false){
  let vertices=[],indices=[],colors=[],N=back?29:23,rows=4;
- for(let i=0;i<N;i++){let t=i/(N-1),along=back?-445+t*890:-330+t*665,seed=i+side*31+(back?80:0),height=(desert?65:winter?57:45)*(0.62+rand(seed,37)*.72);
- for(let j=0;j<rows;j++){let off=[0,18,42,72][j],h=[-7,4,height,height*.75][j],jit=(rand(seed,j+103)-.5)*8;let x=back?along:side*(425+off+jit),z=back?-(329+off+jit):along;vertices.push(x,h,z);let col=new T.Color(j<2?low:high).multiplyScalar(.83+rand(seed,j+19)*.27);colors.push(col.r,col.g,col.b)}}
+ for(let i=0;i<N;i++){let t=i/(N-1),along=back?(-halfWidth-29+t*(arenaWidth+58)):(-halfHeight-10+t*(arenaHeight+25)),seed=i+side*31+(back?80:0),height=(desert?65:winter?57:45)*(0.62+rand(seed,37)*.72);
+ for(let j=0;j<rows;j++){let off=[0,18,42,72][j],h=[-7,4,height,height*.75][j],jit=(rand(seed,j+103)-.5)*8;let x=back?along:side*(halfWidth+9+off+jit),z=back?-(halfHeight+9+off+jit):along;vertices.push(x,h,z);let col=new T.Color(j<2?low:high).multiplyScalar(.83+rand(seed,j+19)*.27);colors.push(col.r,col.g,col.b)}}
  for(let i=0;i<N-1;i++)for(let j=0;j<rows-1;j++){let a=i*rows+j,b=a+rows;indices.push(a,b,a+1,b,b+1,a+1)}
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();let m=new T.Mesh(geo,material.clone());m.castShadow=true;m.receiveShadow=true;m.userData.ownedMaterial=true;m.userData.ownedGeometry=true;ground.add(m)
  }
  ridge(-1);ridge(1);ridge(0,true);material.dispose();
  // Connected outcrops get a single broad cap instead of many identical loose rocks.
- for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){let i=y*W+x;if(s.tiles[i]!==2||s.tiles[i+1]!==2||s.tiles[i+W]!==2||s.tiles[i+W+1]!==2)continue;if((x+y)%3!==0)continue;if((y===3||y===15)&&x>=9&&x<=15)continue;let xx=x*32+32-416,z=y*32+32-320;let m=mesh(ground,'rock',high,25,1,0,xx,desert?24:17,z);m.scale.set(1,.48,.88);m.rotation.y=rand(x,y,121)*6}
- if(river){for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){let i=y*W+x;if(!s.roads?.[i]||s.tiles[i]!==0||s.tiles[i-1]!==3&&s.tiles[i+1]!==3)continue;let px=x*32+16-416,z=y*32+16-320;
+ for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){let i=y*W+x;if(s.tiles[i]!==2||s.tiles[i+1]!==2||s.tiles[i+W]!==2||s.tiles[i+W+1]!==2)continue;if((x+y)%3!==0)continue;let xx=x*32+32-halfWidth,z=y*32+32-halfHeight;let m=mesh(ground,'rock',high,25,1,0,xx,desert?24:17,z);m.scale.set(1,.48,.88);m.rotation.y=rand(x,y,121)*6}
+ if(river){for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){let i=y*W+x;if(!s.roads?.[i]||s.tiles[i]!==0||s.tiles[i-1]!==3&&s.tiles[i+1]!==3)continue;let px=x*32+16-halfWidth,z=y*32+16-halfHeight;
  // Road deck stays at ground level. Rails are visual only, below tank hull.
  for(let dx of [-14,14]){box(ground,0x755038,2.5,3,31,px+dx,1.5,z);for(let dz of [-12,12])box(ground,0x9b744c,3,5,3,px+dx,2.5,z+dz)}
  }}
@@ -153,7 +155,7 @@ function pillar(x,z,h){masonry(x,z,17,17,h,stone);box(ground,0xc7b899,23,4,23,x,
 function torch(x,z){mesh(ground,'cyl',0x504333,2,13,6,x,6.5,z);mesh(ground,'cyl',0x6c5640,4,3,7,x,14,z);let f=mesh(ground,'rock',0xffcc68,4,0,0,x,19,z);f.scale.set(.8,1.5,.8);f.material=new T.MeshStandardMaterial({color:0xffb23d,emissive:0xff6b10,emissiveIntensity:1.6});f.userData.ownedMaterial=true;}
 for(let side of [-1,1]){
 // Landmark outside playable bounds, never introduces invisible obstacles.
-let z=side*356;
+let z=side*(halfHeight+36);
 if(temple){for(let j=0;j<3;j++)box(ground,stone,118-j*22,5,42-j*8,side*225,2.5+j*5,z);for(let x of [-38,0,38])pillar(side*225+x,z,42);box(ground,0xb8aa8e,106,9,28,side*225,47,z);box(ground,0xcbbd9e,114,5,34,side*225,54,z);torch(side*225-50,z+side*8);torch(side*225+50,z+side*8)}
 else if(desert){for(let j=0;j<5;j++){rock(side*(170+j*42),z,27+j*2,35+j*6,j%2?0xc69864:0xa97146);rock(side*(174+j*42),z,17,26,0xd0a36c)}}
 else if(winter){for(let x of [-44,0,44]){masonry(side*230+x,z,38,26,28,stone);for(let j of [-1,1])box(ground,0xdce9eb,9,8,24,side*230+x+j*11,32,z)}}
@@ -161,8 +163,8 @@ else if(forest){for(let j=0;j<6;j++){rock(side*(155+j*40),z,22,18+j%3*9,0x77816a
 else if(river){for(let j=0;j<6;j++){let x=side*(170+j*38);rock(x,z,17,15,0x728579);for(let k=0;k<3;k++){let reed=mesh(ground,'cone',0x8f9b53,1.5,12+k*3,5,x+k*3,7,z+side*8);reed.rotation.z=k*.12}}}
 }
 for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){
-let i=y*W+x,xx=x*32+16-416,z=y*32+16-320,v=s.tiles[i];if(v!==2)continue;
-if((y===3||y===16)&&x>=10&&x<=15)continue;
+let i=y*W+x,xx=x*32+16-halfWidth,z=y*32+16-halfHeight,v=s.tiles[i];if(v!==2)continue;
+
 let n=rand(x,y,88),near=0;for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(s.tiles[(y+dy)*W+x+dx]===2)near++;
 if(temple&&near>=2&&n>.64){pillar(xx,z,26+n*16);if(n>.87)torch(xx+9,z)}
 if(desert&&near>=3&&n>.52){rock(xx,z,14,36+n*18,0xc38c56);rock(xx+2,z-3,10,44+n*16,0xd3a473)}
@@ -196,7 +198,7 @@ function buildBricks(tiles,brick){
   brickMesh.castShadow=brickMesh.receiveShadow=true;
   const brickColor=new T.Color(brick),transform=new T.Object3D();
   for(const [slot,i] of indices.entries()){
-    const x=i%W,y=Math.floor(i/W),xx=x*32+16-416,z=y*32+16-320;
+    const x=i%W,y=Math.floor(i/W),xx=x*32+16-halfWidth,z=y*32+16-halfHeight;
     const block={start:slot*parts,matrices:[],visible:true};
     function add(px,py,w,h,d,angle,tint){
       transform.position.set(px,py,z);
@@ -244,10 +246,10 @@ function terrain(s){
  sceneryScene.background.setHex(mood[2]);
  const winter=s.map==='Frozen Fortress',desert=s.map==='Desert Canyon',temple=s.map==='Lost Temple',forest=s.map==='Forest Valley';
  // Continuous painted terrain: no visible square-grid seams. Gameplay coordinates stay unchanged.
- const tex=document.createElement('canvas');tex.width=1024;tex.height=788;const g=tex.getContext('2d');const sx=1024/832,sz=788/640;
+ const tex=document.createElement('canvas');tex.width=1024;tex.height=788;const g=tex.getContext('2d');const sx=1024/arenaWidth,sz=788/arenaHeight;
  const color=(n)=>'#'+new T.Color(n).getHexString();g.fillStyle=color(grass);g.fillRect(0,0,1024,788);
  function patch(x,z,r,c,a){let grad=g.createRadialGradient(x*sx,z*sz,0,x*sx,z*sz,r*sx);grad.addColorStop(0,c);grad.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=grad;g.fillRect((x-r)*sx,(z-r)*sz,2*r*sx,2*r*sz);g.globalAlpha=1}
- for(let j=0;j<90;j++){let x=rand(j,10)*832,z=rand(j,11)*640;patch(x,z,24+rand(j,12)*55,color(rand(j,13)>.5?dirt:green),.22)}
+ for(let j=0;j<90;j++){let x=rand(j,10)*arenaWidth,z=rand(j,11)*arenaHeight;patch(x,z,24+rand(j,12)*55,color(rand(j,13)>.5?dirt:green),.22)}
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=s.tiles[y*W+x],xx=x*32+16,zz=y*32+16;if(v===0||v===5){let lane=x<3||x>22||y<3||y>16;patch(xx,zz,lane?39:25,color(dirt),lane?.44:.10)}else if(v===4)patch(xx,zz,27,color(green),.75)}
  // Paint the traversable roads as a continuous silhouette so junctions
  // read like a single surface at both camera distances.
@@ -266,7 +268,7 @@ function terrain(s){
  g.shadowBlur=0;
  g.clip(roadPath);
  for(let i=0;i<540;i++){
-   const x=rand(i,119)*832,z=rand(i,121)*640;
+   const x=rand(i,119)*arenaWidth,z=rand(i,121)*arenaHeight;
    const cell=Math.floor(z/32)*W+Math.floor(x/32);
    if(!roads[cell])continue;
    const light=rand(i,122)>.4;
@@ -276,21 +278,20 @@ function terrain(s){
  if(temple){
    g.strokeStyle='#625c4e4d';
    g.lineWidth=.65;
-   for(let z=0;z<640;z+=14)
-     for(let x=(z%28?9:0)-18;x<832;x+=18)g.strokeRect(x,z,18,14);
+   for(let z=0;z<arenaHeight;z+=14)
+     for(let x=(z%28?9:0)-18;x<arenaWidth;x+=18)g.strokeRect(x,z,18,14);
  }
  g.restore();
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let i=y*W+x,v=s.tiles[i];if(v===3||v===5)patch(x*32+16,y*32+16,31,v===3?'#6c8766':'#9dbcc5',.52)}
  for(let j=0;j<1800;j++){let x=rand(j,17)*1024,y=rand(j,18)*788;g.fillStyle=rand(j,19)>.5?'#ffffff0b':'#34291c13';g.fillRect(x,y,1+rand(j,20)*3,1+rand(j,21)*2)}
  // Bake soft grounding and terrain detail into the hand-painted floor.
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=s.tiles[y*W+x];if(v===2||v===4)patch(x*32+16,y*32+16,v===4?29:24,'#273525',v===4?.32:.42)}
- g.save();g.scale(sx,sz);for(let j=0;j<1100;j++){let x=rand(j,73)*832,z=rand(j,74)*640,t=s.tiles[Math.min(19,Math.floor(z/32))*W+Math.min(25,Math.floor(x/32))];if(t!==0&&t!==4)continue;let a=rand(j,75);g.strokeStyle=winter?'#b3c8d0':desert?'#c39658':a>.5?'#c6d38c':'#5d7842';g.globalAlpha=.20+a*.18;g.lineWidth=.7;g.beginPath();g.moveTo(x,z);g.lineTo(x+1.5+a*2,z-2-a*3);g.stroke()}g.restore();
- if(temple){g.save();g.scale(sx,sz);for(let side of [0,1]){let yy=side?480:0;g.fillStyle='#c6b59a';g.globalAlpha=.45;g.fillRect(286,yy,260,160);g.strokeStyle='#8c806c';g.lineWidth=.75;for(let y=yy;y<yy+160;y+=16)for(let x=286;x<546;x+=24)g.strokeRect(x+(Math.round((y-yy)/16)%2)*4,y,24,16)}g.restore();}
+ g.save();g.scale(sx,sz);for(let j=0;j<1100;j++){let x=rand(j,73)*arenaWidth,z=rand(j,74)*arenaHeight,t=s.tiles[Math.floor(z/S)*W+Math.floor(x/S)];if(t!==0&&t!==4)continue;let a=rand(j,75);g.strokeStyle=winter?'#b3c8d0':desert?'#c39658':a>.5?'#c6d38c':'#5d7842';g.globalAlpha=.20+a*.18;g.lineWidth=.7;g.beginPath();g.moveTo(x,z);g.lineTo(x+1.5+a*2,z-2-a*3);g.stroke()}g.restore();
+ if(temple){g.save();g.scale(sx,sz);for(let side of [0,1]){let yy=side?arenaHeight-160:0;g.fillStyle='#c6b59a';g.globalAlpha=.45;g.fillRect(halfWidth-130,yy,260,160);g.strokeStyle='#8c806c';g.lineWidth=.75;for(let y=yy;y<yy+160;y+=16)for(let x=halfWidth-130;x<halfWidth+130;x+=24)g.strokeRect(x+(Math.round((y-yy)/16)%2)*4,y,24,16)}g.restore();}
  let map=new T.CanvasTexture(tex);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);if(ground.userData.texture)ground.userData.texture.dispose();ground.userData.texture=map;
- box(ground,temple?0x504657:0x5e5c4e,866,28,674,0,-17,0);let floor=box(ground,0xffffff,832,5,640,0,-3,0);floor.material=new T.MeshLambertMaterial({map});floor.userData.ownedMaterial=true;floor.castShadow=false;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=s.tiles[y*W+x],xx=x*32+16-416,z=y*32+16-320,r=rand(x,y);
- if(v===2&&(y===3||y===16)&&x>=10&&x<=15){let col=temple?0xb9aa8d:desert?0xc28c57:winter?0xa4bbc9:0x81958b;box(ground,0x495650,32,5,32,xx,2.5,z);box(ground,col,32,31,30,xx,20,z);box(ground,new T.Color(col).multiplyScalar(1.22).getHex(),32,4,32,xx,37,z);for(let dx of [-9,9])box(ground,new T.Color(col).multiplyScalar(.8).getHex(),3,29,31,xx+dx,19,z);if(x===10||x===15){box(ground,col,27,10,27,xx,43,z);box(ground,0x48575a,23,4,23,xx,50,z)}}
- else if(v===2){let near=0;for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(x+dx>=0&&x+dx<W&&y+dy>=0&&y+dy<H&&s.tiles[(y+dy)*W+x+dx]===2)near++;
+ box(ground,temple?0x504657:0x5e5c4e,arenaWidth+34,28,arenaHeight+34,0,-17,0);let floor=box(ground,0xffffff,arenaWidth,5,arenaHeight,0,-3,0);floor.material=new T.MeshLambertMaterial({map});floor.userData.ownedMaterial=true;floor.castShadow=false;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=s.tiles[y*W+x],xx=x*32+16-halfWidth,z=y*32+16-halfHeight,r=rand(x,y);
+ if(v===2){let near=0;for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(x+dx>=0&&x+dx<W&&y+dy>=0&&y+dy<H&&s.tiles[(y+dy)*W+x+dx]===2)near++;
  if(near>=2){let col=temple?0xb5a184:desert?0xb77c47:winter?0x9bb2bd:0x7e8872;let m=mesh(ground,'rock',col,21,1,0,xx,12,z);m.scale.set(desert?.78+r*.2:.92,desert?.98+r*.92:.76,desert?1.16:.92);m.rotation.y=r*6;let cap=mesh(ground,'rock',winter?0xd5e6eb:desert?0xd6a36e:temple?0xc1b194:0x8e9a69,15,1,0,xx+(r-.5)*4,desert?26+r*18:20,z);cap.scale.set(.92,desert?.30:.42,.92);cap.rotation.y=r*6;if(temple&&near>=3){box(ground,0xb6a88d,29,12,29,xx,12,z);box(ground,0xcbbba1,31,3,31,xx,20,z)}continue}
  let real=!temple&&placeModel(ground,'rock',xx,z,desert?40:28,31,r*6.28);if(real)continue;let col=temple?0xb9aa8d:desert?0xc28c57:winter?0x9aafba:0x969d92;let m=mesh(ground,'rock',col,20,1,0,xx,13,z);m.scale.set(.84,desert?1.25:.84,.84);m.rotation.y=r*6;box(ground,new T.Color(col).multiplyScalar(.76).getHex(),29,4,29,xx,2,z)}
  else if(v===3){let edge=0;for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(x+dx>=0&&x+dx<W&&y+dy>=0&&y+dy<H&&s.tiles[(y+dy)*W+x+dx]!==3)edge++;let col=edge?0x3e8990:0x286979;let m=box(ground,col,32.2,1,32.2,xx,.4,z);m.castShadow=false;if(r>.45){let w=box(ground,0x83bcc1,8+r*15,.2,1,xx+(r-.5)*9,1,z+(r-.5)*12);w.castShadow=false}}
@@ -300,15 +301,15 @@ function terrain(s){
  }
  // Irregular landscape perimeter rather than a uniform ring of identical stones.
  const borderStone=temple?0x958b79:desert?0xb98c60:winter?0x9aaeb9:0x697a63;
- for(let side of [-1,1]){for(let j=0;j<17;j++){let x=-400+j*49,z=side*(335+rand(j,side,43)*12),radius=23+rand(j,side,44)*13;let m=mesh(ground,'rock',borderStone,radius,1,0,x,4+rand(j,side,45)*12,z);m.scale.set(1.15,.52+rand(j,side,46)*.35,1);m.rotation.y=rand(j,side,47)*6;if(!desert&&!temple&&j%3!==1){if(winter||j%4!==0||!placeModel(ground,'pine',x+7,z+side*18,62,30,rand(j,side)*6.28))tree(ground,x+7,z+side*18,green,.84+rand(j,side,48)*.32)}}
- for(let j=0;j<12;j++){let x=side*(433+rand(j,side,49)*16),z=-303+j*54;let m=mesh(ground,'rock',borderStone,23+rand(j,side,50)*12,1,0,x,8,z);m.scale.set(.95,.70,1.15);m.rotation.y=rand(j,side,51)*6;if(!desert&&!temple&&j%2===0)tree(ground,x+side*18,z,green,1.12)}}
- if(temple)for(let side of [-1,1])for(let z of [-240,-80,80,240]){let x=side*455;box(ground,0xa99aaa,25,55,25,x,27,z);box(ground,0xd3b9a1,31,7,31,x,57,z)}
- if(temple){for(let side of [-1,1])for(let z of [-160,160])ruin(ground,side*445,z,rand(side,z)>.5?0:1)}
+ for(let side of [-1,1]){for(let j=0;j<22;j++){let x=-halfWidth+16+j*50,z=side*(halfHeight+15+rand(j,side,43)*12),radius=23+rand(j,side,44)*13;let m=mesh(ground,'rock',borderStone,radius,1,0,x,4+rand(j,side,45)*12,z);m.scale.set(1.15,.52+rand(j,side,46)*.35,1);m.rotation.y=rand(j,side,47)*6;if(!desert&&!temple&&j%3!==1){if(winter||j%4!==0||!placeModel(ground,'pine',x+7,z+side*18,62,30,rand(j,side)*6.28))tree(ground,x+7,z+side*18,green,.84+rand(j,side,48)*.32)}}
+ for(let j=0;j<16;j++){let x=side*(halfWidth+17+rand(j,side,49)*16),z=-halfHeight+17+j*54;let m=mesh(ground,'rock',borderStone,23+rand(j,side,50)*12,1,0,x,8,z);m.scale.set(.95,.70,1.15);m.rotation.y=rand(j,side,51)*6;if(!desert&&!temple&&j%2===0)tree(ground,x+side*18,z,green,1.12)}}
+ if(temple)for(let side of [-1,1])for(let z of [-240,-80,80,240]){let x=side*(halfWidth+39);box(ground,0xa99aaa,25,55,25,x,27,z);box(ground,0xd3b9a1,31,7,31,x,57,z)}
+ if(temple){for(let side of [-1,1])for(let z of [-160,160])ruin(ground,side*(halfWidth+29),z,rand(side,z)>.5?0:1)}
  // Theme-specific scenery is outside collision area or lies on existing solid tiles.
- if(temple){for(let y=3;y<17;y++)for(let x=2;x<24;x++){if(s.tiles[y*W+x]!==2)continue;if(rand(x,y)>.65){let px=x*32+16-416,pz=y*32+16-320;box(ground,0xb8a88c,18,36,18,px,18,pz);box(ground,0xd8c9a8,23,5,23,px,38,pz);}}}
- if(desert){for(let side of [-1,1])for(let j=0;j<9;j++){let px=side*454,pz=-300+j*72;let m=mesh(ground,'rock',0xb9824c,25,1,0,px,24,pz);m.scale.set(.85,1.6,1.1);}}
- if(winter){for(let side of [-1,1])for(let j=0;j<12;j++){let p=tree(ground,side*463,-300+j*54,0x496b79,.9);mesh(p,'cone',0xe5f2f5,9,13,8,0,36,0);}}
- if(s.map==='River Kingdom'){for(let y=0;y<H;y++)for(let x=1;x<W-1;x++){let i=y*W+x;if(s.tiles[i]!==0||s.tiles[i-1]!==3&&s.tiles[i+1]!==3)continue;let px=x*32+16-416,pz=y*32+16-320;for(let j=0;j<4;j++){let m=box(ground,0xb58e60,31,.5,7.5,px,.3,pz-12+j*8);m.castShadow=false;}}}
+ if(temple){for(let y=3;y<H-3;y++)for(let x=2;x<W-2;x++){if(s.tiles[y*W+x]!==2)continue;if(rand(x,y)>.65){let px=x*32+16-halfWidth,pz=y*32+16-halfHeight;box(ground,0xb8a88c,18,36,18,px,18,pz);box(ground,0xd8c9a8,23,5,23,px,38,pz);}}}
+ if(desert){for(let side of [-1,1])for(let j=0;j<9;j++){let px=side*(halfWidth+38),pz=-halfHeight+20+j*94;let m=mesh(ground,'rock',0xb9824c,25,1,0,px,24,pz);m.scale.set(.85,1.6,1.1);}}
+ if(winter){for(let side of [-1,1])for(let j=0;j<12;j++){let p=tree(ground,side*(halfWidth+47),-halfHeight+20+j*70,0x496b79,.9);mesh(p,'cone',0xe5f2f5,9,13,8,0,36,0);}}
+ if(s.map==='River Kingdom'){for(let y=0;y<H;y++)for(let x=1;x<W-1;x++){let i=y*W+x;if(s.tiles[i]!==0||s.tiles[i-1]!==3&&s.tiles[i+1]!==3)continue;let px=x*32+16-halfWidth,pz=y*32+16-halfHeight;for(let j=0;j<4;j++){let m=box(ground,0xb58e60,31,.5,7.5,px,.3,pz-12+j*8);m.castShadow=false;}}}
  scenery(s,grass,dirt,green);landmarkArt(s);landscapeRelief(s);batchGround();renderer.shadowMap.needsUpdate=true;
 }
 const contactTexture=(()=>{let cv=document.createElement('canvas');cv.width=cv.height=64;let x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,4,32,32,31);gr.addColorStop(0,'rgba(12,20,18,.72)');gr.addColorStop(.55,'rgba(12,20,18,.35)');gr.addColorStop(1,'rgba(12,20,18,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new T.CanvasTexture(cv)})();
@@ -358,7 +359,7 @@ else if(theme==='Desert Canyon'){for(let x of [-17,17])box(g,stone,7,23,34,x,14,
 else if(theme==='Frozen Fortress'){for(let x of [-17,17])for(let z of [-15,15])box(g,0xdde9ed,10,5,10,x,32,z);box(g,0xbad1dc,42,3,40,0,28,0)}
 else if(theme==='River Kingdom'){for(let x of [-19,19]){box(g,0x7b674a,4,5,39,x,2.5,0);for(let z of [-16,16])box(g,0x816844,5,18,5,x,11,z)}}
 else{for(let x of [-17,17])for(let z of [-16,16]){let m=mesh(g,'rock',stone,6,1,0,x,4,z);m.scale.y=.65}}
-batchUnit(g);g.userData.theme=theme;g.position.set(0,0,i?272:-272);units.add(g);return g}
+batchUnit(g);g.userData.theme=theme;g.position.set(0,0,basePositions[i].y-halfHeight);units.add(g);return g}
 const screen=new T.Scene(),screenCamera=new T.Camera();
 const screenMaterial=new T.ShaderMaterial({
   uniforms:{terrainColor:{value:null},terrainDepth:{value:null}},
@@ -457,11 +458,11 @@ function draw(state,position,now){
     if(!p||p.dead){if(tanks[i])tanks[i].visible=false;continue}
     const g=tanks[i]??(tanks[i]=makeTank(i%2,i>=2));
     g.visible=true;
-    g.position.set(p.x-416,0,p.y-320);
+    g.position.set(p.x-halfWidth,0,p.y-halfHeight);
     const body=g.userData.body,angle=-p.dir*Math.PI/2;
     body.rotation.y+=Math.atan2(Math.sin(angle-body.rotation.y),Math.cos(angle-body.rotation.y))*.6;
     g.userData.shield.visible=p.shield>now;
-    const x=p.x-416,z=p.y-320,health=Math.max(0,Math.min(1,p.hp/(i>=2?1:2)));
+    const x=p.x-halfWidth,z=p.y-halfHeight,health=Math.max(0,Math.min(1,p.hp/(i>=2?1:2)));
     addIndicator(x,39,z,22,3,0);
     addIndicator(x-11+11*health,39.1,z+.2,22*health,2,1+i%2);
     if(i===state.you&&state.code!=='PREVIEW')addIndicator(x,44,z,6,2,3);
@@ -478,18 +479,18 @@ function draw(state,position,now){
   },(mesh,shot)=>{
     const [dx,dz]=directions[shot.dir];
     const advance=Math.min(12,Math.max(0,now-state.now)*.45);
-    mesh.position.set(shot.x-416+dx*advance,15,shot.y-320+dz*advance);
+    mesh.position.set(shot.x-halfWidth+dx*advance,15,shot.y-halfHeight+dz*advance);
     mesh.rotation.y=-shot.dir*Math.PI/2;
   });
   updatePool(items,state.items,()=>effect('box',mat(0xd5d6ab),14,14,14),(mesh,item)=>{
-    mesh.position.set(item.x-416,12+Math.sin(now*.006)*3,item.y-320);
+    mesh.position.set(item.x-halfWidth,12+Math.sin(now*.006)*3,item.y-halfHeight);
     mesh.rotation.y=now*.002;
     mesh.material=mat(pickupColors[item.kind]??0xd5d6ab);
   });
   updatePool(hits,state.fx,()=>effect('rock',hitMaterial,1,0),(mesh,hit)=>{
     mesh.visible=hit.until>now;
     const life=Math.min(1,Math.max(0,(hit.until-now)/300));
-    mesh.position.set(hit.x-416,9+(1-life)*12,hit.y-320);
+    mesh.position.set(hit.x-halfWidth,9+(1-life)*12,hit.y-halfHeight);
     mesh.scale.setScalar(5+(1-life)*11);
   });
   drawWithTerrainCapture();

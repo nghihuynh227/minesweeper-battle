@@ -5,10 +5,18 @@
 })(globalThis,function(){
   const directions=[[0,-1],[1,0],[0,1],[-1,0]];
   const tickMs=33;
+  const columns=34,rows=26,tileSize=32;
+  const width=columns*tileSize,height=rows*tileSize,centerX=width/2;
+  const bases=Object.freeze([
+    Object.freeze({x:centerX,y:48}),
+    Object.freeze({x:centerX,y:height-48})
+  ]);
+  const hqRange=5*tileSize;
+  const arena=Object.freeze({columns,rows,tileSize,width,height,bases,hqRange});
 
   function tile(tiles,x,y){
-    if(x<0||y<0||x>=832||y>=640)return 2;
-    return tiles[Math.floor(y/32)*26+Math.floor(x/32)];
+    if(x<0||y<0||x>=width||y>=height)return 2;
+    return tiles[Math.floor(y/tileSize)*columns+Math.floor(x/tileSize)];
   }
 
   function blocked(tiles,players,bots,self,x,y){
@@ -18,7 +26,7 @@
         if(cell>=1&&cell<=3)return true;
       }
     }
-    if(Math.abs(x-416)<28&&(Math.abs(y-48)<28||Math.abs(y-592)<28))return true;
+    if(Math.abs(x-centerX)<28&&bases.some(base=>Math.abs(y-base.y)<28))return true;
     const overlaps=unit=>unit!==self&&!unit.dead&&Math.abs(unit.x-x)<23&&Math.abs(unit.y-y)<23;
     return players.some(overlaps)||bots.some(overlaps);
   }
@@ -138,5 +146,5 @@
     }
     return {input,accept,sample};
   }
-  return {directions,tickMs,tile,blocked,speed,createPresenter};
+  return {arena,directions,tickMs,tile,blocked,speed,createPresenter};
 });

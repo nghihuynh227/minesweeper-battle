@@ -1,7 +1,8 @@
 const crypto=require('crypto');
 const motion=require('./tank-motion');
 const {names,map,roadMask,reset,tick,state,selectedMap,startRound,addPlayer,practiceRound}=require('./tank-simulation');
-const rooms=new Map(),W=26,T=32;
+const rooms=new Map();
+const {columns:W,rows:H,tileSize:T}=motion.arena;
 setInterval(()=>{let now=Date.now();for(let [code,r] of rooms){if(now-r.updated>3600000)rooms.delete(code);else tick(r,now)}},motion.tickMs).unref();
 module.exports=async function(req,res){
   function send(code,data){
@@ -19,8 +20,9 @@ module.exports=async function(req,res){
     if(!b||typeof b!=='object')return send(400,{error:'Invalid request'});
     if(b.action==='preview'){
       const k=selectedMap(b.map),tiles=map(k),now=Date.now();
-      const players=[7,12].map((y,i)=>{
-        const x=[12,13,10,15,8,17,6,19].find(x=>[0,5].includes(tiles[y*W+x]))??4;
+      const players=[H/2-3,H/2+2].map((y,i)=>{
+        const candidates=[0,-1,1,-3,3,-5,5,-8,8].map(offset=>W/2+offset-1);
+        const x=candidates.find(x=>[0,4,5].includes(tiles[y*W+x]))??tiles.slice(y*W,(y+1)*W).findIndex(v=>![1,2,3].includes(v));
         return {name:i?'RED':'BLUE',x:x*T+16,y:y*T+16,dir:i?0:2,hp:2,shield:0,dead:0,ready:true,score:0,kills:0,deaths:0};
       });
       return send(200,{state:{code:'PREVIEW',you:0,map:names[k],round:k+1,roads:roadMask(k),tiles,
