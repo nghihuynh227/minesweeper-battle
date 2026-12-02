@@ -106,8 +106,10 @@ function nearestProgress([x,z]){
 const mineStops=PADS.map(nearestProgress);
 const GATES=GATE_SLOTS.map(slot=>({slot,progress:mineStops[slot],...position(mineStops[slot])}));
 
+const BASE_INCOME=5;
+
 function villageIncome(side){
-  return side.mines.reduce((amount,mine)=>mine?amount+MINE.income+(mine.level-1)*MINE.incomePerLevel:amount,8);
+  return side.mines.reduce((amount,mine)=>mine?amount+MINE.income+(mine.level-1)*MINE.incomePerLevel:amount,BASE_INCOME);
 }
 function mineHealth(level){
   return MINE.hp+(level-1)*MINE.hpPerLevel;
@@ -375,7 +377,68 @@ function simulate(match,dt){
 }
 
 
-publish({MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,MINE,GATE,GATES,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,unitPosition,mineHealth,villageIncome,createMatch,actionCost,command,simulate});
+function createPracticeBot(){
+  return {nextBuild:1.2,nextWave:3.5,waves:0};
+}
+
+function botBuild(match){
+  const side=match.sides[1];
+  const towers=side.towers.filter(Boolean);
+  if(towers.length===0){command(match,1,0,0);return;}
+  const enemies=side.units.filter(unit=>unit.hp>0);
+  if(enemies.length===0){
+    if(side.gold>=135&&!side.mines.some(Boolean)){
+      const slot=side.towers.findLastIndex(tower=>!tower);
+      if(slot>=0)command(match,1,10,slot);
+    }
+    return;
+  }
+  const threats=enemies.map(unit=>({...position(unit.progress+1.3),type:unit.type}));
+  if(towers.length>=6){
+    const slot=side.towers.findIndex(tower=>tower&&tower.level<3);
+    if(slot>=0&&side.gold>=130)command(match,1,2,slot);
+    return;
+  }
+  const heavy=threats.some(unit=>unit.type>=2);
+  const action=heavy&&side.gold>=TOWERS[2].cost?6:
+    threats.length>=3&&side.gold>=TOWERS[1].cost?1:0;
+  if(side.gold<ACTIONS[action].cost)return;
+  const range=ACTIONS[action].range;
+  let best=-1,score=0;
+  for(const [slot,[x,z]] of PADS.entries()){
+    if(side.towers[slot]||side.mines[slot])continue;
+    const opportunity=threats.reduce((sum,unit)=>{
+      const distance=Math.hypot(x-unit.x,z-unit.z);
+      return sum+Math.max(0,1-distance/range);
+    },0);
+    if(opportunity>score){score=opportunity;best=slot;}
+  }
+  if(best>=0)command(match,1,action,best);
+}
+
+function stepPracticeBot(match,bot){
+  if(match.ended)return;
+  const {elapsed}=match;
+  if(elapsed>=bot.nextWave){
+    const target=match.sides[0];
+    const scouts=scoutPositions(target);
+    const fortified=GATES.some((site,i)=>target.gates[i]?.hp>0&&
+      scouts.some(point=>Math.hypot(point.x-site.x,point.z-site.z)<=visionRadius));
+    const formation=[3,4,3,5,4,7];
+    const action=fortified?7:formation[bot.waves%formation.length];
+    if(match.sides[1].gold>=ACTIONS[action].cost&&command(match,1,action,0)){
+      bot.waves++;
+      bot.nextWave=elapsed+5.5;
+    }else bot.nextWave=elapsed+1.5;
+  }
+  if(elapsed>=bot.nextBuild){
+    botBuild(match);
+    bot.nextBuild=elapsed+3.1;
+  }
+}
+
+
+publish({MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,unitPosition,mineHealth,villageIncome,createMatch,actionCost,command,simulate,createPracticeBot,stepPracticeBot});
 })(simulation=>{
   if(typeof module==='object'&&module.exports)module.exports=simulation;
   else globalThis.SongThanh=simulation;

@@ -31,7 +31,7 @@
   <nav class="global" aria-label="Điều khiển trận"><button id="help">Cách chơi</button><button id="pause" hidden>Tạm dừng</button><button id="leave-top" hidden>Rời phòng</button></nav>
 </header>
 <div class="arena" id="arena"></div>
-<footer class="foot"><span>+8 vàng mỗi giây · xây mỏ để tăng thu nhập</span><span>Hạ lính địch nhận 50% giá mua</span><span>Xe công thành gây 2 sát thương lên nhà chính</span></footer>
+<footer class="foot"><span id="base-income"></span><span>Hạ lính địch nhận 50% giá mua</span><span>Xe công thành gây 2 sát thương lên nhà chính</span></footer>
 </main>
 <span class="net-connection" id="net-connection" role="status" hidden></span>
 <div class="overlay" id="network">
@@ -47,7 +47,8 @@
           <button class="close" id="join-room">Vào phòng</button>
         </form>
       </div>
-      <button class="close" id="local-game">Chơi cùng máy</button>
+      <button class="close" id="practice-game">Đấu với máy (AI)</button>
+      <button class="close" id="local-game">Hai người cùng máy</button>
     </div>
     <div id="network-room" hidden>
       <p id="room-status"></p>
@@ -72,13 +73,13 @@
     <div class="modal-actions"><button class="primary" id="primary">Bắt đầu trận</button><button class="close" id="restart" hidden>Chơi lại</button><button class="close" id="exit-result" hidden>Rời phòng</button></div>
   </section>
 </div>
-<script src="/song-thanh-simulation.js?v=ironwater-1"></script>
+<script src="/song-thanh-simulation.js?v=ironwater-ai-1"></script>
 <script>
 'use strict';
 
 const W=1100,H=668;
 const GAME_PATH='/crownward-siege';
-const {MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,segments,length,position,limit,visionRadius,scoutPositions,unitPosition,mineHealth,villageIncome,createMatch,actionCost}=SongThanh;
+const {MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,unitPosition,mineHealth,villageIncome,createMatch,actionCost,createPracticeBot,stepPracticeBot}=SongThanh;
 const TEAMS=[
   {name:'Thành Lam',color:'#78cfff',light:'#b4e9ff',dark:'#275d91',className:'blue',previous:'KeyA',next:'KeyD',keys:'QWEZXCVFRTGY',move:'A / D'},
   {name:'Thành Đỏ',color:'#ff9178',light:'#ffd5a1',dark:'#993f42',className:'red',previous:'ArrowLeft',next:'ArrowRight',keys:'JKLBNMHPIUOS',move:'← / →'}
@@ -95,6 +96,7 @@ const restart=document.querySelector('#restart');
 const help=document.querySelector('#help');
 const pause=document.querySelector('#pause');
 const byId=id=>document.getElementById(id);
+byId('base-income').textContent='+'+BASE_INCOME+' vàng mỗi giây · xây mỏ để tăng thu nhập';
 const matchStats=byId('match-stats');
 const network=byId('network');
 const networkTitle=byId('network-title');
@@ -113,9 +115,10 @@ const seatReady=[byId('ready-lam'),byId('ready-do')];
 const sides=TEAMS.map((team,index)=>{
   const root=document.createElement('section');
   root.className='side '+team.className;
-  root.innerHTML=`<header class="status"><div class="faction"><span class="badge">P${index+1}</span><div><h2>${team.name}</h2><small>Người chơi ${index+1}</small></div></div><div class="hud"><div class="life"><div class="hearts"></div><small class="hp"></small></div><div class="wallet"><strong><i class="coin"></i><span class="money"></span></strong><small class="income">+8 / giây</small></div></div></header>
+  root.innerHTML=`<header class="status"><div class="faction"><span class="badge">P${index+1}</span><div><h2>${team.name}</h2><small>Người chơi ${index+1}</small></div></div><div class="hud"><div class="life"><div class="hearts"></div><small class="hp"></small></div><div class="wallet"><strong><i class="coin"></i><span class="money"></span></strong><small class="income"></small></div></div></header>
   <div class="field"><canvas width="${W}" height="${H}" aria-label="Bản đồ ${team.name}"></canvas><span class="field-label">Ironwater Valley · ▥ Vị trí cổng</span><span class="notice" hidden></span></div>
   <div class="commands"><div class="selection"><span></span><small>${team.move} chọn bệ</small></div><div class="orders"><div><h3>Phòng thủ</h3><div class="cards"></div></div><div><h3>Gửi sang đối thủ</h3><div class="cards"></div></div></div><div class="tactic"></div></div>
+  <div class="intel ai-status" hidden><strong>Đối thủ máy</strong><small>AI tự xây phòng thủ và gửi lính.</small></div>
   <div class="intel" hidden><strong>Tầm nhìn giới hạn</strong><small>Chỉ thấy khu vực quanh lính của bạn đang tấn công.</small></div>`;
   arena.append(root);
   const groups=root.querySelectorAll('.cards');
@@ -138,7 +141,7 @@ const sides=TEAMS.map((team,index)=>{
   }
   const canvas=root.querySelector('canvas');
   canvas.addEventListener('pointerdown',event=>{
-    if(mode!=='playing'||(auth&&online?.you!==index))return;
+    if(mode!=='playing'||!canControl(index))return;
     const rect=canvas.getBoundingClientRect();
     const px=(event.clientX-rect.left)*W/rect.width;
     const py=(event.clientY-rect.top)*H/rect.height;
@@ -158,16 +161,21 @@ const sides=TEAMS.map((team,index)=>{
     }
     refresh(sides[index]);
   });
-  return {root,canvas,commands:root.querySelector('.commands'),intel:root.querySelector('.intel'),wallet:root.querySelector('.wallet'),fieldLabel:root.querySelector('.field-label'),label:root.querySelector('.faction small'),ctx:canvas.getContext('2d',{alpha:false}),buttons,team,
+  return {root,canvas,commands:root.querySelector('.commands'),intel:root.querySelector('.intel:not(.ai-status)'),aiStatus:root.querySelector('.ai-status'),wallet:root.querySelector('.wallet'),fieldLabel:root.querySelector('.field-label'),label:root.querySelector('.faction small'),ctx:canvas.getContext('2d',{alpha:false}),buttons,team,
     hearts:root.querySelector('.hearts'),hpText:root.querySelector('.hp'),money:root.querySelector('.money'),incomeLabel:root.querySelector('.wallet .income'),
     selection:root.querySelector('.selection span'),notice:root.querySelector('.notice')};
 });
 
 let mode='menu', elapsed=0, winner=null, match=null;
 let auth=null, online=null, receivedAt=0;
+let practice=false,bot=null;
+function canControl(index){
+  return auth?online?.you===index:!practice||index===0;
+}
 function reset(){
   for(const side of sides){side.selected=0;side.previewVolley=false;}
   match=createMatch();
+  bot=practice?createPracticeBot():null;
   applyMatch(match);
   updateClock();
   sides.forEach(refresh);
@@ -196,6 +204,7 @@ function refresh(side){
   const index=sides.indexOf(side);
   const player=online?.players[index];
   const opponent=Boolean(auth&&online?.you!==index);
+  const ai=!auth&&practice&&index===1;
   const health=side.hp===null?'Ngoài tầm nhìn':side.hp+' / 6 máu';
   if(side.hpText.textContent!==health){
     side.hpText.textContent=health;
@@ -203,9 +212,11 @@ function refresh(side){
     side.hearts.innerHTML=side.hp===null?'':Array.from({length:6},(_,i)=>i<side.hp?'♥':'<span class="lost">♥</span>').join('');
     side.hearts.setAttribute('aria-hidden','true');
   }
-  side.label.textContent=player?player.name+(opponent?'':' (Bạn)'):auth?'Đang chờ':'Người chơi '+(index+1);
+  side.label.textContent=player?player.name+(opponent?'':' (Bạn)'):auth?'Đang chờ':practice?(ai?'Máy (AI)':'Bạn'):'Người chơi '+(index+1);
   side.label.classList.toggle('local-badge',Boolean(player&&!opponent));
-  side.wallet.hidden=side.commands.hidden=side.fieldLabel.hidden=opponent;
+  side.wallet.hidden=side.fieldLabel.hidden=opponent;
+  side.commands.hidden=opponent||ai;
+  side.aiStatus.hidden=!ai;
   side.intel.hidden=!opponent;
   side.money.textContent=side.gold??'';
   side.incomeLabel.textContent=opponent?'':'+'+villageIncome(side)+' / giây';
@@ -220,14 +231,14 @@ function refresh(side){
       action.kind==='gate'&&gateIndex<0?'Bệ '+GATES.map(site=>site.slot+1).join(', '):
       action.kind==='gate'&&gate?(gate.hp?'Đã xây':'Đã vỡ'):
       cost===null?(tower||mine?'Tối đa':'—'):cost+' vàng';
-    button.disabled=mode!=='playing'||opponent||cost===null||side.gold<cost||
+    button.disabled=mode!=='playing'||!canControl(index)||cost===null||side.gold<cost||
       ((action.kind==='build'||action.kind==='mine')&&Boolean(tower||mine))||
       (action.kind==='gate'&&(gateIndex<0||Boolean(gate)))||cooldown>0||
       (action.kind==='troop'&&(elapsed-side.lastSend<.25||sides[1-index].units.length>=limit));
   });
 }
 function command(index,id){
-  if(mode!=='playing'||(auth&&online?.you!==index))return;
+  if(mode!=='playing'||!canControl(index))return;
   const slot=sides[index].selected;
   if(auth){
     queueCommand(id,slot);
@@ -256,9 +267,10 @@ function setMode(next){
   exitResult.textContent=auth?'Rời phòng':'Về sảnh';
   if(next==='menu')networkTitle.textContent='Đấu online';
   if(next==='intro'||next==='help'){
-    title.textContent=next==='intro'?'Hai thành, một chiến thắng':'Cách chơi';
+    title.textContent=next==='intro'?(practice?'Đấu với máy':'Hai người cùng máy'):'Cách chơi';
     message.textContent='Xây tháp, mỏ vàng và cổng gỗ để giữ làng. Gửi lính sang phá cổng, cướp mỏ và đánh nhà chính có 6 máu.';
     mouse.textContent=auth?'Bấm bệ và nút thao tác hoặc dùng phím của đội mình. Trận vẫn chạy khi mở hướng dẫn.':
+      practice?'Bạn điều khiển Thành Lam. Máy tự điều khiển Thành Đỏ.':
       'Có thể bấm vào bệ và nút thao tác. Hai người dùng phím riêng để chơi đồng thời.';
     primary.textContent=next==='intro'?'Bắt đầu trận':'Tiếp tục trận';
   }else if(next==='paused'){
@@ -298,7 +310,7 @@ window.addEventListener('keydown',event=>{
   }
   if(mode!=='playing')return;
   for(const [index,team] of TEAMS.entries()){
-    if(auth&&online?.you!==index)continue;
+    if(!canControl(index))continue;
     const id=team.keys.indexOf(event.code.startsWith('Key')?event.code.slice(3):' ');
     const direction=event.code===team.previous?-1:event.code===team.next?1:0;
     if(id<0&&!direction)continue;
@@ -388,7 +400,8 @@ async function enterRoom(action){
   if(entering)return;
   entering=true;
   const create=byId('create-room'), join=byId('join-room'), local=byId('local-game');
-  create.disabled=join.disabled=local.disabled=true;
+  const ai=byId('practice-game');
+  create.disabled=join.disabled=local.disabled=ai.disabled=true;
   networkError('');
   try{
     const name=playerName.value.trim(),code=roomCode.value.trim().toLowerCase();
@@ -399,12 +412,13 @@ async function enterRoom(action){
     networkError(error.status?error.message:'Không kết nối được máy chủ. Thử lại.');
   }finally{
     entering=false;
-    create.disabled=join.disabled=local.disabled=false;
+    create.disabled=join.disabled=local.disabled=ai.disabled=false;
   }
 }
 function backToMenu(text=''){
   auth=null;
   online=null;
+  practice=false;
   actionOwner=null;
   try{sessionStorage.removeItem(roomStorageKey);}catch{}
   history.replaceState(null,'',GAME_PATH);
@@ -466,7 +480,14 @@ function leaveRoom(){
 }
 byId('create-room').onclick=()=>enterRoom('create');
 byId('join-form').onsubmit=event=>{event.preventDefault();enterRoom('join');};
-byId('local-game').onclick=()=>{networkError('');reset();setMode('intro');};
+function startLocal(versusAI){
+  practice=versusAI;
+  networkError('');
+  reset();
+  setMode('intro');
+}
+byId('practice-game').onclick=()=>startLocal(true);
+byId('local-game').onclick=()=>startLocal(false);
 byId('leave-room').onclick=leaveTop.onclick=exitResult.onclick=leaveRoom;
 readyRoom.onclick=()=>roomAction('ready');
 byId('invite-room').onclick=async()=>{
@@ -981,7 +1002,7 @@ function loadMaterials(){
 }
 
 function drawPad(g,side,slot){
-  const [x,z]=PADS[slot],selected=side.selected===slot&&(!auth||sides[online?.you]===side);
+  const [x,z]=PADS[slot],selected=side.selected===slot&&canControl(sides.indexOf(side));
   const tower=side.towers[slot],mine=side.mines[slot], {color,light,dark}=side.team;
   shadow(g,x,z,.73);
   if(selected){
@@ -1306,7 +1327,7 @@ function render(side){
   const opponent=Boolean(auth&&sides[online?.you]!==side);
   if(opponent)drawFog(g,side);
   const [x,z]=PADS[side.selected], selected=side.towers[side.selected];
-  if((selected||side.previewVolley)&&!opponent){
+  if((selected||side.previewVolley)&&canControl(sides.indexOf(side))){
     const range=side.previewVolley?VOLLEY.radius:TOWERS[selected.type].range+(selected.level-1)*.5;
     const circle=Array.from({length:42},(_,i)=>{
       const angle=i*Math.PI*2/42;
@@ -1341,7 +1362,7 @@ function render(side){
   for(const item of dynamic){
     if(item.unit)drawUnit(g,side,item.unit);
     else if(item.mine)drawMine(g,side.team,item.mine,item.x,item.z);
-    else if(item.site)drawFortGate(g,side.team,item.site,item.gate,!opponent&&side.selected===item.site.slot);
+    else if(item.site)drawFortGate(g,side.team,item.site,item.gate,canControl(sides.indexOf(side))&&side.selected===item.site.slot);
     else drawTower(g,side,item.tower,item.x,item.z);
   }
   side.effects.forEach(effect=>{
@@ -1370,6 +1391,7 @@ function frame(now){
   if(!auth&&mode==='playing'){
     accumulator+=dt;
     while(accumulator>=step&&!match.ended){
+      if(bot)stepPracticeBot(match,bot);
       SongThanh.simulate(match,step);
       accumulator-=step;
     }

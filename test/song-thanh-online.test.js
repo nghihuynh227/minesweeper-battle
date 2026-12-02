@@ -60,14 +60,14 @@ test('Crownward Siege keeps both clients in one authoritative match across turns
   now+=950;
   const killed=await api('state',blue);
   assert.equal(killed.state.match.sides[0].units.length,0);
-  assert.equal(killed.state.match.sides[0].gold,136);
+  assert.equal(killed.state.match.sides[0].gold,130);
   const afterAttack=await api('state',red);
   assert.equal(afterAttack.state.match.elapsed,killed.state.match.elapsed);
   assert.equal(afterAttack.state.match.sides[0].towers[0],null);
   assert.equal('gold' in afterAttack.state.match.sides[0],false);
   const upgraded=await api('command',{...blue,round,seq:1,id:2,slot:0});
   assert.equal(upgraded.state.match.sides[0].towers[0].level,2);
-  for(let i=0;i<2;i++){now+=2000;await api('state',blue);}
+  for(let i=0;i<5;i++){now+=2000;await api('state',blue);}
   for(let i=0;i<5;i++){
     now+=2000;
     await api('command',{...blue,round,seq:2+i,id:3,slot:0});
@@ -97,7 +97,7 @@ test('Crownward Siege keeps both clients in one authoritative match across turns
   now+=3000;
   await api('command',{...red,round:next,seq:0,id:0,slot:0});
   await api('command',{...red,round:next,seq:1,id:0,slot:5});
-  for(let i=0;i<4;i++){now+=2000;await api('state',red);}
+  for(let i=0;i<5;i++){now+=2000;await api('state',red);}
   const village=await api('command',{...red,round:next,seq:2,id:11,slot:1});
   assert.equal(village.state.match.sides[1].gates[0].hp,130);
   const beforeScouting=await api('state',blue);
@@ -168,12 +168,12 @@ test('Village buildings pay income, stop raiders and can be destroyed for loot',
   assert.equal(command(match,1,11,0),false);
   assert.equal(command(match,1,10,site.slot),true);
   assert.equal(command(match,1,0,site.slot),false);
-  assert.equal(villageIncome(defender),11);
+  assert.equal(villageIncome(defender),8);
   assert.equal(command(match,1,2,site.slot),true);
   assert.equal(defender.mines[site.slot].hp,MINE.hp+MINE.hpPerLevel);
-  assert.equal(villageIncome(defender),13);
+  assert.equal(villageIncome(defender),10);
   for(let i=0;i<300;i++)simulate(match,step);
-  assert.equal(defender.gold,105);
+  assert.equal(defender.gold,90);
   assert.equal(command(match,1,11,site.slot),true);
   assert.equal(defender.gates[0].hp,GATE.hp);
   assert.equal(command(match,0,7,0),true);
@@ -193,7 +193,7 @@ test('Village buildings pay income, stop raiders and can be destroyed for loot',
   assert.ok(leftRoad&&retreated);
   assert.equal(defender.gates[0].hp,0);
   assert.equal(defender.mines[site.slot],null);
-  assert.equal(villageIncome(defender),8);
+  assert.equal(villageIncome(defender),5);
   assert.equal(attacker.stats.demolished,2);
   assert.equal(leveledLoot,MINE.loot+10);
   assert.equal(defender.hp,4);
@@ -216,4 +216,22 @@ test('Ironwater Valley routes through all bridges and every pad can defend the r
     const clearance=routeDistance(pad);
     assert.ok(clearance>1.1&&clearance<TOWERS[0].range);
   }
+});
+
+test('Practice AI spends its own five-per-second income and builds and sends troops without user commands',()=>{
+  const {createMatch,createPracticeBot,stepPracticeBot,simulate,BASE_INCOME}=require('../song-thanh-simulation');
+  const match=createMatch(), bot=createPracticeBot();
+  const [blue,red]=match.sides;
+  for(let i=0;i<480;i++){
+    stepPracticeBot(match,bot);
+    simulate(match,1/60);
+  }
+  assert.equal(BASE_INCOME,5);
+  assert.equal(blue.gold,180+8*5);
+  assert.equal(blue.stats.sent,0);
+  assert.equal(blue.stats.built,0);
+  assert.ok(red.stats.built>=1);
+  assert.ok(red.stats.sent>=1);
+  assert.ok(blue.units.length>=1);
+  assert.ok(red.gold>=0&&red.gold<blue.gold);
 });
