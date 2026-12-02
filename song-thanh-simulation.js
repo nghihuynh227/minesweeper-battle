@@ -106,7 +106,7 @@ function nearestProgress([x,z]){
 const mineStops=PADS.map(nearestProgress);
 const GATES=GATE_SLOTS.map(slot=>({slot,progress:mineStops[slot],...position(mineStops[slot])}));
 
-const BASE_INCOME=5;
+const BASE_INCOME=7;
 
 function villageIncome(side){
   return side.mines.reduce((amount,mine)=>mine?amount+MINE.income+(mine.level-1)*MINE.incomePerLevel:amount,BASE_INCOME);
