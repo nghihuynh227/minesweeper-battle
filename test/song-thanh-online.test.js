@@ -6,7 +6,7 @@ const test=require('node:test');
 const online=require('../song-thanh-online');
 const {length,TROOPS}=require('../song-thanh-simulation');
 
-test('Song Thành keeps both clients in one authoritative match across turns and reconnections',async t=>{
+test('Crownward Siege keeps both clients in one authoritative match across turns and reconnections',async t=>{
   let now=Date.now();
   t.mock.method(Date,'now',()=>now);
   const server=http.createServer(online);
@@ -26,6 +26,8 @@ test('Song Thành keeps both clients in one authoritative match across turns and
   assert.equal(first.state.match.sides[1].hp,null);
   assert.equal('gold' in first.state.match.sides[1],false);
   assert.equal('noticeText' in first.state.match.sides[1],false);
+  assert.ok(first.state.match.sides[1].mines.every(mine=>mine===null));
+  assert.ok(first.state.match.sides[1].gates.every(gate=>gate===null));
   assert.equal((await api('state',red)).state.you,1);
   await api('join',{code,name:'Thứ ba'},409);
   await api('state',{code,token:'invalid'},403);
@@ -92,6 +94,11 @@ test('Song Thành keeps both clients in one authoritative match across turns and
   now+=3000;
   await api('command',{...red,round:next,seq:0,id:0,slot:0});
   await api('command',{...red,round:next,seq:1,id:0,slot:5});
+  for(let i=0;i<4;i++){now+=2000;await api('state',red);}
+  const village=await api('command',{...red,round:next,seq:2,id:11,slot:1});
+  assert.equal(village.state.match.sides[1].gates[0].hp,130);
+  const beforeScouting=await api('state',blue);
+  assert.ok(beforeScouting.state.match.sides[1].gates.every(gate=>gate===null));
   const scouting=await api('command',{...blue,round:next,seq:0,id:5,slot:0});
   assert.deepEqual(scouting.state.match.sides[1].towers[0],{type:0,level:1});
   assert.equal(scouting.state.match.sides[1].towers[5],null);
@@ -149,4 +156,43 @@ test('War Horn boosts only troops already deployed and respects the cooldown',()
   assert.equal(unitSpeed(red.units[0]),TROOPS[0].speed);
   assert.ok(match.elapsed<blue.rushReady);
   assert.equal(command(match,0,9,0),false);
+});
+
+test('Village buildings pay income, stop raiders and can be destroyed for loot',()=>{
+  const {createMatch,command,simulate,position,unitPosition,villageIncome,GATES,MINE,GATE}=require('../song-thanh-simulation');
+  const match=createMatch(), [attacker,defender]=match.sides;
+  const step=1/60, site=GATES[0];
+  assert.equal(command(match,1,11,0),false);
+  assert.equal(command(match,1,10,site.slot),true);
+  assert.equal(command(match,1,0,site.slot),false);
+  assert.equal(villageIncome(defender),11);
+  assert.equal(command(match,1,2,site.slot),true);
+  assert.equal(defender.mines[site.slot].hp,MINE.hp+MINE.hpPerLevel);
+  assert.equal(villageIncome(defender),13);
+  for(let i=0;i<300;i++)simulate(match,step);
+  assert.equal(defender.gold,105);
+  assert.equal(command(match,1,11,site.slot),true);
+  assert.equal(defender.gates[0].hp,GATE.hp);
+  assert.equal(command(match,0,7,0),true);
+  for(let i=0;i<490;i++)simulate(match,step);
+  const ram=defender.units[0];
+  assert.ok(ram.engaged);
+  assert.ok(ram.progress<site.progress);
+  assert.ok(defender.gates[0].hp>0&&defender.gates[0].hp<GATE.hp);
+  let leftRoad=false,retreated=false,leveledLoot=0;
+  for(let i=0;i<Math.ceil((length/TROOPS[3].speed+10)/step)&&defender.hp===6;i++){
+    simulate(match,step);
+    const road=position(ram.progress), actual=unitPosition(ram);
+    leftRoad ||= Math.hypot(road.x-actual.x,road.z-actual.z)>.8;
+    retreated ||= ram.retreating;
+    leveledLoot=attacker.stats.loot;
+  }
+  assert.ok(leftRoad&&retreated);
+  assert.equal(defender.gates[0].hp,0);
+  assert.equal(defender.mines[site.slot],null);
+  assert.equal(villageIncome(defender),8);
+  assert.equal(attacker.stats.demolished,2);
+  assert.equal(leveledLoot,MINE.loot+10);
+  assert.equal(defender.hp,4);
+  assert.equal(command(match,1,11,site.slot),false);
 });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111923">
-<title>Song Thành · Thủ thành đối kháng</title>
+<title>Crownward Siege · Thủ thành đối kháng</title>
 <style>
 *{box-sizing:border-box} :root{color-scheme:dark;font-family:system-ui,sans-serif;color:#eef1f1;background:#111923;--gold:#ecc984;--muted:#9da9b2} body{margin:0;background:radial-gradient(ellipse at 50% 8%,#24333c 0,#121b25 44%,#0c131c 100%);min-height:100vh} button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}button:disabled{cursor:default} [hidden]{display:none!important}
 .shell{width:min(1510px,100%);margin:auto;padding:18px 22px 24px}.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;margin-bottom:15px}.brand{display:flex;align-items:center;gap:11px}.crest{width:39px;height:42px;display:grid;place-items:center;background:linear-gradient(#f2d89c,#a77539);color:#282115;clip-path:polygon(0 0,100% 0,100% 69%,50% 100%,0 69%);font-size:25px}.brand h1{font:700 clamp(22px,3vw,35px)/1 Georgia,serif;color:#f6e2b3;margin:0}.brand small{display:block;margin-top:5px;font-size:11px;color:var(--muted)}.clock{text-align:center;font-variant-numeric:tabular-nums}.clock strong{font-size:21px;letter-spacing:2px;display:block}.clock small{color:var(--muted);font-size:10px}.global{justify-self:end;display:flex;gap:7px}.global button,.close,.primary{border:1px solid #46535c;background:#202c37;border-radius:7px;padding:8px 11px;font-size:12px;font-weight:700}.global button:hover,.close:hover{background:#344353}.primary{background:linear-gradient(#f1d288,#bc873c);border-color:#ecd399;color:#251c10;padding:11px 18px}.primary:hover{filter:brightness(1.12)}
@@ -25,12 +25,12 @@
 <body>
 <main class="shell">
 <header class="top">
-  <div class="brand"><div class="crest" aria-hidden="true">♜</div><div><h1>Song Thành</h1><small>Thủ thành đối kháng · 1 đấu 1</small></div></div>
+  <div class="brand"><div class="crest" aria-hidden="true">♜</div><div><h1>Crownward Siege</h1><small>Xây làng và công thành · 1 đấu 1</small></div></div>
   <div class="clock"><strong id="timer">00:00</strong><small>THỜI GIAN TRẬN</small></div>
   <nav class="global" aria-label="Điều khiển trận"><button id="help">Cách chơi</button><button id="pause" hidden>Tạm dừng</button><button id="leave-top" hidden>Rời phòng</button></nav>
 </header>
 <div class="arena" id="arena"></div>
-<footer class="foot"><span>+8 vàng mỗi giây</span><span>Hạ lính địch nhận 50% giá mua</span><span>Xe công thành gây 2 sát thương lên nhà chính</span></footer>
+<footer class="foot"><span>+8 vàng mỗi giây · xây mỏ để tăng thu nhập</span><span>Hạ lính địch nhận 50% giá mua</span><span>Xe công thành gây 2 sát thương lên nhà chính</span></footer>
 </main>
 <span class="net-connection" id="net-connection" role="status" hidden></span>
 <div class="overlay" id="network">
@@ -64,22 +64,23 @@
     <h2 id="modal-title">Hai thành, một chiến thắng</h2>
     <p id="modal-text">Đặt tháp bên đường để giữ thành của mình. Mua lính để tấn công thành bên kia. Ai phá được 6 máu của đối thủ trước sẽ thắng.</p>
     <table class="keys" id="keys"><thead><tr><th>Thao tác</th><th>Lam</th><th>Đỏ</th></tr></thead><tbody>
-      <tr><td>Chọn bệ</td><td>A / D</td><td>← / →</td></tr><tr><td>Tháp cung / Pháo / Tháp băng / Nâng cấp</td><td>Q / W / V / E</td><td>J / K / H / L</td></tr><tr><td>Gửi Trinh sát / Bộ binh / Thiết giáp / Xe công thành</td><td>Z / X / C / F</td><td>B / N / M / P</td></tr><tr><td>Mưa tên / Kèn xung phong</td><td>R / T</td><td>I / U</td></tr>
+      <tr><td>Chọn bệ</td><td>A / D</td><td>← / →</td></tr><tr><td>Tháp cung / Pháo / Tháp băng / Nâng cấp</td><td>Q / W / V / E</td><td>J / K / H / L</td></tr><tr><td>Gửi Trinh sát / Bộ binh / Thiết giáp / Xe công thành</td><td>Z / X / C / F</td><td>B / N / M / P</td></tr><tr><td>Mưa tên / Kèn xung phong</td><td>R / T</td><td>I / U</td></tr><tr><td>Xây mỏ vàng / Cổng gỗ</td><td>G / Y</td><td>O / S</td></tr>
     </tbody></table>
     <p class="match-stats" id="match-stats" hidden></p>
     <p class="fine" id="mouse">Có thể bấm vào bệ và nút thao tác. Hai người dùng phím riêng để chơi đồng thời.</p>
     <div class="modal-actions"><button class="primary" id="primary">Bắt đầu trận</button><button class="close" id="restart" hidden>Chơi lại</button><button class="close" id="exit-result" hidden>Rời phòng</button></div>
   </section>
 </div>
-<script src="/song-thanh-simulation.js"></script>
+<script src="/song-thanh-simulation.js?v=crownward-1"></script>
 <script>
 'use strict';
 
 const W=860,H=555;
-const {ROUTE,PADS,BASE,BRIDGE,TROOPS,TOWERS,ACTIONS,VOLLEY,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,createMatch,actionCost}=SongThanh;
+const GAME_PATH='/crownward-siege';
+const {ROUTE,PADS,BASE,BRIDGE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,segments,length,position,limit,visionRadius,scoutPositions,unitPosition,mineHealth,villageIncome,createMatch,actionCost}=SongThanh;
 const TEAMS=[
-  {name:'Thành Lam',color:'#78cfff',light:'#b4e9ff',dark:'#275d91',className:'blue',previous:'KeyA',next:'KeyD',keys:'QWEZXCVFRT',move:'A / D'},
-  {name:'Thành Đỏ',color:'#ff9178',light:'#ffd5a1',dark:'#993f42',className:'red',previous:'ArrowLeft',next:'ArrowRight',keys:'JKLBNMHPIU',move:'← / →'}
+  {name:'Thành Lam',color:'#78cfff',light:'#b4e9ff',dark:'#275d91',className:'blue',previous:'KeyA',next:'KeyD',keys:'QWEZXCVFRTGY',move:'A / D'},
+  {name:'Thành Đỏ',color:'#ff9178',light:'#ffd5a1',dark:'#993f42',className:'red',previous:'ArrowLeft',next:'ArrowRight',keys:'JKLBNMHPIUOS',move:'← / →'}
 ];
 const arena=document.querySelector('#arena');
 const timer=document.querySelector('#timer');
@@ -111,8 +112,8 @@ const seatReady=[byId('ready-lam'),byId('ready-do')];
 const sides=TEAMS.map((team,index)=>{
   const root=document.createElement('section');
   root.className='side '+team.className;
-  root.innerHTML=`<header class="status"><div class="faction"><span class="badge">P${index+1}</span><div><h2>${team.name}</h2><small>Người chơi ${index+1}</small></div></div><div class="hud"><div class="life"><div class="hearts"></div><small class="hp"></small></div><div class="wallet"><strong><i class="coin"></i><span class="money"></span></strong><small>+8 / giây</small></div></div></header>
-  <div class="field"><canvas width="${W}" height="${H}" aria-label="Bản đồ ${team.name}"></canvas><span class="field-label">◇ Bệ xây tháp</span><span class="notice" hidden></span></div>
+  root.innerHTML=`<header class="status"><div class="faction"><span class="badge">P${index+1}</span><div><h2>${team.name}</h2><small>Người chơi ${index+1}</small></div></div><div class="hud"><div class="life"><div class="hearts"></div><small class="hp"></small></div><div class="wallet"><strong><i class="coin"></i><span class="money"></span></strong><small class="income">+8 / giây</small></div></div></header>
+  <div class="field"><canvas width="${W}" height="${H}" aria-label="Bản đồ ${team.name}"></canvas><span class="field-label">◇ Bệ xây · ▥ Vị trí cổng</span><span class="notice" hidden></span></div>
   <div class="commands"><div class="selection"><span></span><small>${team.move} chọn bệ</small></div><div class="orders"><div><h3>Phòng thủ</h3><div class="cards"></div></div><div><h3>Gửi sang đối thủ</h3><div class="cards"></div></div></div><div class="tactic"></div></div>
   <div class="intel" hidden><strong>Tầm nhìn giới hạn</strong><small>Chỉ thấy khu vực quanh lính của bạn đang tấn công.</small></div>`;
   arena.append(root);
@@ -129,7 +130,7 @@ const sides=TEAMS.map((team,index)=>{
   for(const id of [0,1,6,2])groups[0].append(buttons[id]);
   for(const id of [3,4,5,7])groups[1].append(buttons[id]);
   const tactic=root.querySelector('.tactic');
-  tactic.append(buttons[8],buttons[9]);
+  tactic.append(buttons[10],buttons[11],buttons[8],buttons[9]);
   for(const [enter,leave] of [['pointerenter','pointerleave'],['focus','blur']]){
     buttons[8].addEventListener(enter,()=>{sides[index].previewVolley=true;});
     buttons[8].addEventListener(leave,()=>{sides[index].previewVolley=false;});
@@ -142,17 +143,22 @@ const sides=TEAMS.map((team,index)=>{
     const py=(event.clientY-rect.top)*H/rect.height;
     let closest=47;
     PADS.forEach(([x,z],i)=>{
-      const p=project(x,z,.12), tower=sides[index].towers[i];
-      const distance=Math.min(Math.hypot(px-p.x,py-p.y),tower?Math.hypot(px-p.x,py-p.y+28):Infinity);
+      const p=project(x,z,.12), building=sides[index].towers[i]||sides[index].mines[i];
+      const distance=Math.min(Math.hypot(px-p.x,py-p.y),building?Math.hypot(px-p.x,py-p.y+28):Infinity);
       if(distance<closest){
         closest=distance;
         sides[index].selected=i;
       }
     });
+    for(const site of GATES){
+      const p=project(site.x,site.z,.25);
+      const distance=Math.hypot(px-p.x,py-p.y);
+      if(distance<Math.min(closest,24)){closest=distance;sides[index].selected=site.slot;}
+    }
     refresh(sides[index]);
   });
   return {root,canvas,commands:root.querySelector('.commands'),intel:root.querySelector('.intel'),wallet:root.querySelector('.wallet'),fieldLabel:root.querySelector('.field-label'),label:root.querySelector('.faction small'),ctx:canvas.getContext('2d',{alpha:false}),buttons,team,
-    hearts:root.querySelector('.hearts'),hpText:root.querySelector('.hp'),money:root.querySelector('.money'),
+    hearts:root.querySelector('.hearts'),hpText:root.querySelector('.hp'),money:root.querySelector('.money'),incomeLabel:root.querySelector('.wallet .income'),
     selection:root.querySelector('.selection span'),notice:root.querySelector('.notice')};
 });
 
@@ -183,7 +189,9 @@ function updateClock(){
   timer.textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 }
 function refresh(side){
-  const tower=side.towers[side.selected];
+  const tower=side.towers[side.selected],mine=side.mines[side.selected];
+  const gateIndex=GATES.findIndex(site=>site.slot===side.selected);
+  const gate=side.gates[gateIndex];
   const index=sides.indexOf(side);
   const player=online?.players[index];
   const opponent=Boolean(auth&&online?.you!==index);
@@ -199,14 +207,21 @@ function refresh(side){
   side.wallet.hidden=side.commands.hidden=side.fieldLabel.hidden=opponent;
   side.intel.hidden=!opponent;
   side.money.textContent=side.gold??'';
-  side.selection.textContent=opponent?'':'Bệ '+(side.selected+1)+' · '+(tower?TOWERS[tower.type].name+' cấp '+tower.level:'Bệ trống');
+  side.incomeLabel.textContent=opponent?'':'+'+villageIncome(side)+' / giây';
+  const structure=tower?TOWERS[tower.type].name+' cấp '+tower.level:
+    mine?MINE.name+' cấp '+mine.level:'Bệ trống';
+  const gateState=gateIndex<0?'':gate?.hp>0?' · Cổng '+gate.hp+' HP':gate?' · Cổng đã vỡ':' · Có chỗ dựng cổng';
+  side.selection.textContent=opponent?'':'Bệ '+(side.selected+1)+' · '+structure+gateState;
   side.buttons.forEach((button,i)=>{
-    const action=ACTIONS[i], cost=actionCost(action,tower);
+    const action=ACTIONS[i], cost=actionCost(action,tower,mine);
     const cooldown=action.readyKey?Math.max(0,side[action.readyKey]-elapsed):0;
     button.lastElementChild.textContent=cooldown>0?Math.ceil(cooldown)+' giây':
-      cost===null?(tower?'Tối đa':'—'):cost+' vàng';
+      action.kind==='gate'&&gateIndex<0?'Bệ 2, 4, 7':
+      action.kind==='gate'&&gate?(gate.hp?'Đã xây':'Đã vỡ'):
+      cost===null?(tower||mine?'Tối đa':'—'):cost+' vàng';
     button.disabled=mode!=='playing'||opponent||cost===null||side.gold<cost||
-      (action.kind==='build'&&Boolean(tower))||cooldown>0||
+      ((action.kind==='build'||action.kind==='mine')&&Boolean(tower||mine))||
+      (action.kind==='gate'&&(gateIndex<0||Boolean(gate)))||cooldown>0||
       (action.kind==='troop'&&(elapsed-side.lastSend<.25||sides[1-index].units.length>=limit));
   });
 }
@@ -241,7 +256,7 @@ function setMode(next){
   if(next==='menu')networkTitle.textContent='Đấu online';
   if(next==='intro'||next==='help'){
     title.textContent=next==='intro'?'Hai thành, một chiến thắng':'Cách chơi';
-    message.textContent='Đặt tháp bên đường để giữ thành của mình. Mua lính để tấn công thành bên kia. Ai phá được 6 máu của đối thủ trước sẽ thắng.';
+    message.textContent='Xây tháp, mỏ vàng và cổng gỗ để giữ làng. Gửi lính sang phá cổng, cướp mỏ và đánh nhà chính có 6 máu.';
     mouse.textContent=auth?'Bấm bệ và nút thao tác hoặc dùng phím của đội mình. Trận vẫn chạy khi mở hướng dẫn.':
       'Có thể bấm vào bệ và nút thao tác. Hai người dùng phím riêng để chơi đồng thời.';
     primary.textContent=next==='intro'?'Bắt đầu trận':'Tiếp tục trận';
@@ -257,7 +272,7 @@ function setMode(next){
     message.textContent='Trận kết thúc sau '+timer.textContent+'. '+score;
     const reports=auth?[sides[online.you]]:sides;
     matchStats.textContent=reports.map(({team,stats})=>
-      team.name+' · '+stats.sent+' lượt gửi lính · '+stats.kills+' lính địch bị hạ · '+stats.breaches+' sát thương công thành'
+      team.name+' · '+stats.sent+' lượt gửi lính · '+stats.kills+' lính địch bị hạ · '+stats.breaches+' sát thương công thành · '+stats.demolished+' công trình bị phá · '+stats.loot+' vàng cướp được'
     ).join(' | ');
     primary.textContent='Chơi trận mới';
   }
@@ -364,7 +379,7 @@ function rememberRoom(data){
   sequence=0;
   commandTail=Promise.resolve();
   try{sessionStorage.setItem(roomStorageKey,JSON.stringify(auth));}catch{}
-  history.replaceState(null,'','/song-thanh?room='+auth.code);
+  history.replaceState(null,'',GAME_PATH+'?room='+auth.code);
   networkError('');
   useState(data.state);
 }
@@ -391,7 +406,7 @@ function backToMenu(text=''){
   online=null;
   actionOwner=null;
   try{sessionStorage.removeItem(roomStorageKey);}catch{}
-  history.replaceState(null,'','/song-thanh');
+  history.replaceState(null,'',GAME_PATH);
   reset();
   setMode('menu');
   networkError(text);
@@ -455,7 +470,7 @@ byId('leave-room').onclick=leaveTop.onclick=exitResult.onclick=leaveRoom;
 readyRoom.onclick=()=>roomAction('ready');
 byId('invite-room').onclick=async()=>{
   if(!auth)return;
-  const invite=location.origin+'/song-thanh?room='+auth.code;
+  const invite=location.origin+GAME_PATH+'?room='+auth.code;
   try{
     await navigator.clipboard.writeText(invite);
     networkError('Đã sao chép link mời.');
@@ -793,7 +808,7 @@ function landscape(side){
 
 function drawPad(g,side,slot){
   const [x,z]=PADS[slot],selected=side.selected===slot&&(!auth||sides[online?.you]===side);
-  const tower=side.towers[slot], {color,light,dark}=side.team;
+  const tower=side.towers[slot],mine=side.mines[slot], {color,light,dark}=side.team;
   shadow(g,x,z,.73);
   if(selected){
     const p=project(x,z,.05);
@@ -801,7 +816,7 @@ function drawPad(g,side,slot){
     ellipse(g,p,28,14,color);
   }
   roundBlock(g,x,z,0,.63,.16,selected?['#c4cbb2',color,dark]:['#aab29b','#677c6a','#768b75']);
-  if(tower)return;
+  if(tower||mine)return;
   const p=project(x,z,.2);
   polygon(g,[{x:p.x,y:p.y-10},{x:p.x+14,y:p.y},{x:p.x,y:p.y+9},{x:p.x-14,y:p.y}],selected?'#253d3c':'#4e6655',selected?light:'#ced0ad');
   g.fillStyle=selected?light:'#f0f0ce';
@@ -841,6 +856,61 @@ function drawTower(g,side,tower,x,z){
     const p=project(x,z+.6,.31);
     for(let n=0;n<tower.level;n++)ellipse(g,{x:p.x+(n-(tower.level-1)/2)*7,y:p.y},2.3,1.9,'#ffe29a');
   }
+}
+function buildingHealth(g,p,hp,max){
+  if(hp>=max)return;
+  g.fillStyle='#26251f';
+  g.fillRect(p.x-17,p.y-2,34,5);
+  g.fillStyle=hp/max<.4?'#ef8b64':'#e5c276';
+  g.fillRect(p.x-16,p.y-1,32*Math.max(0,hp/max),3);
+}
+function drawMine(g,team,mine,x,z){
+  shadow(g,x,z,.84);
+  block(g,x,z,.16,1.03,.78,.42,['#bca176','#967650','#6d5141']);
+  block(g,x,z,.57,1.10,.86,.22,['#e1c185','#9b6b45','#785034']);
+  cone(g,x,z,.79,.70,.51,['#d0b286','#987958','#775940','#564734','#b49566'],4);
+  slit(g,x,z+.40,.18,.24,.37);
+  const rails=[-.115,.115];
+  for(const rail of rails)line(g,project(x+rail,z+.40,.17),project(x+rail,z+.87,.17),'#b5a48d',1.4);
+  for(const [dx,dz,height] of [[-.45,.53,.19],[-.31,.62,.24],[.36,.48,.17]]){
+    roundBlock(g,x+dx,z+dz,.13,.10,height,['#fee199','#cca14d','#8b622d','#f6c35c'],5);
+  }
+  if(mine.level>1)flag(g,x-.20,z-.27,1.12,team,.46);
+  buildingHealth(g,project(x,z,1.48),mine.hp,mineHealth(mine.level));
+}
+function drawFortGate(g,team,site,gate,selected){
+  const {x,z,dx,dz,slot}=site;
+  const at=(side,forward,height)=>project(x-dz*side+dx*forward,z+dx*side+dz*forward,height);
+  if(!gate){
+    line(g,at(-.68,0,.02),at(.68,0,.02),selected?'#ffe2a0':'#5c4936a0',selected?2.5:1.5);
+    const p=at(.82,0,.14);
+    ellipse(g,p,12,9,selected?'#a87942':'#2d362d');
+    g.font='bold 10px system-ui';g.fillStyle=selected?'#fff6d6':'#dac6a1';g.textAlign='center';g.textBaseline='middle';
+    g.fillText('▥'+(slot+1),p.x,p.y);
+    return;
+  }
+  if(gate.hp===0){
+    for(const side of [-.56,-.14,.26,.56])line(g,at(side,-.18,.08),at(side+.16,.28,.10),'#806445',3.2);
+    return;
+  }
+  for(const side of [-.68,.68]){
+    const left=x-dz*side,right=z+dx*side;
+    roundBlock(g,left,right,0,.16,.28,['#b9ae94','#8a806e','#71695a','#a19780'],6);
+    line(g,at(side,0,.20),at(side,0,1.30),'#725035',7);
+    ellipse(g,at(side,0,1.26),3.8,3.3,'#d5b984');
+  }
+  for(let i=0;i<10;i++){
+    const a=-.62+i*.124,b=a+.128,h=1.08+(i%2)*.08;
+    polygon(g,[at(a,0,.22),at(b,0,.22),at(b,0,h),at((a+b)/2,0,h+.10),at(a,0,h)],
+      i%2?'#a77749':'#92623c','#634c36');
+  }
+  for(const h of [.40,.85]){
+    line(g,at(-.64,.025,h),at(.64,.025,h),'#665044',4.7);
+    line(g,at(-.64,.025,h+.025),at(.64,.025,h+.025),'#bca781',1);
+  }
+  polygon(g,[at(-.17,.04,.83),at(.17,.04,.83),at(.13,.04,.50),at(0,.04,.44),at(-.13,.04,.50)],team.dark);
+  line(g,at(-.07,.05,.73),at(.07,.05,.73),team.light,1.8);
+  buildingHealth(g,at(0,0,1.52),gate.hp,GATE.hp);
 }
 function drawScout(g,at,team,stride,flash){
   for(const forward of [-.32,.34]){
@@ -932,12 +1002,14 @@ function drawSiege(g,at,team,rotation,flash){
 }
 function drawUnit(g,side,unit){
   const team=TEAMS[side===sides[0]?1:0], data=TROOPS[unit.type];
-  const progress=unit.progress+visualLead*unitSpeed(unit), point=position(progress);
-  const offset=Math.sin(unit.wobble+progress*1.65)*.16;
+  const point=unitPosition(unit,visualLead);
+  const progress=unit.progress+(unit.raidDistance??0);
+  const offset=Math.sin(unit.wobble+progress*1.65)*(unit.engaged?.25:.16);
   const x=point.x-point.dz*offset,z=point.z+point.dx*offset;
   const at=(forward,lateral,height)=>project(x+point.dx*forward-point.dz*lateral,
     z+point.dz*forward+point.dx*lateral,height);
-  const stride=Math.sin(progress*12+unit.wobble);
+  const stride=unit.engaged&&unit.structureCooldown>.18&&unit.structureCooldown<.55?
+    Math.sin(unit.structureCooldown*20):Math.sin(progress*12+unit.wobble);
   shadow(g,x,z,[.64,.36,.48,.80][unit.type]);
   if(unit.slow>0)ellipse(g,at(0,0,.025),16,5,'#a0e7f590');
   if(unit.rush>0){
@@ -971,6 +1043,15 @@ function drawEffect(g,effect){
   }else if(effect.type===3){
     g.globalAlpha=effect.time/.55;
     ellipse(g,p,43*(1-effect.time)+12,21,'#ff704c90');
+  }else if(effect.type===6||effect.type===7){
+    const blast=effect.type===7, span=blast?.72:.25, t=1-effect.time/span;
+    g.globalAlpha=1-t;
+    ellipse(g,p,(blast?26:11)*(t+.28),(blast?12:5)*(t+.24),blast?'#c89b64a8':'#ffdaa1a6');
+    for(let n=0;n<(blast?10:5);n++){
+      const angle=n*2.39996, radius=(blast?37:19)*(t+.06);
+      const a={x:p.x+Math.cos(angle)*radius,y:p.y+Math.sin(angle)*radius*.52-18*t};
+      line(g,a,{x:a.x+4*Math.cos(angle),y:a.y+3*Math.sin(angle)},blast?'#c28450':'#fff0b1',2);
+    }
   }else if(effect.type===5){
     const t=1-effect.time/.58;
     g.globalAlpha=1-t;
@@ -1056,10 +1137,10 @@ function render(side){
     g.globalAlpha=1;
   }
   PADS.forEach((_,slot)=>{
-    if(!opponent||side.towers[slot])drawPad(g,side,slot);
+    if(!opponent||side.towers[slot]||side.mines[slot])drawPad(g,side,slot);
   });
   const dynamic=side.units.map(unit=>{
-    const p=position(unit.progress+visualLead*unitSpeed(unit));
+    const p=unitPosition(unit,visualLead);
     return {depth:project(p.x,p.z).y,unit};
   });
   side.towers.forEach((tower,slot)=>{
@@ -1067,9 +1148,20 @@ function render(side){
     const [x,z]=PADS[slot];
     dynamic.push({depth:project(x,z).y,tower,x,z});
   });
+  side.mines.forEach((mine,slot)=>{
+    if(!mine)return;
+    const [x,z]=PADS[slot];
+    dynamic.push({depth:project(x,z).y,mine,x,z});
+  });
+  for(const [i,site] of GATES.entries()){
+    const gate=side.gates[i];
+    if(!opponent||gate)dynamic.push({depth:project(site.x,site.z).y,site,gate});
+  }
   dynamic.sort((a,b)=>a.depth-b.depth);
   for(const item of dynamic){
     if(item.unit)drawUnit(g,side,item.unit);
+    else if(item.mine)drawMine(g,side.team,item.mine,item.x,item.z);
+    else if(item.site)drawFortGate(g,side.team,item.site,item.gate,!opponent&&side.selected===item.site.slot);
     else drawTower(g,side,item.tower,item.x,item.z);
   }
   side.effects.forEach(effect=>{

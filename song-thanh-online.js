@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto=require('node:crypto');
-const {BASE,PADS,visionRadius,scoutPositions,createMatch,command,simulate}=require('./song-thanh-simulation');
+const {BASE,PADS,GATES,visionRadius,scoutPositions,createMatch,command,simulate}=require('./song-thanh-simulation');
 const rooms=new Map();
 const step=1/60;
 const roomLifetime=60*60*1000;
@@ -41,6 +41,8 @@ function opponentView(side){
   return {
     hp:visible(BASE)?side.hp:null,
     towers:side.towers.map((tower,slot)=>tower&&visible(PADS[slot])?{type:tower.type,level:tower.level}:null),
+    mines:side.mines.map((mine,slot)=>mine&&visible(PADS[slot])?mine:null),
+    gates:side.gates.map((gate,i)=>gate&&visible([GATES[i].x,GATES[i].z])?gate:null),
     units:side.units,
     effects:side.effects.map(effect=>{
       if(effect.type!==2)return effect;
