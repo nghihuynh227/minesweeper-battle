@@ -1,12 +1,41 @@
 'use strict';
 
 (function (publish) {
-const ROUTE=[[.1,3],[6.8,3],[6.8,7.2],[12.7,7.2],[12.7,12.2],[17.7,12.2]];
-const PADS=[[3.3,4.65],[5.12,6.53],[8.7,5.5],[10.38,8.92],[14.38,9.78],[14.8,13.9]];
+const waypoints=[
+  [.1,3],[4.45,3],[4.65,1.65],[7.15,1.65],[8.37,3.02],[8.37,5.73],
+  [5.68,5.73],[4.25,7.08],[4.25,9.28],[5.95,10.10],[10.63,10.10],
+  [10.63,6.52],[13.32,6.52],[14.70,7.78],[14.70,9.90],[12.64,10.93],
+  [12.64,13.03],[15.25,13.03],[17.13,12.20],[17.70,12.20]
+];
+
+function roundedRoute(points){
+  const route=[points[0]];
+  for(let i=1;i<points.length-1;i++){
+    const [x,z]=points[i];
+    const [[px,pz],[nx,nz]]=[points[i-1],points[i+1]];
+    const before=Math.hypot(x-px,z-pz),after=Math.hypot(nx-x,nz-z);
+    const trim=Math.min(.46,before*.40,after*.40);
+    const enter=[x+(px-x)*trim/before,z+(pz-z)*trim/before];
+    const exit=[x+(nx-x)*trim/after,z+(nz-z)*trim/after];
+    route.push(enter);
+    for(let part=1;part<=4;part++){
+      const t=part/4,u=1-t;
+      route.push([
+        u*u*enter[0]+2*u*t*x+t*t*exit[0],
+        u*u*enter[1]+2*u*t*z+t*t*exit[1]
+      ]);
+    }
+  }
+  route.push(points.at(-1));
+  return route;
+}
+const ROUTE=roundedRoute(waypoints);
+const PADS=[[3.1,4.5],[6.44,3.75],[6.22,7.7],[7.95,11.9],[11.9,8.44],[13.05,4.60],[16.33,8.42],[15.37,14.69]];
+const BRIDGE={x:9.24,z:10.10,width:1.44};
 const BASE=[17.85,12.2];
 const TROOPS=[
-  {name:'Trinh sát',icon:'♞',cost:30,hp:47,speed:2.55,armor:0,desc:'Chạy nhanh, ít máu'},
-  {name:'Bộ binh',icon:'⚔',cost:60,hp:117,speed:1.72,armor:.08,desc:'Tốc độ và sức chịu đòn cân bằng'},
+  {name:'Trinh sát',icon:'♞',cost:30,hp:47,speed:2.55,armor:0,desc:'Kỵ binh nhẹ chạy nhanh, ít máu'},
+  {name:'Bộ binh',icon:'⚔',cost:60,hp:117,speed:1.72,armor:.08,desc:'Lính giáo mang khiên, cân bằng tốc độ và sức chịu đòn'},
   {name:'Thiết giáp',icon:'⬟',cost:100,hp:225,speed:1.28,armor:.28,desc:'Máu cao, giảm sát thương từ Tháp cung'},
   {name:'Xe công thành',icon:'▣',cost:150,hp:300,speed:1.08,armor:.18,baseDamage:2,desc:'Đi chậm, chịu đòn tốt và gây 2 sát thương lên nhà chính'}
 ];
@@ -31,15 +60,18 @@ for(let i=1;i<ROUTE.length;i++){
   length+=run;
 }
 function position(progress){
-  for(const s of segments){
-    if(progress<=s.start+s.run){
-      const t=(progress-s.start)/s.run;
-      return {x:s.x+(s.endX-s.x)*t,z:s.z+(s.endZ-s.z)*t,dx:(s.endX-s.x)/s.run,dz:(s.endZ-s.z)/s.run};
-    }
+  if(progress>length)return {x:BASE[0],z:BASE[1],dx:1,dz:0};
+  let low=0,high=segments.length-1;
+  while(low<high){
+    const mid=(low+high)>>>1;
+    const s=segments[mid];
+    if(progress<=s.start+s.run)high=mid;
+    else low=mid+1;
   }
-  return {x:BASE[0],z:BASE[1],dx:1,dz:0};
+  const s=segments[low];
+  const t=(progress-s.start)/s.run;
+  return {x:s.x+(s.endX-s.x)*t,z:s.z+(s.endZ-s.z)*t,dx:(s.endX-s.x)/s.run,dz:(s.endZ-s.z)/s.run};
 }
-
 
 const limit=60;
 const visionRadius=Math.max(...TOWERS.map(tower=>tower.range))+1.1;
@@ -202,7 +234,7 @@ function simulate(match,dt){
 }
 
 
-publish({ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,createMatch,actionCost,command,simulate});
+publish({ROUTE,PADS,BASE,BRIDGE,TROOPS,TOWERS,ACTIONS,VOLLEY,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,createMatch,actionCost,command,simulate});
 })(simulation=>{
   if(typeof module==='object'&&module.exports)module.exports=simulation;
   else globalThis.SongThanh=simulation;

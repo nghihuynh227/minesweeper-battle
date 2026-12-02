@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const http=require('node:http');
 const test=require('node:test');
 const online=require('../song-thanh-online');
+const {length,TROOPS}=require('../song-thanh-simulation');
 
 test('Song Thành keeps both clients in one authoritative match across turns and reconnections',async t=>{
   let now=Date.now();
@@ -74,7 +75,7 @@ test('Song Thành keeps both clients in one authoritative match across turns and
   assert.equal(beforeFinal.state.match.sides[1].hp,1);
   now+=2000;
   await api('command',{...blue,round,seq:7,id:3,slot:0});
-  for(let i=0;i<6;i++){now+=2000;await api('state',blue);}
+  for(let i=0;i<Math.ceil(length/TROOPS[0].speed/2)+1;i++){now+=2000;await api('state',blue);}
   const outcome=await api('state',red);
   assert.equal(outcome.state.phase,'ended');
   assert.equal(outcome.state.match.winner,0);
@@ -102,7 +103,7 @@ test('Song Thành keeps both clients in one authoritative match across turns and
 });
 
 test('Frost, siege and Arrow Volley interact with the match economy and base health',()=>{
-  const {createMatch,command,simulate,unitSpeed,VOLLEY,TROOPS}=require('../song-thanh-simulation');
+  const {createMatch,command,simulate,unitSpeed,VOLLEY}=require('../song-thanh-simulation');
   const step=1/60;
   const match=createMatch();
   const [blue,red]=match.sides;
@@ -123,7 +124,7 @@ test('Frost, siege and Arrow Volley interact with the match economy and base hea
   assert.equal(blue.volleyReady,match.elapsed+VOLLEY.cooldown);
   const unguarded=createMatch();
   assert.equal(command(unguarded,0,7,0),true);
-  for(let i=0;i<1600;i++)simulate(unguarded,step);
+  for(let i=0;i<=Math.ceil(length/TROOPS[3].speed/step);i++)simulate(unguarded,step);
   assert.equal(unguarded.sides[1].hp,4);
   assert.equal(unguarded.sides[0].stats.breaches,2);
 });
