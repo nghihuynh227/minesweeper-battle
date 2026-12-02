@@ -7,9 +7,9 @@
 <title>Crownward Siege · Thủ thành đối kháng</title>
 <style>
 *{box-sizing:border-box} :root{color-scheme:dark;font-family:system-ui,sans-serif;color:#eef1f1;background:#111923;--gold:#ecc984;--muted:#9da9b2} body{margin:0;background:radial-gradient(ellipse at 50% 8%,#24333c 0,#121b25 44%,#0c131c 100%);min-height:100vh} button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}button:disabled{cursor:default} [hidden]{display:none!important}
-.shell{width:min(1510px,100%);margin:auto;padding:18px 22px 24px}.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;margin-bottom:15px}.brand{display:flex;align-items:center;gap:11px}.crest{width:39px;height:42px;display:grid;place-items:center;background:linear-gradient(#f2d89c,#a77539);color:#282115;clip-path:polygon(0 0,100% 0,100% 69%,50% 100%,0 69%);font-size:25px}.brand h1{font:700 clamp(22px,3vw,35px)/1 Georgia,serif;color:#f6e2b3;margin:0}.brand small{display:block;margin-top:5px;font-size:11px;color:var(--muted)}.clock{text-align:center;font-variant-numeric:tabular-nums}.clock strong{font-size:21px;letter-spacing:2px;display:block}.clock small{color:var(--muted);font-size:10px}.global{justify-self:end;display:flex;gap:7px}.global button,.close,.primary{border:1px solid #46535c;background:#202c37;border-radius:7px;padding:8px 11px;font-size:12px;font-weight:700}.global button:hover,.close:hover{background:#344353}.primary{background:linear-gradient(#f1d288,#bc873c);border-color:#ecd399;color:#251c10;padding:11px 18px}.primary:hover{filter:brightness(1.12)}
+.shell{width:min(1720px,100%);margin:auto;padding:18px 22px 24px}.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;margin-bottom:15px}.brand{display:flex;align-items:center;gap:11px}.crest{width:39px;height:42px;display:grid;place-items:center;background:linear-gradient(#f2d89c,#a77539);color:#282115;clip-path:polygon(0 0,100% 0,100% 69%,50% 100%,0 69%);font-size:25px}.brand h1{font:700 clamp(22px,3vw,35px)/1 Georgia,serif;color:#f6e2b3;margin:0}.brand small{display:block;margin-top:5px;font-size:11px;color:var(--muted)}.clock{text-align:center;font-variant-numeric:tabular-nums}.clock strong{font-size:21px;letter-spacing:2px;display:block}.clock small{color:var(--muted);font-size:10px}.global{justify-self:end;display:flex;gap:7px}.global button,.close,.primary{border:1px solid #46535c;background:#202c37;border-radius:7px;padding:8px 11px;font-size:12px;font-weight:700}.global button:hover,.close:hover{background:#344353}.primary{background:linear-gradient(#f1d288,#bc873c);border-color:#ecd399;color:#251c10;padding:11px 18px}.primary:hover{filter:brightness(1.12)}
 .arena{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.side{position:relative;min-width:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--team) 40%,#27313b);border-radius:13px;background:#17232d;box-shadow:0 10px 35px #0005;--team:#77c7ff;--dark:#214764}.side.red{--team:#ff987e;--dark:#63332f}.status{display:flex;justify-content:space-between;align-items:center;padding:12px 13px;gap:8px;background:linear-gradient(100deg,var(--dark),#1b2732 56%);border-bottom:1px solid #ffffff12}.faction{display:flex;align-items:center;min-width:0;gap:9px}.badge{border:1px solid #ffffff3c;color:var(--team);background:#111b2670;border-radius:7px;padding:6px 7px;font-size:11px;font-weight:800;white-space:nowrap}.faction h2{font:700 clamp(14px,2vw,24px)/1 Georgia,serif;margin:0 0 4px;color:#f7f1df}.faction small,.wallet small{display:block;font-size:10px;color:#c0cbd3}.hud{display:flex;align-items:center;gap:13px}.life{text-align:center;white-space:nowrap}.hearts{display:flex;gap:3px;color:var(--team);font-size:17px;line-height:1}.hearts .lost{color:#4d5059}.life small{font-size:10px;color:#c0cbd3}.wallet{border-left:1px solid #ffffff20;padding-left:10px;text-align:right;white-space:nowrap}.wallet strong{color:var(--gold);font-variant-numeric:tabular-nums;font-size:19px}.coin{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #ffe3a4;background:#dca34e;box-shadow:inset 0 0 0 2px #ad762f;margin-right:3px}
-.field{position:relative;background:#264339}.field canvas{display:block;width:100%;height:auto;aspect-ratio:860/555;touch-action:manipulation}.field-label{position:absolute;left:12px;top:9px;border:1px solid #ffffff28;background:#112321c9;border-radius:5px;padding:5px 7px;font-size:10px;pointer-events:none;color:#dbebdc}.notice{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;color:#ffefcc;border:1px solid #ecd69e50;background:#172421e8;padding:4px 8px;border-radius:5px;font-size:11px;pointer-events:none}
+.field{position:relative;background:#264339}.field canvas{display:block;width:100%;height:auto;aspect-ratio:1100/668;touch-action:manipulation}.field-label{position:absolute;left:12px;top:9px;border:1px solid #ffffff28;background:#112321c9;border-radius:5px;padding:5px 7px;font-size:10px;pointer-events:none;color:#dbebdc}.notice{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;color:#ffefcc;border:1px solid #ecd69e50;background:#172421e8;padding:4px 8px;border-radius:5px;font-size:11px;pointer-events:none}
 .commands{padding:9px 11px 11px;background:linear-gradient(#1a2833,#14202b)}.selection{color:#e2e8ec;font-size:11px;min-height:20px;display:flex;justify-content:space-between;gap:6px}.selection small{color:var(--muted);font-size:10px}.orders{display:grid;grid-template-columns:1fr 1fr;gap:12px}.orders h3{font-size:10px;letter-spacing:.09em;text-transform:uppercase;margin:4px 0 5px;color:var(--team)}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.action{position:relative;text-align:left;min-width:0;border:1px solid #405361;border-radius:6px;background:#263741;padding:5px 5px 6px;transition:background .12s,border-color .12s}.action:hover:not(:disabled){background:#364b59;border-color:var(--team)}.action:disabled{opacity:.57}.action i{display:block;font:normal 17px/1 Georgia,serif;color:#dbe7e6}.action b{display:block;font-size:10px;line-height:1.2;margin:4px 0 3px}.action em{display:block;color:var(--gold);font:normal 11px/1 system-ui;white-space:nowrap}.action kbd{position:absolute;top:4px;right:4px;color:#b9c9d3;background:#16242a;border:1px solid #64798562;border-radius:3px;padding:0 3px;font-size:9px}.foot{display:flex;justify-content:center;gap:13px;margin-top:12px;color:#abb8bd;font-size:11px;flex-wrap:wrap;text-align:center}.foot span+span:before{content:"◆";color:#7e8f87;font-size:7px;margin-right:13px}
 .overlay{position:fixed;z-index:9;inset:0;background:#0810159c;display:grid;place-items:center;padding:20px;backdrop-filter:blur(2px)}.modal{width:min(505px,100%);border:1px solid #89744d;border-radius:15px;padding:22px 25px;background:linear-gradient(150deg,#263844,#151f28);box-shadow:0 20px 70px #000a}.modal h2{font:700 clamp(25px,5vw,40px)/1.1 Georgia,serif;color:#f6e2b3;margin:0 0 10px}.modal p{font-size:13px;color:#c6d0d5;line-height:1.55}.keys{width:100%;border-collapse:collapse;font-size:12px;margin:15px 0}.keys th,.keys td{padding:6px;text-align:left;border-bottom:1px solid #ffffff19}.keys th{color:#e9cca0}.modal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.modal .fine{font-size:11px}
 @media(max-width:1100px){.shell{padding:12px}.orders{gap:6px}.action b{font-size:9px}.hud{gap:6px}.status{padding:9px}.arena{gap:9px}.faction small{display:none}}
@@ -18,7 +18,8 @@
 .room-fields{display:grid;gap:12px;margin:19px 0 15px}.room-fields label{display:grid;gap:4px;font-size:12px;color:#dce6eb}.room-fields input{width:100%;min-width:0;font:inherit;color:#f5edda;background:#0e1922;border:1px solid #495d67;border-radius:6px;padding:9px 10px}.join-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.room-fields button{min-height:35px}.room-seats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.room-seat{display:grid;gap:5px;min-width:0;padding:10px;background:#182c3b;border:1px solid #47718e;border-radius:7px}.room-seat+ .room-seat{background:#382a2b;border-color:#8c5649}.room-seat small{color:#c5ccd1;font-size:11px}.room-seat strong{font-size:14px;overflow-wrap:anywhere}.room-code{color:var(--gold);letter-spacing:.09em}.net-feedback{min-height:19px;margin:10px 0 0;color:#eed09d;font-size:12px}.net-connection{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:20;padding:6px 10px;border-radius:6px;background:#392c22;color:#ffdfac;font-size:12px;white-space:nowrap}.faction .local-badge{display:block;color:#b5e0f9}.faction small{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .intel{min-height:103px;display:grid;align-content:center;gap:5px;padding:11px 14px;background:linear-gradient(#1a2833,#14202b);border-top:1px solid #47596a35}.intel strong{color:#e5d7b8;font-size:12px}.intel small{color:#aab7bf;font-size:11px;line-height:1.4}
 
-.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.tactic{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;margin-top:8px}.tactic .action{min-width:130px;display:grid;grid-template-columns:auto 1fr auto;gap:5px;align-items:center;padding-right:27px}.tactic .action i,.tactic .action b{margin:0}.tactic small{color:#aab7bf;font-size:10px}.tactic .action kbd{top:50%;transform:translateY(-50%)}.match-stats{padding:8px 10px;border:1px solid #54647655;border-radius:6px;background:#192631}
+.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.tactic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 8px;margin-top:8px}.tactic .action{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 6px;align-items:center;padding-right:19px}.tactic .action em{grid-column:2;white-space:normal}.tactic .action i,.tactic .action b{margin:0}.tactic small{color:#aab7bf;font-size:10px}.tactic .action kbd{top:50%;transform:translateY(-50%)}.match-stats{padding:8px 10px;border:1px solid #54647655;border-radius:6px;background:#192631}
+@media(max-width:870px){.tactic{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.tactic .action{min-width:0;padding-right:5px}.tactic small{display:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -71,13 +72,13 @@
     <div class="modal-actions"><button class="primary" id="primary">Bắt đầu trận</button><button class="close" id="restart" hidden>Chơi lại</button><button class="close" id="exit-result" hidden>Rời phòng</button></div>
   </section>
 </div>
-<script src="/song-thanh-simulation.js?v=crownward-1"></script>
+<script src="/song-thanh-simulation.js?v=ironwater-1"></script>
 <script>
 'use strict';
 
-const W=860,H=555;
+const W=1100,H=668;
 const GAME_PATH='/crownward-siege';
-const {ROUTE,PADS,BASE,BRIDGE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,segments,length,position,limit,visionRadius,scoutPositions,unitPosition,mineHealth,villageIncome,createMatch,actionCost}=SongThanh;
+const {MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,segments,length,position,limit,visionRadius,scoutPositions,unitPosition,mineHealth,villageIncome,createMatch,actionCost}=SongThanh;
 const TEAMS=[
   {name:'Thành Lam',color:'#78cfff',light:'#b4e9ff',dark:'#275d91',className:'blue',previous:'KeyA',next:'KeyD',keys:'QWEZXCVFRTGY',move:'A / D'},
   {name:'Thành Đỏ',color:'#ff9178',light:'#ffd5a1',dark:'#993f42',className:'red',previous:'ArrowLeft',next:'ArrowRight',keys:'JKLBNMHPIUOS',move:'← / →'}
@@ -113,7 +114,7 @@ const sides=TEAMS.map((team,index)=>{
   const root=document.createElement('section');
   root.className='side '+team.className;
   root.innerHTML=`<header class="status"><div class="faction"><span class="badge">P${index+1}</span><div><h2>${team.name}</h2><small>Người chơi ${index+1}</small></div></div><div class="hud"><div class="life"><div class="hearts"></div><small class="hp"></small></div><div class="wallet"><strong><i class="coin"></i><span class="money"></span></strong><small class="income">+8 / giây</small></div></div></header>
-  <div class="field"><canvas width="${W}" height="${H}" aria-label="Bản đồ ${team.name}"></canvas><span class="field-label">◇ Bệ xây · ▥ Vị trí cổng</span><span class="notice" hidden></span></div>
+  <div class="field"><canvas width="${W}" height="${H}" aria-label="Bản đồ ${team.name}"></canvas><span class="field-label">Ironwater Valley · ▥ Vị trí cổng</span><span class="notice" hidden></span></div>
   <div class="commands"><div class="selection"><span></span><small>${team.move} chọn bệ</small></div><div class="orders"><div><h3>Phòng thủ</h3><div class="cards"></div></div><div><h3>Gửi sang đối thủ</h3><div class="cards"></div></div></div><div class="tactic"></div></div>
   <div class="intel" hidden><strong>Tầm nhìn giới hạn</strong><small>Chỉ thấy khu vực quanh lính của bạn đang tấn công.</small></div>`;
   arena.append(root);
@@ -216,7 +217,7 @@ function refresh(side){
     const action=ACTIONS[i], cost=actionCost(action,tower,mine);
     const cooldown=action.readyKey?Math.max(0,side[action.readyKey]-elapsed):0;
     button.lastElementChild.textContent=cooldown>0?Math.ceil(cooldown)+' giây':
-      action.kind==='gate'&&gateIndex<0?'Bệ 2, 4, 7':
+      action.kind==='gate'&&gateIndex<0?'Bệ '+GATES.map(site=>site.slot+1).join(', '):
       action.kind==='gate'&&gate?(gate.hp?'Đã xây':'Đã vỡ'):
       cost===null?(tower||mine?'Tối đa':'—'):cost+' vàng';
     button.disabled=mode!=='playing'||opponent||cost===null||side.gold<cost||
@@ -493,7 +494,7 @@ function initializeNetwork(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollRoom();});
 }
 function project(x,z,h=0){
-  return {x:426+(x-10)*27-(z-8)*16,y:277+(x-10)*8.5+(z-8)*19-h*25};
+  return {x:550+(x-14.5)*23.2-(z-10)*15.2,y:332+(x-14.5)*7.2+(z-10)*16.5-h*25};
 }
 function polygon(g,points,fill,stroke){
   if(!points.length)return;
@@ -608,7 +609,16 @@ function rampart(g,x,z,height,r){
 }
 function castle(g,team){
   const [x,z]=BASE;
-  shadow(g,x,z,2.4);
+  shadow(g,x,z,2.6);
+  block(g,x+.20,z+.05,0,4.1,3.48,.13,['#a9a187','#716d5a','#626457']);
+  for(let i=0;i<7;i++){
+    const a=x-1.72+i*.56;
+    line(g,project(a,z-1.56,.134),project(a+.08,z+1.63,.134),'#615b492f',1.05);
+  }
+  for(const fence of [-1.42,1.51]){
+    block(g,x+.48,z+fence,.11,2.96,.20,.39,['#c1b99e','#8f8875','#797e70']);
+    for(let i=0;i<6;i++)block(g,x-.90+i*.54,z+fence,.49,.23,.24,.20,EDGE);
+  }
   block(g,x+.2,z-.12,0,3.58,2.95,.18,DARK);
   rampart(g,x+1.37,z-1.03,2.22,.56);
   block(g,x+.5,z-.24,.16,2.25,1.89,2.04,STONE);
@@ -690,120 +700,284 @@ function pathDistance(x,z){
   return Math.sqrt(closest);
 }
 
+const materialNames=['grass','road','stone','water'];
+const materials=new Map();
+const riverCenter=z=>13.12+Math.sin(z*.67)*.30+Math.sin(z*.24)*.15;
+const riverWidth=z=>1.00+.83*Math.exp(-((z-17.45)**2)/4.3);
+const terrainEdge=[
+  [0,1.15],[1.2,.15],[8.7,0],[12.6,.1],[18.2,0],[25.9,.3],[28.3,1.1],[29,2.8],
+  [28.75,9.55],[29,15.7],[28.25,18.7],[26.4,19.7],[19.8,20],[14.5,20],
+  [11.4,19.8],[8.45,20],[2.4,19.5],[.45,18.4],[0,15.6],[.18,8.9]
+];
+
+function material(g,name,opacity){
+  const tile=materials.get(name);
+  if(!tile)return;
+  const pattern=g.createPattern(tile,'repeat');
+  if(!pattern)return;
+  g.globalAlpha=opacity;
+  g.globalCompositeOperation='soft-light';
+  g.fillStyle=pattern;
+  g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='source-over';
+  g.globalAlpha=1;
+}
+
+function basinBackdrop(g,blue){
+  const sky=g.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,blue?'#314d54':'#514a42');
+  sky.addColorStop(.50,blue?'#3b5960':'#565950');
+  sky.addColorStop(1,'#142b32');
+  g.fillStyle=sky;
+  g.fillRect(0,0,W,H);
+
+  for(let layer=0;layer<3;layer++){
+    const ridge=[{x:0,y:H},{x:0,y:89+layer*41}];
+    for(let x=0;x<=W+60;x+=65){
+      const y=92+layer*40+Math.sin(x*.008+layer)*29+Math.cos(x*.018+layer)*19;
+      ridge.push({x,y});
+    }
+    ridge.push({x:W+64,y:H});
+    polygon(g,ridge,['#68808539','#95a49b24','#283f4a36'][layer]);
+  }
+  const beam=g.createRadialGradient(275,148,26,275,148,520);
+  beam.addColorStop(0,'#fae1b653');beam.addColorStop(1,'#d5e4b400');
+  g.fillStyle=beam;g.fillRect(0,0,W,H);
+  const mist=g.createLinearGradient(0,H*.57,0,H);
+  mist.addColorStop(0,'#b9d1bd00');mist.addColorStop(.70,'#afc9c221');mist.addColorStop(1,'#7aafb11c');
+  g.fillStyle=mist;g.fillRect(0,H*.57,W,H*.43);
+}
+
+function cliffs(g){
+  const form=terrainEdge.map(([x,z])=>{
+    const depth=-.83-.22*Math.cos(x*1.51+z)-.18*Math.sin(z*.79+x*.51);
+    return {x,z,depth};
+  });
+  ellipse(g,{x:W*.52,y:H*.68},W*.42,H*.24,'#13252b42');
+  const faces=[];
+  for(let i=0;i<form.length;i++){
+    const a=form[i],b=form[(i+1)%form.length];
+    const dx=b.x-a.x,dz=b.z-a.z;
+    if(dx-dz>-0.10)continue;
+    const count=Math.ceil(Math.hypot(dx,dz)*1.25);
+    for(let k=0;k<count;k++){
+      const u=k/count,v=(k+1)/count;
+      const p=[a.x+dx*u,a.z+dz*u],q=[a.x+dx*v,a.z+dz*v];
+      const fadeA=Math.sin((i+k*.31)*1.63)*.16,fadeB=Math.sin((i+(k+1)*.31)*1.63)*.16;
+      const back=a.depth+(b.depth-a.depth)*u+fadeA,front=a.depth+(b.depth-a.depth)*v+fadeB;
+      const rim=[[...p,0],[...q,0],[...q,front],[...p,back]];
+      faces.push({rim,p,q,back,front,tone:(i+k)%6});
+    }
+  }
+  faces.sort((a,b)=>project(...a.p).y-project(...b.p).y);
+  for(const {rim,p,q,back,front,tone} of faces){
+    world(g,rim,['#747e76','#626d66','#7c8379','#68766f','#85897c','#566763'][tone]);
+    world(g,[[...p,-.16],[...q,-.12],[...q,front*.55],[...p,back*.40]],'#bec3a12e');
+    world(g,[[...p,back*.59],[...q,front*.40],[...q,front],[...p,back]],'#263b3c40');
+    line(g,project(...p,-.18),project(...q,-.12),'#a1aa9560',1);
+  }
+  if(materials.size){
+    g.save();
+    g.beginPath();
+    for(const {rim} of faces){
+      const shape=rim.map(point=>project(...point));
+      g.moveTo(shape[0].x,shape[0].y);
+      for(const point of shape.slice(1))g.lineTo(point.x,point.y);
+      g.closePath();
+    }
+    g.clip();material(g,'stone',.55);g.restore();
+  }
+}
+
+function terrainTop(g,rand){
+  const contour=terrainEdge.map(([x,z])=>project(x,z));
+  const land=g.createLinearGradient(90,91,W-58,H-92);
+  land.addColorStop(0,'#8fa76d');land.addColorStop(.44,'#708e55');
+  land.addColorStop(.81,'#5f8056');land.addColorStop(1,'#829967');
+  polygon(g,contour,land,'#a9b585');
+  g.save();g.clip();
+  for(const [x,z,r,tint] of [[3.6,12.6,155,'#c6b36f93'],[6,3.5,105,'#bad17766'],
+    [18.4,6.8,160,'#48775b92'],[22,15,130,'#9eac7661'],[25.6,3.8,108,'#8b9a6a63']]){
+    const p=project(x,z);
+    const glow=g.createRadialGradient(p.x,p.y,4,p.x,p.y,r);
+    glow.addColorStop(0,tint);glow.addColorStop(1,tint.slice(0,7)+'00');
+    g.fillStyle=glow;g.fillRect(p.x-r,p.y-r,2*r,2*r);
+  }
+  material(g,'grass',.82);
+  for(let i=0;i<2820;i++){
+    const x=rand()*MAP.width,z=rand()*MAP.depth;
+    if(Math.abs(x-riverCenter(z))<riverWidth(z)+.1||pathDistance(x,z)<.75)continue;
+    const p=project(x,z);
+    const color=['#eff4ac51','#2d48263e','#c0c98871','#c0a56a85','#2e6a3863'][i%5];
+    line(g,p,{x:p.x+rand()*4-1,y:p.y-rand()*3-.5},color,.72);
+  }
+  g.restore();
+}
+
+function river(g,rand){
+  const left=[],right=[],outerLeft=[],outerRight=[];
+  for(let i=0;i<=80;i++){
+    const z=i*MAP.depth/80,center=riverCenter(z),width=riverWidth(z);
+    left.push(project(center-width,z,.012));right.push(project(center+width,z,.012));
+    outerLeft.push(project(center-width-.32,z,.012));outerRight.push(project(center+width+.32,z,.012));
+  }
+  polygon(g,[...outerLeft,...outerRight.reverse()],'#7e8775');
+  const flow=g.createLinearGradient(0,110,W*.65,H-32);
+  flow.addColorStop(0,'#92bac1');flow.addColorStop(.37,'#578e9d');
+  flow.addColorStop(.73,'#3b788c');flow.addColorStop(1,'#36859b');
+  polygon(g,[...left,...right.reverse()],flow);
+  g.save();g.clip();material(g,'water',.72);
+  for(let i=0;i<190;i++){
+    const z=rand()*MAP.depth;
+    const x=riverCenter(z)+(rand()-.5)*riverWidth(z)*1.65;
+    const p=project(x,z,.02);
+    line(g,p,{x:p.x+4+rand()*14,y:p.y+rand()*3-1.5},i%4?'#b0dfe36a':'#30677964',.8);
+  }
+  g.restore();
+  for(const edge of [left,right]){
+    for(let k=1;k<edge.length;k++)if(k%9<6)line(g,edge[k-1],edge[k],k%8?'#c5dcce9e':'#eff4dcab',1.15);
+  }
+  const south=riverCenter(MAP.depth),width=riverWidth(MAP.depth);
+  world(g,[[south-width,MAP.depth,.02],[south+width,MAP.depth,.02],
+    [south+width*.82,MAP.depth+.14,-1.34],[south-width*.74,MAP.depth+.14,-1.34]],'#79b7c8','#a5ccd4');
+  for(let n=0;n<18;n++){
+    const x=south+(n/17-.5)*width*1.9;
+    line(g,project(x,MAP.depth,.025),project(x-.12,MAP.depth+.14,-1.27),
+      n%3?'#d5eff07a':'#4c8ba9a0',1.3);
+  }
+  const splash=project(south,MAP.depth+.22,-1.40);
+  ellipse(g,splash,27,6,'#a8d6de49');
+}
+
+function stoneBridge(g,site){
+  const {x,z,width}=site;
+  const a=x-width/2,b=x+width/2;
+  for(const end of [a+.20,b-.20]){
+    for(const off of [-.67,.67])block(g,end,z+off,-.08,.37,.31,.65,STONE);
+  }
+  for(let i=0;i<14;i++){
+    const step=width/14;
+    const shade=i%3===0?'#c3b79c':i%3===1?'#a89b86':'#b8ac93';
+    block(g,a+(i+.5)*step,z,.03,step+.008,1.20,.15,[shade,'#7e786c','#656963']);
+    if(i%2===0)line(g,project(a+i*step,z-.08,.19),project(a+(i+1)*step,z+.05,.19),'#615c5155',.8);
+  }
+  for(const edge of [z-.60,z+.60]){
+    line(g,project(a,edge,.30),project(b,edge,.30),'#6f6d63',4);
+    line(g,project(a,edge,.35),project(b,edge,.35),'#c9bca1',1.7);
+    for(const end of [a+.05,x,b-.05])block(g,end,edge,.19,.20,.20,.38,EDGE);
+  }
+}
+
+function fieldRows(g,x,z,wide,deep){
+  world(g,[[x,z,.02],[x+wide,z,.02],[x+wide,z+deep,.02],[x,z+deep,.02]],'#9c8759','#b7a475');
+  for(let offset=.22;offset<deep-.10;offset+=.24){
+    const color=Math.round(offset*25)%3===0?'#e1c282':'#c3a967';
+    line(g,project(x+.12,z+offset,.025),project(x+wide-.12,z+offset,.025),color,1.3);
+    for(let p=.25;p<wide-.10;p+=.28){
+      line(g,project(x+p,z+offset,.02),project(x+p+.03,z+offset,.095),'#f3d795ac',1);
+    }
+  }
+}
+
+function rockyRidge(g,x,z,s){
+  shadow(g,x,z,s*.75);
+  const ring=[[-.76,-.28],[-.41,-.61],[.39,-.54],[.64,-.15],[.53,.48],[-.12,.64],[-.68,.29]];
+  const verge=ring.map(([dx,dz])=>project(x+dx*s,z+dz*s,0));
+  const crown=project(x-.16*s,z-.12*s,1.02*s);
+  const palette=['#879a99','#b6c2b7','#a3b4ac','#819895','#768a86','#667b78','#93a29a'];
+  const faces=verge.map((point,i)=>({i,point,next:verge[(i+1)%ring.length]}));
+  faces.sort((a,b)=>a.point.y+a.next.y-b.point.y-b.next.y);
+  for(const {i,point,next} of faces){
+    polygon(g,[point,next,crown],palette[i]);
+    const a={x:point.x*.56+crown.x*.44,y:point.y*.56+crown.y*.44};
+    const b={x:next.x*.60+crown.x*.40,y:next.y*.60+crown.y*.40};
+    line(g,a,b,'#cfdbca69',1.15);
+  }
+  line(g,crown,verge[4],'#526c6970',1.6);
+}
+
 function landscape(side){
   const out=document.createElement('canvas');
   out.width=W;out.height=H;
   const g=out.getContext('2d');
   const rand=random(16493);
-  const texture=random(22180);
-  const sky=g.createLinearGradient(0,0,W,H);
-  sky.addColorStop(0,side.team.className==='blue'?'#243d40':'#483c37');
-  sky.addColorStop(.48,'#4e6454');
-  sky.addColorStop(1,'#162a30');
-  g.fillStyle=sky;g.fillRect(0,0,W,H);
-  for(let i=0;i<38;i++){
-    const x=rand()*W,y=rand()*H;
-    const mist=g.createRadialGradient(x,y,0,x,y,48+rand()*88);
-    mist.addColorStop(0,'#b4c4a10c');mist.addColorStop(1,'#a9c6aa00');
-    g.fillStyle=mist;g.fillRect(x-140,y-140,280,280);
-  }
-  for(let i=0;i<68;i++){
-    const x=rand()*W,y=rand()*H;
-    if(i%2)line(g,{x,y},{x:x+9+rand()*26,y:y+2},'#c6e0cf13',1);
-  }
-  const sunlight=g.createRadialGradient(210,125,28,250,165,525);
-  sunlight.addColorStop(0,'#e8d5a94d');sunlight.addColorStop(1,'#e0c0a200');
-  g.fillStyle=sunlight;g.fillRect(0,0,W,H);
-  shadow(g,10,8,9);
-  world(g,[[0,0,-.7],[20,0,-.7],[20,16,-.7],[0,16,-.7]],'#20382f');
-  for(let i=0;i<20;i++){
-    const depth=-.52-rand()*.5;
-    world(g,[[i,16,0],[i+1,16,0],[i+1,16,depth],[i,16,depth-.17]],['#676247','#5e614b','#525e49'][i%3]);
-    world(g,[[i,16,depth-.14],[i+1,16,depth],[i+.6,16,0]],'#8482653d');
-  }
-  for(let i=0;i<16;i++){
-    const depth=-.62-rand()*.55;
-    world(g,[[20,i,0],[20,i+1,0],[20,i+1,depth],[20,i,depth+.16]],['#465145','#535b4a','#57604f'][i%3]);
-  }
-  for(let x=0;x<20;x++)for(let z=0;z<16;z++){
-    const drift=Math.sin(x*.54+z*.23)*Math.sin(z*.73-x*.29);
-    const tone=Math.floor(texture()*7+drift*8+(20-x)*.32), edge=x===0||z===0||x===19||z===15;
-    const [a,b,c]=edge?[78,99,61]:[86,113,67];
-    world(g,[[x,z,0],[x+1,z,0],[x+1,z+1,0],[x,z+1,0]],`rgb(${a+tone} ${b+tone} ${c+tone})`);
-  }
-  for(let i=0;i<3100;i++){
-    const x=rand()*20,z=rand()*16;
-    if(pathDistance(x,z)<.72)continue;
-    const p=project(x,z);
-    const color=['#d4df8e55','#263c2855','#9bb16b63','#e9ce9b78','#566e38aa'][i%5];
-    line(g,p,{x:p.x+rand()*4-1,y:p.y-rand()*3-1},color,.8);
-    if(i%9===0){
-      line(g,p,{x:p.x-2,y:p.y-4},'#c4c77a7a',.8);
-      line(g,p,{x:p.x+3,y:p.y-3},'#4f6d3a',.85);
-    }
-  }
-  const waterX=z=>BRIDGE.x+Math.sin((z-BRIDGE.z)*.64)*.16;
-  for(let z=0;z<16;z+=.25){
-    const x=waterX(z),end=waterX(z+.25);
-    world(g,[[x-.48,z,0],[x+.49,z,0],[end+.49,z+.25,0],[end-.48,z+.25,0]],'#5c6a54');
-    world(g,[[x-.36,z,.005],[x+.32,z,.005],[end+.32,z+.25,.005],[end-.36,z+.25,.005]],z%1===0?'#527d76':'#547e75');
-    const a=project(x-.26+texture()*.39,z,.012);
-    line(g,a,{x:a.x-2-texture()*4,y:a.y+texture()*2},'#a6c2a96c',.8);
-  }
+  basinBackdrop(g,side.team.className==='blue');
+  cliffs(g);
+  terrainTop(g,rand);
+  river(g,rand);
+
   const points=ROUTE.map(([x,z])=>project(x,z));
-  for(const [width,color] of [[35,'#516043'],[31,'#7c6d4a'],[27,'#a68f64'],[23,'#b9a272'],[15,'#b39a6c']]){
+  for(const [width,color] of [[36,'#627755'],[31,'#8c7c5b'],[28,'#a88962'],[23,'#bda57b'],[17,'#c2ac80']]){
     g.beginPath();g.moveTo(points[0].x,points[0].y);
-    for(const p of points.slice(1))g.lineTo(p.x,p.y);
+    for(const point of points.slice(1))g.lineTo(point.x,point.y);
     g.lineJoin='round';g.lineCap='round';
     g.lineWidth=width;g.strokeStyle=color;g.stroke();
   }
-  for(let i=0;i<1040;i++){
-    const p=position(rand()*length);
-    const drift=(rand()-.5)*1.02;
-    const X=p.x-p.dz*drift;
-    const Z=p.z+p.dx*drift;
-    const screen=project(X,Z);
-    ellipse(g,screen,.45+rand()*1.65,.35+rand()*.7,i%3?'#69583655':'#f7e0a66c');
-    if(i%12===0)line(g,screen,{x:screen.x+2,y:screen.y+1},'#584d344f',.8);
+  const dirt=materials.get('road');
+  if(dirt){
+    g.globalAlpha=.78;g.globalCompositeOperation='soft-light';
+    g.strokeStyle=g.createPattern(dirt,'repeat');g.lineWidth=23;g.stroke();
+    g.globalAlpha=1;g.globalCompositeOperation='source-over';
   }
-  for(let i=3;i<length-2;i+=3.4){
-    const p=position(i), pt=project(p.x,p.z), f=project(p.x+p.dx,p.z+p.dz);
-    const ang=Math.atan2(f.y-pt.y,f.x-pt.x);
-    g.save();g.translate(pt.x,pt.y);g.rotate(ang);
-    polygon(g,[{x:-4,y:-4},{x:3,y:0},{x:-4,y:4},{x:-1,y:0}],'#654e3b87');
+  for(let i=0;i<1230;i++){
+    const p=position(rand()*length), drift=(rand()-.5)*1.06;
+    const screen=project(p.x-p.dz*drift,p.z+p.dx*drift,.010);
+    ellipse(g,screen,.4+rand()*1.7,.30+rand()*.6,i%3?'#604f365c':'#fff0bb91');
+  }
+  for(let i=3.5;i<length-2;i+=4.5){
+    const p=position(i),pt=project(p.x,p.z);
+    const forward=project(p.x+p.dx,p.z+p.dz);
+    g.save();g.translate(pt.x,pt.y);g.rotate(Math.atan2(forward.y-pt.y,forward.x-pt.x));
+    polygon(g,[{x:-4,y:-4.4},{x:3.7,y:0},{x:-4,y:4.4},{x:-1.2,y:0}],'#69523e90');
     g.restore();
   }
-  const bridgeStart=BRIDGE.x-BRIDGE.width/2, bridgeEnd=BRIDGE.x+BRIDGE.width/2;
-  for(let slat=0;slat<9;slat++){
-    const step=BRIDGE.width/9;
-    block(g,bridgeStart+(slat+.5)*step,BRIDGE.z,.01,step+.002,.92,.09,
-      [slat%2?'#bfaa80':'#ac936e','#867557','#605543']);
-  }
-  for(const edge of [BRIDGE.z-.48,BRIDGE.z+.48]){
-    line(g,project(bridgeStart,edge,.19),project(bridgeEnd,edge,.19),'#63543a',4);
-    line(g,project(bridgeStart,edge,.25),project(bridgeEnd,edge,.25),'#b29b70',1.3);
-    for(const x of [bridgeStart,BRIDGE.x,bridgeEnd])block(g,x,edge,.05,.13,.14,.30,['#c4b79a','#8d8067','#6b6457']);
-  }
-  for(const [x,z,scale] of [[2.25,7.5,1.4],[2.65,8.1,.93],[6.38,8.95,.7],[11.9,4.60,.95],[16.0,10.74,1.25],[16.45,11.14,.85]]){
-    if(pathDistance(x,z)>1.1&&PADS.every(([px,pz])=>Math.hypot(x-px,z-pz)>1.1))stone(g,x,z,scale);
-  }
+
+  for(const site of CROSSINGS)stoneBridge(g,site);
+  for(const field of [[1.25,12.5,3.55,1.55],[1.58,14.32,3.05,1.46],[5.0,15.2,2.85,1.32]])fieldRows(g,...field);
   const decor=[];
-  for(let i=0;i<155;i++){
-    const x=.4+rand()*19.15,z=.4+rand()*15.2;
-    if(Math.abs(x-waterX(z))<.77||pathDistance(x,z)<1.30||PADS.some(([a,b])=>Math.hypot(x-a,z-b)<1.2)||
-      (Math.abs(x-BASE[0])<2.35&&Math.abs(z-BASE[1])<1.95)||(x<1.75&&Math.abs(z-3)<2.22))continue;
-    if(decor.some(item=>Math.hypot(x-item.x,z-item.z)<.67))continue;
-    decor.push({x,z,size:.47+rand()*.52,type:rand()<.73?'tree':'stone',variant:i%2});
+  for(const [x,z,size] of [[1.5,7.6,1.4],[2.2,8.2,.84],[6.95,9.28,1.06],[8.50,8.5,.9],
+    [11.0,4.4,.8],[19.4,11.4,1.62],[19.85,12.24,1.42],[20.8,11.81,.91],
+    [24.35,3.38,2.2],[26.85,2.45,1.6],[25.5,6.1,1.54],[26.65,7.1,1.17],[27.3,6,.76],[16.93,17.0,1.2],[17.44,18.13,1.3]]){
+    if(pathDistance(x,z)>1.27&&PADS.every(([px,pz])=>Math.hypot(x-px,z-pz)>1.20))
+      decor.push({x,z,size,type:'ridge'});
+  }
+  for(let i=0;i<295;i++){
+    const x=.5+rand()*28.0,z=.55+rand()*18.9;
+    if(Math.abs(x-riverCenter(z))<riverWidth(z)+.31||pathDistance(x,z)<1.30||
+      PADS.some(([a,b])=>Math.hypot(x-a,z-b)<1.24)||
+      (Math.abs(x-BASE[0])<2.7&&Math.abs(z-BASE[1])<2.35)||
+      (x<1.75&&Math.abs(z-3)<2.22)||(x<8.0&&z>12.69&&z<17.05))continue;
+    if(decor.some(item=>Math.hypot(x-item.x,z-item.z)<(item.type==='ridge'?item.size+.25:.80)))continue;
+    const woodland=x>18.3&&z<8.35||x>6.7&&z>14.0;
+    decor.push({x,z,size:.49+rand()*(woodland?.67:.50),type:rand()<(woodland?.88:.70)?'tree':'stone',
+      variant:woodland?i%3===0?1:0:i%2});
   }
   decor.push({x:.55,z:3.1,type:'gate'},{x:BASE[0],z:BASE[1],type:'castle'});
   decor.sort((a,b)=>project(a.x,a.z).y-project(b.x,b.z).y);
   for(const item of decor){
     if(item.type==='tree')tree(g,item.x,item.z,item.size,item.variant);
     if(item.type==='stone')stone(g,item.x,item.z,item.size);
+    if(item.type==='ridge')rockyRidge(g,item.x,item.z,item.size);
     if(item.type==='gate')gate(g,side.team);
     if(item.type==='castle')castle(g,side.team);
   }
   return out;
+}
+
+function loadMaterials(){
+  const atlas=new Image();
+  atlas.onload=()=>{
+    const tw=atlas.width/2,th=atlas.height/2;
+    for(const [i,name] of materialNames.entries()){
+      const sample=document.createElement('canvas');
+      sample.width=tw;sample.height=th;
+      sample.getContext('2d').drawImage(atlas,(i%2)*tw,(i>>1)*th,tw,th,0,0,tw,th);
+      materials.set(name,sample);
+    }
+    for(const side of sides)side.landscape=landscape(side);
+    sides.forEach(render);
+  };
+  atlas.src='/crownward-materials.webp';
 }
 
 function drawPad(g,side,slot){
@@ -1102,7 +1276,7 @@ function drawFog(g,side){
     scoutMask.width=Math.ceil(visionRadius*64)+2;
     scoutMask.height=Math.ceil(visionRadius*43)+2;
     const mask=scoutMask.getContext('2d');
-    mask.setTransform(27,8.5,-16,19,scoutMask.width/2,scoutMask.height/2);
+    mask.setTransform(23.2,7.2,-15.2,16.5,scoutMask.width/2,scoutMask.height/2);
     const falloff=mask.createRadialGradient(0,0,visionRadius*.70,0,0,visionRadius*1.04);
     falloff.addColorStop(0,'#000');
     falloff.addColorStop(1,'#0000');
@@ -1123,6 +1297,12 @@ function drawFog(g,side){
 function render(side){
   const g=side.ctx;
   g.drawImage(side.landscape,0,0);
+  const mouth=riverCenter(MAP.depth);
+  for(let n=0;n<7;n++){
+    const shift=(elapsed*1.42+n*.14)%1;
+    const x=mouth+(n-3)*.23, y=-shift*1.18;
+    line(g,project(x,MAP.depth,y),project(x-.06,MAP.depth+.05,y-.14),'#e2fcf197',1.35);
+  }
   const opponent=Boolean(auth&&sides[online?.you]!==side);
   if(opponent)drawFog(g,side);
   const [x,z]=PADS[side.selected], selected=side.towers[side.selected];
@@ -1215,6 +1395,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+loadMaterials();
 </script>
 </body>
 </html>

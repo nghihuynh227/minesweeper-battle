@@ -16,6 +16,11 @@ if (u.pathname === '/song-thanh-simulation.js') {
   res.writeHead(200, {'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache'});
   return res.end(script);
 }
+if (u.pathname === '/crownward-materials.webp') {
+  const texture = fs.readFileSync(__dirname + '/crownward-materials.webp');
+  res.writeHead(200, {'Content-Type':'image/webp','Cache-Control':'public, max-age=86400'});
+  return res.end(texture);
+}
 if (u.pathname === '/crownward-siege' || u.pathname === '/song-thanh') {
   const game = fs.readFileSync(__dirname + '/song-thanh.html');
   res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});

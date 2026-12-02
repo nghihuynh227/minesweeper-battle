@@ -68,10 +68,13 @@ test('Crownward Siege keeps both clients in one authoritative match across turns
   const upgraded=await api('command',{...blue,round,seq:1,id:2,slot:0});
   assert.equal(upgraded.state.match.sides[0].towers[0].level,2);
   for(let i=0;i<2;i++){now+=2000;await api('state',blue);}
-  for(let i=0;i<14;i++){
+  for(let i=0;i<5;i++){
     now+=2000;
-    if(i<5)await api('command',{...blue,round,seq:2+i,id:3,slot:0});
-    else await api('state',blue);
+    await api('command',{...blue,round,seq:2+i,id:3,slot:0});
+  }
+  for(let i=0;i<Math.ceil(length/TROOPS[0].speed/2)+1;i++){
+    now+=2000;
+    await api('state',blue);
   }
   const beforeFinal=await api('state',red);
   assert.equal(beforeFinal.state.match.sides[1].hp,1);
@@ -174,7 +177,7 @@ test('Village buildings pay income, stop raiders and can be destroyed for loot',
   assert.equal(command(match,1,11,site.slot),true);
   assert.equal(defender.gates[0].hp,GATE.hp);
   assert.equal(command(match,0,7,0),true);
-  for(let i=0;i<490;i++)simulate(match,step);
+  for(let i=0;i<Math.ceil((site.progress-.38)/TROOPS[3].speed/step)+2;i++)simulate(match,step);
   const ram=defender.units[0];
   assert.ok(ram.engaged);
   assert.ok(ram.progress<site.progress);
@@ -195,4 +198,22 @@ test('Village buildings pay income, stop raiders and can be destroyed for loot',
   assert.equal(leveledLoot,MINE.loot+10);
   assert.equal(defender.hp,4);
   assert.equal(command(match,1,11,site.slot),false);
+});
+
+test('Ironwater Valley routes through all bridges and every pad can defend the road',()=>{
+  const {MAP,PADS,CROSSINGS,GATES,segments,TOWERS}=require('../song-thanh-simulation');
+  const routeDistance=([x,z])=>Math.min(...segments.map(s=>{
+    const dx=s.endX-s.x,dz=s.endZ-s.z;
+    const t=Math.max(0,Math.min(1,((x-s.x)*dx+(z-s.z)*dz)/(s.run*s.run)));
+    return Math.hypot(x-s.x-t*dx,z-s.z-t*dz);
+  }));
+  assert.ok(MAP.width*MAP.depth>=580);
+  assert.equal(PADS.length,12);
+  assert.deepEqual(GATES.map(gate=>gate.slot+1),[2,4,7,10]);
+  assert.equal(CROSSINGS.length,3);
+  assert.ok(CROSSINGS.every(bridge=>routeDistance([bridge.x,bridge.z])<.001));
+  for(const pad of PADS){
+    const clearance=routeDistance(pad);
+    assert.ok(clearance>1.1&&clearance<TOWERS[0].range);
+  }
 });

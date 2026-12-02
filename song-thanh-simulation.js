@@ -1,11 +1,13 @@
 'use strict';
 
 (function (publish) {
+const MAP={width:29,depth:20};
+const CROSSINGS=[{z:2.8},{z:6.5},{z:12.5}].map(bridge=>({...bridge,x:13.12,width:2.70}));
 const waypoints=[
-  [.1,3],[4.45,3],[4.65,1.65],[7.15,1.65],[8.37,3.02],[8.37,5.73],
-  [5.68,5.73],[4.25,7.08],[4.25,9.28],[5.95,10.10],[10.63,10.10],
-  [10.63,6.52],[13.32,6.52],[14.70,7.78],[14.70,9.90],[12.64,10.93],
-  [12.64,13.03],[15.25,13.03],[17.13,12.20],[17.70,12.20]
+  [.1,3],[5.1,3],[6.2,5.1],[4.6,7.75],[4.6,10.4],
+  [8.45,12.5],[16.7,12.5],[17.0,9.15],[15.0,6.5],[10.7,6.5],
+  [9.5,4.1],[11.4,2.8],[16.85,2.8],[19.35,4.6],[20.10,8.1],
+  [23.60,9.4],[23.60,12.0],[21.20,14.6],[23.60,16.9],[26.25,16.9]
 ];
 
 function roundedRoute(points){
@@ -30,14 +32,19 @@ function roundedRoute(points){
   return route;
 }
 const ROUTE=roundedRoute(waypoints);
-const PADS=[[3.1,4.5],[6.44,3.75],[6.22,7.7],[7.95,11.9],[11.9,8.44],[13.05,4.60],[17.5,6.9],[15.37,14.69]];
-const BRIDGE={x:9.24,z:10.10,width:1.44};
-const BASE=[17.85,12.2];
+const PADS=[
+  [3.1,4.5],[6.85,7.5],[2.85,10.9],[10.2,14.25],
+  [16.2,14.4],[18.65,7.05],[11.16,8.35],[7.8,5.2],
+  [15.35,1.22],[21.58,6.5],[25.25,10.45],[20.3,16.65]
+];
+const BASE=[26.40,16.9];
+const GATE_SLOTS=[1,3,6,9];
+const gateLabels=GATE_SLOTS.map(slot=>slot+1).join(', ');
 const TROOPS=[
-  {name:'Trinh sát',icon:'♞',cost:30,hp:47,speed:2.55,armor:0,desc:'Kỵ binh nhẹ chạy nhanh, ít máu'},
-  {name:'Bộ binh',icon:'⚔',cost:60,hp:117,speed:1.72,armor:.08,desc:'Lính giáo mang khiên, cân bằng tốc độ và sức chịu đòn'},
-  {name:'Thiết giáp',icon:'⬟',cost:100,hp:225,speed:1.28,armor:.28,desc:'Máu cao, giảm sát thương từ Tháp cung'},
-  {name:'Xe công thành',icon:'▣',cost:150,hp:300,speed:1.08,armor:.18,baseDamage:2,desc:'Phá công trình nhanh, gây 2 sát thương nếu tới nhà chính'}
+  {name:'Trinh sát',icon:'♞',cost:30,hp:47,speed:3.30,armor:0,desc:'Kỵ binh nhẹ chạy nhanh, ít máu'},
+  {name:'Bộ binh',icon:'⚔',cost:60,hp:117,speed:2.22,armor:.08,desc:'Lính giáo mang khiên, cân bằng tốc độ và sức chịu đòn'},
+  {name:'Thiết giáp',icon:'⬟',cost:100,hp:225,speed:1.66,armor:.28,desc:'Máu cao, giảm sát thương từ Tháp cung'},
+  {name:'Xe công thành',icon:'▣',cost:150,hp:300,speed:1.40,armor:.18,baseDamage:2,desc:'Phá công trình nhanh, gây 2 sát thương nếu tới nhà chính'}
 ];
 const TOWERS=[
   {name:'Tháp cung',icon:'➶',cost:75,damage:24,rate:.7,range:3.5,desc:'Bắn nhanh vào một mục tiêu'},
@@ -51,7 +58,7 @@ const RUSH={name:'Kèn xung phong',icon:'⚑',cost:40,duration:6,multiplier:1.35
 const MINE={name:'Mỏ vàng',icon:'◆',cost:75,hp:105,hpPerLevel:40,income:3,incomePerLevel:2,
   loot:30,desc:'Tạo thêm 3 vàng mỗi giây. Nâng cấp tăng thu nhập và độ bền. Quân địch có thể phá mỏ để cướp vàng.'};
 const GATE={name:'Cổng gỗ',icon:'▥',cost:80,hp:130,
-  desc:'Chặn lính trên đường ở bệ 2, 4 hoặc 7. Mỗi vị trí xây một lần mỗi ván.'};
+  desc:'Chặn lính trên đường ở bệ '+gateLabels+'. Mỗi vị trí xây một lần mỗi ván.'};
 const structureAttacks=[
   {damage:12,cooldown:.8},{damage:22,cooldown:.85},
   {damage:32,cooldown:1.05},{damage:68,cooldown:.95}
@@ -97,7 +104,7 @@ function nearestProgress([x,z]){
 }
 
 const mineStops=PADS.map(nearestProgress);
-const GATES=[1,3,6].map(slot=>({slot,progress:mineStops[slot],...position(mineStops[slot])}));
+const GATES=GATE_SLOTS.map(slot=>({slot,progress:mineStops[slot],...position(mineStops[slot])}));
 
 function villageIncome(side){
   return side.mines.reduce((amount,mine)=>mine?amount+MINE.income+(mine.level-1)*MINE.incomePerLevel:amount,8);
@@ -176,7 +183,7 @@ function command(match,index,id,slot){
   }
   const gateIndex=action.kind==='gate'?GATES.findIndex(gate=>gate.slot===slot):-1;
   if(action.kind==='gate'&&(gateIndex<0||side.gates[gateIndex])){
-    feedback(side,gateIndex<0?'Cổng gỗ chỉ xây ở bệ 2, 4 hoặc 7':'Vị trí cổng đã dùng trong ván này',elapsed);
+    feedback(side,gateIndex<0?'Cổng gỗ chỉ xây ở bệ '+gateLabels:'Vị trí cổng đã dùng trong ván này',elapsed);
     return false;
   }
   if(side.gold<cost){
@@ -368,7 +375,7 @@ function simulate(match,dt){
 }
 
 
-publish({ROUTE,PADS,BASE,BRIDGE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,MINE,GATE,GATES,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,unitPosition,mineHealth,villageIncome,createMatch,actionCost,command,simulate});
+publish({MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,MINE,GATE,GATES,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,unitPosition,mineHealth,villageIncome,createMatch,actionCost,command,simulate});
 })(simulation=>{
   if(typeof module==='object'&&module.exports)module.exports=simulation;
   else globalThis.SongThanh=simulation;
