@@ -22,7 +22,7 @@ test('browser and server share practice simulation across all five maps',()=>{
   }
 });
 
-test('all five arenas have open HQ courtyards, blocked cross-map HQ sightlines and three usable crossings',()=>{
+test('all five arenas have breakable HQ cover, blocked cross-map HQ sightlines and three usable crossings',()=>{
   const {map}=require('../tank-simulation');
   const {directions,blocked}=require('../tank-motion');
   const {columns,rows,tileSize,bases}=arena;
@@ -35,7 +35,8 @@ test('all five arenas have open HQ courtyards, blocked cross-map HQ sightlines a
       for(let row=0;row<5;row++){
         const y=side?rows-1-row:row;
         for(let x=center-6;x<=center+5;x++){
-          assert.equal(tiles[y*columns+x],0,name+' HQ courtyard');
+          const cover=row===3&&[center-1,center].includes(x)||row===4&&[center-3,center+2].includes(x);
+          assert.equal(tiles[y*columns+x],cover?1:0,name+' HQ cover');
         }
       }
       for(const x of [center-1,center]){

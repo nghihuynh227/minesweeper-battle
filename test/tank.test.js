@@ -158,3 +158,32 @@ test('late heartbeat cannot overwrite a newer direction or leak into the next ro
   await api('control',{...control,dir:3,round:2,seq:10});
   assert.equal(r.players[0].input.dir,3);
 });
+
+test('the front HQ brick absorbs a shot, breaks, and opens the shot behind it',async t=>{
+  const {api,room,step}=await fixture(t);
+  for(let map=0;map<5;map++){
+    const created=await api('practice',{map});
+    const r=room(created.state.code),control=auth(created);
+    step(r,3300);
+    r.players[1].dead=Infinity;
+    const base=arena.bases[1],p=r.players[0];
+    Object.assign(p,{x:base.x,y:base.y-105,dir:2,cd:0});
+    const block=(arena.rows-4)*arena.columns+arena.columns/2;
+    assert.equal(r.tiles[block],1);
+
+    await api('input',{...control,fire:true});
+    step(r,250);
+    assert.equal(r.tiles[block],0);
+    assert.equal(r.bases[1],6);
+
+    p.cd=0;
+    await api('input',{...control,fire:true});
+    step(r,250);
+    assert.equal(r.bases[1],5);
+
+    r.winner=0;
+    const rematch=await api('next',control);
+    assert.equal(rematch.state.tiles[block],1);
+    assert.equal(rematch.state.bases[1],6);
+  }
+});
