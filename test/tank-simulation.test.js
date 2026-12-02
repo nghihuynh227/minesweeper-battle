@@ -35,7 +35,8 @@ test('all five arenas have breakable HQ cover, blocked cross-map HQ sightlines a
       for(let row=0;row<5;row++){
         const y=side?rows-1-row:row;
         for(let x=center-6;x<=center+5;x++){
-          const cover=row===3&&[center-1,center].includes(x)||row===4&&[center-3,center+2].includes(x);
+          const edge=x===center-2||x===center+1;
+          const cover=row===1?edge:row<=2&&x>=center-2&&x<=center+1;
           assert.equal(tiles[y*columns+x],cover?1:0,name+' HQ cover');
         }
       }

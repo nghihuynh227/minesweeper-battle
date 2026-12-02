@@ -93,10 +93,14 @@ function buildMap(index){
   for(let y=0;y<5;y++){
     for(let x=W/2-6;x<=W/2+5;x++)set(x,y,0,roads[y*W+x]);
   }
-  // Two brick stacks shield the front of HQ, with offset cover along the approach.
-  // The gaps on both sides remain wide enough for tanks.
-  for(const x of [W/2-1,W/2])set(x,3,1);
-  for(const x of [W/2-3,W/2+2])set(x,4,1);
+  // Enclose the two HQ tiles with breakable brick on every side.
+  const left=W/2-2,right=W/2+1;
+  for(let x=left;x<=right;x++){
+    set(x,0,1);
+    set(x,2,1);
+  }
+  set(left,1,1);
+  set(right,1,1);
   for(let x=15;x<=18;x++)set(x,half-1,0,1);
   return {tiles,roads};
 }
