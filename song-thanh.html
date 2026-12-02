@@ -11,22 +11,51 @@
 .arena{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.side{position:relative;min-width:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--team) 40%,#27313b);border-radius:13px;background:#17232d;box-shadow:0 10px 35px #0005;--team:#77c7ff;--dark:#214764}.side.red{--team:#ff987e;--dark:#63332f}.status{display:flex;justify-content:space-between;align-items:center;padding:12px 13px;gap:8px;background:linear-gradient(100deg,var(--dark),#1b2732 56%);border-bottom:1px solid #ffffff12}.faction{display:flex;align-items:center;min-width:0;gap:9px}.badge{border:1px solid #ffffff3c;color:var(--team);background:#111b2670;border-radius:7px;padding:6px 7px;font-size:11px;font-weight:800;white-space:nowrap}.faction h2{font:700 clamp(14px,2vw,24px)/1 Georgia,serif;margin:0 0 4px;color:#f7f1df}.faction small,.wallet small{display:block;font-size:10px;color:#c0cbd3}.hud{display:flex;align-items:center;gap:13px}.life{text-align:center;white-space:nowrap}.hearts{display:flex;gap:3px;color:var(--team);font-size:17px;line-height:1}.hearts .lost{color:#4d5059}.life small{font-size:10px;color:#c0cbd3}.wallet{border-left:1px solid #ffffff20;padding-left:10px;text-align:right;white-space:nowrap}.wallet strong{color:var(--gold);font-variant-numeric:tabular-nums;font-size:19px}.coin{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #ffe3a4;background:#dca34e;box-shadow:inset 0 0 0 2px #ad762f;margin-right:3px}
 .field{position:relative;background:#264339}.field canvas{display:block;width:100%;height:auto;aspect-ratio:860/555;touch-action:manipulation}.field-label{position:absolute;left:12px;top:9px;border:1px solid #ffffff28;background:#112321c9;border-radius:5px;padding:5px 7px;font-size:10px;pointer-events:none;color:#dbebdc}.notice{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;color:#ffefcc;border:1px solid #ecd69e50;background:#172421e8;padding:4px 8px;border-radius:5px;font-size:11px;pointer-events:none}
 .commands{padding:9px 11px 11px;background:linear-gradient(#1a2833,#14202b)}.selection{color:#e2e8ec;font-size:11px;min-height:20px;display:flex;justify-content:space-between;gap:6px}.selection small{color:var(--muted);font-size:10px}.orders{display:grid;grid-template-columns:1fr 1fr;gap:12px}.orders h3{font-size:10px;letter-spacing:.09em;text-transform:uppercase;margin:4px 0 5px;color:var(--team)}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.action{position:relative;text-align:left;min-width:0;border:1px solid #405361;border-radius:6px;background:#263741;padding:5px 5px 6px;transition:background .12s,border-color .12s}.action:hover:not(:disabled){background:#364b59;border-color:var(--team)}.action:disabled{opacity:.57}.action i{display:block;font:normal 17px/1 Georgia,serif;color:#dbe7e6}.action b{display:block;font-size:10px;line-height:1.2;margin:4px 0 3px}.action em{display:block;color:var(--gold);font:normal 11px/1 system-ui;white-space:nowrap}.action kbd{position:absolute;top:4px;right:4px;color:#b9c9d3;background:#16242a;border:1px solid #64798562;border-radius:3px;padding:0 3px;font-size:9px}.foot{display:flex;justify-content:center;gap:13px;margin-top:12px;color:#abb8bd;font-size:11px;flex-wrap:wrap;text-align:center}.foot span+span:before{content:"◆";color:#7e8f87;font-size:7px;margin-right:13px}
-.overlay{position:fixed;z-index:9;inset:0;background:#0810159c;display:grid;place-items:center;padding:20px;backdrop-filter:blur(2px)}.modal{width:min(505px,100%);border:1px solid #89744d;border-radius:15px;padding:22px 25px;background:linear-gradient(150deg,#263844,#151f28);box-shadow:0 20px 70px #000a}.modal h2{font:700 clamp(25px,5vw,40px)/1.1 Georgia,serif;color:#f6e2b3;margin:0 0 10px}.modal p{font-size:13px;color:#c6d0d5;line-height:1.55}.keys{width:100%;border-collapse:collapse;font-size:12px;margin:15px 0}.keys th,.keys td{padding:6px;text-align:left;border-bottom:1px solid #ffffff19}.keys th{color:#e9cca0}.modal-actions{display:flex;gap:8px;margin-top:16px}.modal .fine{font-size:11px}
+.overlay{position:fixed;z-index:9;inset:0;background:#0810159c;display:grid;place-items:center;padding:20px;backdrop-filter:blur(2px)}.modal{width:min(505px,100%);border:1px solid #89744d;border-radius:15px;padding:22px 25px;background:linear-gradient(150deg,#263844,#151f28);box-shadow:0 20px 70px #000a}.modal h2{font:700 clamp(25px,5vw,40px)/1.1 Georgia,serif;color:#f6e2b3;margin:0 0 10px}.modal p{font-size:13px;color:#c6d0d5;line-height:1.55}.keys{width:100%;border-collapse:collapse;font-size:12px;margin:15px 0}.keys th,.keys td{padding:6px;text-align:left;border-bottom:1px solid #ffffff19}.keys th{color:#e9cca0}.modal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.modal .fine{font-size:11px}
 @media(max-width:1100px){.shell{padding:12px}.orders{gap:6px}.action b{font-size:9px}.hud{gap:6px}.status{padding:9px}.arena{gap:9px}.faction small{display:none}}
 @media(max-width:650px){.shell{padding:7px}.arena{gap:5px}.side{border-radius:7px}.status{display:grid;grid-template-columns:1fr;padding:5px}.hud{justify-content:space-between}.faction h2{font-size:14px}.badge{padding:2px 4px}.hearts{font-size:13px}.wallet strong{font-size:14px}.wallet small,.life small{font-size:8px}.top{gap:5px;margin-bottom:8px}.crest{display:none}.brand small,.clock small,.selection small,.action kbd{display:none}.global{gap:3px}.global button{font-size:10px;padding:5px}.commands{padding:5px}.orders{grid-template-columns:1fr}.field-label{font-size:8px;padding:2px 3px;left:4px;top:4px}.notice{bottom:2px;font-size:8px}.action{padding:3px}.action i{font-size:13px}.action b{margin:2px 0}.action em{font-size:9px}.foot{gap:5px;margin-top:7px}}
+
+.room-fields{display:grid;gap:12px;margin:19px 0 15px}.room-fields label{display:grid;gap:4px;font-size:12px;color:#dce6eb}.room-fields input{width:100%;min-width:0;font:inherit;color:#f5edda;background:#0e1922;border:1px solid #495d67;border-radius:6px;padding:9px 10px}.join-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.room-fields button{min-height:35px}.room-seats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.room-seat{display:grid;gap:5px;min-width:0;padding:10px;background:#182c3b;border:1px solid #47718e;border-radius:7px}.room-seat+ .room-seat{background:#382a2b;border-color:#8c5649}.room-seat small{color:#c5ccd1;font-size:11px}.room-seat strong{font-size:14px;overflow-wrap:anywhere}.room-code{color:var(--gold);letter-spacing:.09em}.net-feedback{min-height:19px;margin:10px 0 0;color:#eed09d;font-size:12px}.net-connection{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:20;padding:6px 10px;border-radius:6px;background:#392c22;color:#ffdfac;font-size:12px;white-space:nowrap}.faction .local-badge{display:block;color:#b5e0f9}.faction small{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="top">
-  <div class="brand"><div class="crest" aria-hidden="true">♜</div><div><h1>Song Thành</h1><small>Thủ thành đối kháng · 2 người cùng máy</small></div></div>
+  <div class="brand"><div class="crest" aria-hidden="true">♜</div><div><h1>Song Thành</h1><small>Thủ thành đối kháng · 1 đấu 1</small></div></div>
   <div class="clock"><strong id="timer">00:00</strong><small>THỜI GIAN TRẬN</small></div>
-  <nav class="global" aria-label="Điều khiển trận"><button id="help">Cách chơi</button><button id="pause" disabled>Tạm dừng</button></nav>
+  <nav class="global" aria-label="Điều khiển trận"><button id="help">Cách chơi</button><button id="pause" hidden>Tạm dừng</button><button id="leave-top" hidden>Rời phòng</button></nav>
 </header>
 <div class="arena" id="arena"></div>
 <footer class="foot"><span>+8 vàng mỗi giây</span><span>Hạ lính địch nhận 50% giá mua</span><span>Lính lọt vào thành gây 1 sát thương</span></footer>
 </main>
-<div class="overlay" id="overlay">
+<span class="net-connection" id="net-connection" role="status" hidden></span>
+<div class="overlay" id="network">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="network-title">
+    <h2 id="network-title">Đấu online</h2>
+    <div id="network-home">
+      <p>Tạo phòng và gửi link mời cho bạn, hoặc nhập mã phòng để tham gia.</p>
+      <div class="room-fields">
+        <label>Tên người chơi<input id="player-name" maxlength="20" autocomplete="nickname" placeholder="Tên của bạn"></label>
+        <button class="primary" id="create-room">Tạo phòng online</button>
+        <form class="join-row" id="join-form">
+          <label>Mã phòng<input id="room-code" maxlength="8" autocomplete="off" spellcheck="false" required placeholder="VD: a1b2c3d4"></label>
+          <button class="close" id="join-room">Vào phòng</button>
+        </form>
+      </div>
+      <button class="close" id="local-game">Chơi cùng máy</button>
+    </div>
+    <div id="network-room" hidden>
+      <p id="room-status"></p>
+      <div class="room-seats">
+        <div class="room-seat"><small>THÀNH LAM</small><strong id="seat-lam"></strong><small id="ready-lam"></small></div>
+        <div class="room-seat"><small>THÀNH ĐỎ</small><strong id="seat-do"></strong><small id="ready-do"></small></div>
+      </div>
+      <div class="modal-actions"><button class="primary" id="ready-room">Sẵn sàng</button><button class="close" id="invite-room">Sao chép link mời</button><button class="close" id="leave-room">Rời phòng</button></div>
+    </div>
+    <p id="network-feedback" class="net-feedback" role="status"></p>
+  </section>
+</div>
+<div class="overlay" id="overlay" hidden>
   <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <h2 id="modal-title">Hai thành, một chiến thắng</h2>
     <p id="modal-text">Đặt tháp bên đường để giữ thành của mình. Mua lính để tấn công thành bên kia. Ai phá được 6 máu của đối thủ trước sẽ thắng.</p>
@@ -34,38 +63,20 @@
       <tr><td>Chọn bệ</td><td>A / D</td><td>← / →</td></tr><tr><td>Tháp cung / Pháo / Nâng cấp</td><td>Q / W / E</td><td>J / K / L</td></tr><tr><td>Gửi Trinh sát / Bộ binh / Thiết giáp</td><td>Z / X / C</td><td>B / N / M</td></tr>
     </tbody></table>
     <p class="fine" id="mouse">Có thể bấm vào bệ và nút thao tác. Hai người dùng phím riêng để chơi đồng thời.</p>
-    <div class="modal-actions"><button class="primary" id="primary">Bắt đầu trận</button><button class="close" id="restart" hidden>Chơi lại</button></div>
+    <div class="modal-actions"><button class="primary" id="primary">Bắt đầu trận</button><button class="close" id="restart" hidden>Chơi lại</button><button class="close" id="exit-result" hidden>Rời phòng</button></div>
   </section>
 </div>
+<script src="/song-thanh-simulation.js"></script>
 <script>
 'use strict';
 
 const W=860,H=555;
-const ROUTE=[[.1,3],[6.8,3],[6.8,7.2],[12.7,7.2],[12.7,12.2],[17.7,12.2]];
-const PADS=[[3.3,4.65],[5.12,6.53],[8.7,5.5],[10.38,8.92],[14.38,9.78],[14.8,13.9]];
-const BASE=[17.85,12.2];
-const TROOPS=[
-  {name:'Trinh sát',icon:'♞',cost:30,hp:47,speed:2.55,armor:0,desc:'Chạy nhanh, ít máu'},
-  {name:'Bộ binh',icon:'⚔',cost:60,hp:117,speed:1.72,armor:.08,desc:'Tốc độ và sức chịu đòn cân bằng'},
-  {name:'Thiết giáp',icon:'⬟',cost:100,hp:225,speed:1.28,armor:.28,desc:'Máu cao, giảm sát thương từ Tháp cung'}
-];
-const TOWERS=[
-  {name:'Tháp cung',icon:'➶',cost:75,damage:24,rate:.7,range:3.5,desc:'Bắn nhanh vào một mục tiêu'},
-  {name:'Pháo đá',icon:'✹',cost:115,damage:40,rate:1.65,range:3.9,splash:1.5,desc:'Gây sát thương lan, xuyên giáp'}
-];
+const {ROUTE,PADS,BASE,TROOPS,TOWERS,segments,length,position,limit,createMatch,upgradeCost}=SongThanh;
 const TEAMS=[
   {name:'Thành Lam',color:'#78cfff',light:'#b4e9ff',dark:'#275d91',className:'blue',previous:'KeyA',next:'KeyD',keys:'QWEZXC',move:'A / D'},
   {name:'Thành Đỏ',color:'#ff9178',light:'#ffd5a1',dark:'#993f42',className:'red',previous:'ArrowLeft',next:'ArrowRight',keys:'JKLBNM',move:'← / →'}
 ];
 const ACTIONS=[...TOWERS,{name:'Nâng cấp',icon:'⬆',desc:'Tăng sát thương và tầm bắn, tối đa cấp 3'},...TROOPS];
-const segments=[];
-let length=0;
-for(let i=1;i<ROUTE.length;i++){
-  const [x,z]=ROUTE[i-1], [endX,endZ]=ROUTE[i];
-  const run=Math.hypot(endX-x,endZ-z);
-  segments.push({x,z,endX,endZ,start:length,run});
-  length+=run;
-}
 const arena=document.querySelector('#arena');
 const timer=document.querySelector('#timer');
 const overlay=document.querySelector('#overlay');
@@ -77,6 +88,21 @@ const primary=document.querySelector('#primary');
 const restart=document.querySelector('#restart');
 const help=document.querySelector('#help');
 const pause=document.querySelector('#pause');
+const byId=id=>document.getElementById(id);
+const network=byId('network');
+const networkTitle=byId('network-title');
+const netHome=byId('network-home');
+const netRoom=byId('network-room');
+const netFeedback=byId('network-feedback');
+const netConnection=byId('net-connection');
+const leaveTop=byId('leave-top');
+const exitResult=byId('exit-result');
+const readyRoom=byId('ready-room');
+const playerName=byId('player-name');
+const roomCode=byId('room-code');
+const roomStatus=byId('room-status');
+const seatNames=[byId('seat-lam'),byId('seat-do')];
+const seatReady=[byId('ready-lam'),byId('ready-do')];
 const sides=TEAMS.map((team,index)=>{
   const root=document.createElement('section');
   root.className='side '+team.className;
@@ -97,7 +123,7 @@ const sides=TEAMS.map((team,index)=>{
   });
   const canvas=root.querySelector('canvas');
   canvas.addEventListener('pointerdown',event=>{
-    if(mode!=='playing')return;
+    if(mode!=='playing'||(auth&&online?.you!==index))return;
     const rect=canvas.getBoundingClientRect();
     const px=(event.clientX-rect.left)*W/rect.width;
     const py=(event.clientY-rect.top)*H/rect.height;
@@ -112,30 +138,32 @@ const sides=TEAMS.map((team,index)=>{
     });
     refresh(sides[index]);
   });
-  return {root,canvas,ctx:canvas.getContext('2d',{alpha:false}),buttons,team,
+  return {root,canvas,label:root.querySelector('.faction small'),ctx:canvas.getContext('2d',{alpha:false}),buttons,team,
     hearts:root.querySelector('.hearts'),hpText:root.querySelector('.hp'),money:root.querySelector('.money'),
     selection:root.querySelector('.selection span'),notice:root.querySelector('.notice')};
 });
 
-let mode='intro', elapsed=0, winner=null;
-const limit=60;
+let mode='menu', elapsed=0, winner=null, match=null;
+let auth=null, online=null, receivedAt=0;
 function reset(){
-  elapsed=0;
-  winner=null;
-  for(const side of sides){
-    Object.assign(side,{hp:6,gold:180,selected:0,towers:PADS.map(()=>null),units:[],effects:[],income:0,
-      lastSend:-Infinity,noticeUntil:0});
-    side.notice.hidden=true;
-  }
+  for(const side of sides)side.selected=0;
+  match=createMatch();
+  applyMatch(match);
   updateClock();
   sides.forEach(refresh);
+}
+function applyMatch(current){
+  elapsed=current.elapsed;
+  winner=current.winner;
+  for(const [index,side] of sides.entries()){
+    Object.assign(side,current.sides[index]);
+    if(side.notice.textContent!==side.noticeText)side.notice.textContent=side.noticeText;
+    side.notice.hidden=elapsed>=side.noticeUntil;
+  }
 }
 function updateClock(){
   const t=Math.floor(elapsed);
   timer.textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
-}
-function upgradeCost(tower){
-  return tower && tower.level<3 ? 55+tower.level*25+(tower.type===1?25:0) : null;
 }
 function refresh(side){
   const tower=side.towers[side.selected];
@@ -144,74 +172,70 @@ function refresh(side){
     side.hearts.innerHTML=Array.from({length:6},(_,i)=>i<side.hp?'♥':'<span class="lost">♥</span>').join('');
     side.hearts.setAttribute('aria-hidden','true');
   }
+  const index=sides.indexOf(side);
+  const player=online?.players[index];
+  const opponent=auth&&online?.you!==index;
+  side.label.textContent=player?player.name+(opponent?'':' (Bạn)'):auth?'Đang chờ':'Người chơi '+(index+1);
+  side.label.classList.toggle('local-badge',Boolean(player&&!opponent));
   side.money.textContent=side.gold;
   side.selection.textContent='Bệ '+(side.selected+1)+' · '+(tower?TOWERS[tower.type].name+' cấp '+tower.level:'Bệ trống');
   side.buttons.forEach((button,i)=>{
     const cost=i===2?upgradeCost(tower):ACTIONS[i].cost;
     button.lastElementChild.textContent=cost===null?(tower?'Tối đa':'—'):cost+' vàng';
-    button.disabled=mode!=='playing'||cost===null||side.gold<cost||(i<2&&Boolean(tower))||
-      (i>=3&&(elapsed-side.lastSend<.25||sides[1-sides.indexOf(side)].units.length>=limit));
+    button.disabled=mode!=='playing'||opponent||cost===null||side.gold<cost||(i<2&&Boolean(tower))||
+      (i>=3&&(elapsed-side.lastSend<.25||sides[1-index].units.length>=limit));
   });
 }
-function feedback(side,label){
-  side.notice.textContent=label;
-  side.noticeUntil=elapsed+2.2;
-  side.notice.hidden=false;
-}
 function command(index,id){
-  if(mode!=='playing')return;
-  const side=sides[index], enemy=sides[1-index], slot=side.selected;
-  const tower=side.towers[slot];
-  const cost=id===2?upgradeCost(tower):ACTIONS[id].cost;
-  if((id<2&&tower)||cost===null){
-    feedback(side,tower?'Bệ đã có tháp':'Hãy xây tháp trước');
+  if(mode!=='playing'||(auth&&online?.you!==index))return;
+  const slot=sides[index].selected;
+  if(auth){
+    queueCommand(id,slot);
     return;
   }
-  if(side.gold<cost){feedback(side,'Chưa đủ vàng');return;}
-  if(id>=3){
-    if(elapsed-side.lastSend<.25)return;
-    if(enemy.units.length>=limit){feedback(side,'Đã đạt giới hạn lính trên đường');return;}
-    const type=id-3,data=TROOPS[type];
-    enemy.units.push({type,progress:0,hp:data.hp,wobble:enemy.units.length*.85,hit:0});
-    side.lastSend=elapsed;
-    feedback(side,'Đã gửi '+data.name+' sang đối thủ');
-  }else if(id===2){
-    tower.level++;
-    feedback(side,TOWERS[tower.type].name+' lên cấp '+tower.level);
-  }else{
-    side.towers[slot]={type:id,level:1,cooldown:.1};
-    feedback(side,'Đã xây '+TOWERS[id].name);
-  }
-  side.gold-=cost;
-  refresh(side);
-  refresh(enemy);
+  SongThanh.command(match,index,id,slot);
+  applyMatch(match);
+  sides.forEach(refresh);
 }
 function setMode(next){
   mode=next;
+  const lobby=next==='menu'||next==='room';
+  network.hidden=!lobby;
+  overlay.hidden=lobby||next==='playing';
+  netHome.hidden=next==='room';
+  netRoom.hidden=next!=='room';
+  pause.hidden=Boolean(auth)||lobby||next==='intro';
   pause.disabled=next!=='playing'&&next!=='paused';
   pause.textContent=next==='paused'?'Tiếp tục':'Tạm dừng';
-  help.disabled=next==='intro'||next==='ended';
-  overlay.hidden=next==='playing';
+  help.disabled=lobby||next==='intro'||next==='ended';
+  leaveTop.hidden=!auth||next!=='playing';
   guide.hidden=mouse.hidden=next==='paused'||next==='ended';
   restart.hidden=next!=='paused';
-  if(next==='playing')pause.blur();
+  exitResult.hidden=next!=='ended';
+  exitResult.textContent=auth?'Rời phòng':'Về sảnh';
+  if(next==='menu')networkTitle.textContent='Đấu online';
   if(next==='intro'||next==='help'){
     title.textContent=next==='intro'?'Hai thành, một chiến thắng':'Cách chơi';
     message.textContent='Đặt tháp bên đường để giữ thành của mình. Mua lính để tấn công thành bên kia. Ai phá được 6 máu của đối thủ trước sẽ thắng.';
+    mouse.textContent=auth?'Bấm bệ và nút thao tác hoặc dùng phím của đội mình. Trận vẫn chạy khi mở hướng dẫn.':
+      'Có thể bấm vào bệ và nút thao tác. Hai người dùng phím riêng để chơi đồng thời.';
     primary.textContent=next==='intro'?'Bắt đầu trận':'Tiếp tục trận';
   }else if(next==='paused'){
     title.textContent='Tạm dừng';
     message.textContent='Đồng hồ, thu nhập và lính trên đường đang dừng.';
     primary.textContent='Tiếp tục trận';
+    exitResult.hidden=false;
   }else if(next==='ended'){
     title.textContent=winner===null?'Hai thành cùng thất thủ':TEAMS[winner].name+' chiến thắng!';
     message.textContent='Trận kết thúc sau '+timer.textContent+'. Thành Lam còn '+sides[0].hp+' máu, Thành Đỏ còn '+sides[1].hp+' máu.';
     primary.textContent='Chơi trận mới';
   }
-  if(next!=='playing' && next!=='intro')primary.focus();
+  if(next==='playing')primary.blur();
+  else if(!lobby)primary.focus();
   sides.forEach(refresh);
 }
 primary.onclick=()=>{
+  if(auth&&mode==='ended'){roomAction('next');return;}
   if(mode==='intro'||mode==='ended')reset();
   setMode('playing');
 };
@@ -221,12 +245,13 @@ help.onclick=()=>setMode('help');
 window.addEventListener('keydown',event=>{
   if(event.altKey||event.ctrlKey||event.metaKey)return;
   if(event.code==='Escape'&&!event.repeat){
-    if(mode==='playing')setMode('paused');
+    if(mode==='playing')setMode(auth?'help':'paused');
     else if(mode==='paused'||mode==='help')setMode('playing');
     return;
   }
   if(mode!=='playing')return;
   for(const [index,team] of TEAMS.entries()){
+    if(auth&&online?.you!==index)continue;
     const id=team.keys.indexOf(event.code.startsWith('Key')?event.code.slice(3):' ');
     const direction=event.code===team.previous?-1:event.code===team.next?1:0;
     if(id<0&&!direction)continue;
@@ -240,77 +265,187 @@ window.addEventListener('keydown',event=>{
     return;
   }
 });
-function position(progress){
-  for(const s of segments){
-    if(progress<=s.start+s.run){
-      const t=(progress-s.start)/s.run;
-      return {x:s.x+(s.endX-s.x)*t,z:s.z+(s.endZ-s.z)*t,dx:(s.endX-s.x)/s.run,dz:(s.endZ-s.z)/s.run};
-    }
-  }
-  return {x:BASE[0],z:BASE[1],dx:1,dz:0};
-}
 
-function simulate(dt){
-  elapsed+=dt;
-  for(const side of sides){
-    side.income+=dt;
-    if(side.income>=1-1e-8){
-      side.income-=1;
-      side.gold+=8;
+const codeFromLink=new URLSearchParams(location.search).get('room')?.trim().toLowerCase()??'';
+const roomStorageKey='songThanhRoom';
+const getSaved=()=>{
+  try{return JSON.parse(sessionStorage.getItem(roomStorageKey));}catch{return null;}
+};
+let entering=false, pollOwner=null, actionOwner=null, sequence=0;
+let commandTail=Promise.resolve();
+function networkError(text,live=false){
+  netFeedback.textContent=text;
+  netConnection.textContent=text;
+  netConnection.hidden=!(live&&text);
+}
+async function api(action,details={}){
+  const response=await fetch('/song-thanh-api',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action,...details}),
+    signal:AbortSignal.timeout(5500)
+  });
+  const json=await response.json();
+  if(!response.ok){
+    const error=new Error(json.error||'Không thể kết nối máy chủ.');
+    error.status=response.status;
+    throw error;
+  }
+  return json;
+}
+function updateRoom(){
+  const self=online.players[online.you];
+  networkTitle.textContent='Phòng '+online.code.toUpperCase();
+  const counting=online.phase==='countdown';
+  roomStatus.textContent=counting?'Bắt đầu sau '+Math.max(1,Math.ceil(online.countdown/1000))+' giây':
+    online.players.every(Boolean)?'Cả hai người bấm Sẵn sàng để bắt đầu.':'Đang chờ đối thủ vào phòng.';
+  readyRoom.textContent=self.ready?'Đã sẵn sàng':'Sẵn sàng';
+  readyRoom.disabled=self.ready||Boolean(actionOwner);
+  for(let i=0;i<2;i++){
+    const player=online.players[i];
+    seatNames[i].textContent=player?player.name+(i===online.you?' (Bạn)':''):'Đang chờ';
+    seatReady[i].textContent=player?.ready?'Đã sẵn sàng':player?'Chưa sẵn sàng':'Chưa có người';
+  }
+}
+function useState(state){
+  if(online&&state.version<=online.version)return;
+  if(!online||online.round!==state.round){
+    for(const side of sides)side.selected=0;
+    sequence=state.commandSeq;
+  }else sequence=Math.max(sequence,state.commandSeq);
+  online=state;
+  receivedAt=performance.now();
+  applyMatch(state.match);
+  updateClock();
+  if(state.phase==='ended'){
+    if(mode!=='ended')setMode('ended');
+  }else if(state.phase==='playing'){
+    if(mode!=='playing'&&mode!=='help')setMode('playing');
+  }else{
+    if(mode!=='room')setMode('room');
+    updateRoom();
+  }
+  sides.forEach(refresh);
+}
+function rememberRoom(data){
+  auth={code:data.state.code,token:data.token};
+  online=null;
+  sequence=0;
+  commandTail=Promise.resolve();
+  try{sessionStorage.setItem(roomStorageKey,JSON.stringify(auth));}catch{}
+  history.replaceState(null,'','/song-thanh?room='+auth.code);
+  networkError('');
+  useState(data.state);
+}
+async function enterRoom(action){
+  if(entering)return;
+  entering=true;
+  const create=byId('create-room'), join=byId('join-room'), local=byId('local-game');
+  create.disabled=join.disabled=local.disabled=true;
+  networkError('');
+  try{
+    const name=playerName.value.trim(),code=roomCode.value.trim().toLowerCase();
+    const saved=getSaved();
+    try{localStorage.setItem('songThanhName',name);}catch{}
+    rememberRoom(await api(action,{name,code,token:saved?.code===code?saved.token:undefined}));
+  }catch(error){
+    networkError(error.status?error.message:'Không kết nối được máy chủ. Thử lại.');
+  }finally{
+    entering=false;
+    create.disabled=join.disabled=local.disabled=false;
+  }
+}
+function backToMenu(text=''){
+  auth=null;
+  online=null;
+  actionOwner=null;
+  try{sessionStorage.removeItem(roomStorageKey);}catch{}
+  history.replaceState(null,'','/song-thanh');
+  reset();
+  setMode('menu');
+  networkError(text);
+}
+function showRoomError(error){
+  if(error.status===403||error.status===404){backToMenu(error.message);return;}
+  networkError(error.status?error.message:'Mất kết nối. Đang kết nối lại…',mode==='playing'||mode==='help'||mode==='ended');
+}
+async function roomAction(action){
+  if(!auth||!online||actionOwner)return;
+  const owner=auth;
+  actionOwner=owner;
+  primary.disabled=readyRoom.disabled=true;
+  try{
+    const data=await api(action,{...owner,round:online.round});
+    if(auth===owner)useState(data.state);
+  }catch(error){
+    if(auth===owner)showRoomError(error);
+  }finally{
+    if(actionOwner===owner)actionOwner=null;
+    primary.disabled=false;
+    if(mode==='room')updateRoom();
+  }
+}
+function queueCommand(id,slot){
+  const owner=auth, round=online.round, seq=++sequence;
+  commandTail=commandTail.then(async()=>{
+    if(auth!==owner||online.round!==round||online.phase!=='playing')return;
+    try{
+      const data=await api('command',{...owner,round,seq,id,slot});
+      if(auth===owner)useState(data.state);
+    }catch(error){
+      if(auth===owner)showRoomError(error);
     }
-    if(elapsed>=side.noticeUntil)side.notice.hidden=true;
-    for(const unit of side.units){
-      Object.assign(unit,position(unit.progress));
-      unit.hit=Math.max(0,unit.hit-dt);
+  });
+}
+async function pollRoom(){
+  if(!auth||pollOwner===auth||document.hidden)return;
+  const owner=auth;
+  pollOwner=owner;
+  try{
+    const {state}=await api('state',owner);
+    if(auth===owner){
+      if(!netConnection.hidden)networkError('');
+      useState(state);
     }
-    side.towers.forEach((tower,slot)=>{
-      if(!tower)return;
-      tower.cooldown=Math.max(0,tower.cooldown-dt);
-      if(tower.cooldown>0)return;
-      const spec=TOWERS[tower.type], [x,z]=PADS[slot], range=spec.range+(tower.level-1)*.5;
-      let target=null;
-      for(const unit of side.units){
-        if(unit.hp>0&&Math.hypot(unit.x-x,unit.z-z)<=range&&(!target||unit.progress>target.progress))target=unit;
-      }
-      if(!target)return;
-      tower.cooldown=spec.rate;
-      const damage=spec.damage*(1+(tower.level-1)*.53);
-      for(const unit of side.units){
-        if(unit.hp<=0)continue;
-        const direct=unit===target;
-        if(direct||(spec.splash&&Math.hypot(unit.x-target.x,unit.z-target.z)<=spec.splash)){
-          unit.hp-=damage*(direct?1:.72)*(tower.type===0?1-TROOPS[unit.type].armor:1);
-          unit.hit=.18;
-        }
-      }
-      side.effects.push({type:tower.type,x,z,height:1.9+(tower.level-1)*.2,tx:target.x,tz:target.z,time:.23});
+  }catch(error){
+    if(auth===owner)showRoomError(error);
+  }finally{
+    if(pollOwner===owner)pollOwner=null;
+  }
+}
+function leaveRoom(){
+  if(auth)api('leave',auth).catch(()=>{});
+  backToMenu();
+}
+byId('create-room').onclick=()=>enterRoom('create');
+byId('join-form').onsubmit=event=>{event.preventDefault();enterRoom('join');};
+byId('local-game').onclick=()=>{networkError('');reset();setMode('intro');};
+byId('leave-room').onclick=leaveTop.onclick=exitResult.onclick=leaveRoom;
+readyRoom.onclick=()=>roomAction('ready');
+byId('invite-room').onclick=async()=>{
+  if(!auth)return;
+  const invite=location.origin+'/song-thanh?room='+auth.code;
+  try{
+    await navigator.clipboard.writeText(invite);
+    networkError('Đã sao chép link mời.');
+  }catch{
+    networkError(invite);
+  }
+};
+function initializeNetwork(){
+  roomCode.value=codeFromLink;
+  try{playerName.value=localStorage.getItem('songThanhName')??'';}catch{}
+  const saved=getSaved();
+  if(saved?.code===codeFromLink&&saved.token){
+    api('state',saved).then(({state})=>{
+      if(mode==='menu'&&!auth&&!entering)rememberRoom({token:saved.token,state});
+    }).catch(error=>{
+      if(mode==='menu'&&!auth)networkError(error.status?error.message:'Không thể khôi phục phòng. Hãy thử vào phòng lại.');
     });
-    const survivors=[];
-    for(const unit of side.units){
-      const data=TROOPS[unit.type];
-      if(unit.hp<=0){
-        side.gold+=data.cost/2;
-        side.effects.push({type:2,x:unit.x,z:unit.z,reward:data.cost/2,time:.8});
-        continue;
-      }
-      unit.progress+=data.speed*dt;
-      if(unit.progress>=length){
-        side.hp=Math.max(0,side.hp-1);
-        side.effects.push({type:3,x:BASE[0],z:BASE[1],time:.55});
-        feedback(side,'Nhà chính mất 1 máu');
-      }else survivors.push(unit);
-    }
-    side.units=survivors;
-    for(const effect of side.effects)effect.time-=dt;
-    side.effects=side.effects.filter(effect=>effect.time>0);
   }
-  if(sides.some(side=>side.hp===0)){
-    winner=sides.every(side=>side.hp===0)?null:sides[0].hp>0?0:1;
-    updateClock();
-    setMode('ended');
-  }
+  setInterval(pollRoom,140);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollRoom();});
 }
-
 function project(x,z,h=0){
   return {x:426+(x-10)*27-(z-8)*16,y:234+(x-10)*8.5+(z-8)*19-h*25};
 }
@@ -536,7 +671,7 @@ function landscape(side){
 }
 
 function drawPad(g,side,slot){
-  const [x,z]=PADS[slot],selected=side.selected===slot;
+  const [x,z]=PADS[slot],selected=side.selected===slot&&(!auth||sides[online?.you]===side);
   const tower=side.towers[slot], {color,light,dark}=side.team;
   shadow(g,x,z,.73);
   if(selected){
@@ -580,10 +715,11 @@ function drawTower(g,side,tower,x,z){
 }
 function drawUnit(g,side,unit){
   const enemy=TEAMS[side===sides[0]?1:0];
-  const data=TROOPS[unit.type], point=position(unit.progress);
-  const offset=Math.sin(unit.wobble+unit.progress*1.65)*.18;
+  const data=TROOPS[unit.type], progress=unit.progress+visualLead*data.speed;
+  const point=position(progress);
+  const offset=Math.sin(unit.wobble+progress*1.65)*.18;
   const x=point.x-point.dz*offset,z=point.z+point.dx*offset;
-  const scale=[.72,.91,1.15][unit.type], stride=Math.sin(unit.progress*12+unit.wobble);
+  const scale=[.72,.91,1.15][unit.type], stride=Math.sin(progress*12+unit.wobble);
   const foot=project(x,z), body=project(x,z,.55*scale+Math.abs(stride)*.07), head=project(x,z,.94*scale);
   shadow(g,x,z,.38*scale);
   line(g,{x:body.x-3*scale,y:body.y+4},{x:foot.x+stride*5*scale-2,y:foot.y},'#323738',4*scale);
@@ -641,7 +777,7 @@ function render(side){
   const g=side.ctx;
   g.drawImage(side.landscape,0,0);
   const [x,z]=PADS[side.selected], selected=side.towers[side.selected];
-  if(selected){
+  if(selected&&(!auth||sides[online?.you]===side)){
     const range=TOWERS[selected.type].range+(selected.level-1)*.5;
     const circle=Array.from({length:42},(_,i)=>{
       const angle=i*Math.PI*2/42;
@@ -653,7 +789,7 @@ function render(side){
   }
   PADS.forEach((_,slot)=>drawPad(g,side,slot));
   const dynamic=side.units.map(unit=>{
-    const p=position(unit.progress);
+    const p=position(unit.progress+visualLead*TROOPS[unit.type].speed);
     return {depth:project(p.x,p.z).y,unit};
   });
   side.towers.forEach((tower,slot)=>{
@@ -666,7 +802,9 @@ function render(side){
     if(item.unit)drawUnit(g,side,item.unit);
     else drawTower(g,side,item.tower,item.x,item.z);
   }
-  side.effects.forEach(effect=>drawEffect(g,effect));
+  side.effects.forEach(effect=>{
+    if(effect.time>visualLead)drawEffect(g,{...effect,time:effect.time-visualLead});
+  });
   const spawn=project(.48,3);
   drawLabel(g,spawn.x,spawn.y+33,'LÍNH ĐỊCH VÀO','#e6cfad');
   const home=project(...BASE);
@@ -675,30 +813,39 @@ function render(side){
 
 reset();
 for(const side of sides)side.landscape=landscape(side);
-setMode('intro');
-let previous=null, accumulator=0, nextUpdate=0, lastIdleMode=null;
+setMode('menu');
+initializeNetwork();
+let previous=null, accumulator=0, nextUpdate=0, lastIdleMode=null, lastFrameVersion=null;
+let visualLead=0;
 const step=1/60;
 function frame(now){
   const dt=previous===null?0:Math.min(.1,(now-previous)/1000);
   previous=now;
-  if(mode==='playing'){
+  if(!auth&&mode==='playing'){
     accumulator+=dt;
-    while(accumulator>=step&&mode==='playing'){
-      simulate(step);
+    while(accumulator>=step&&!match.ended){
+      SongThanh.simulate(match,step);
       accumulator-=step;
     }
-    if(elapsed>=nextUpdate){
+    applyMatch(match);
+    if(match.ended){
+      updateClock();
+      setMode('ended');
+    }else if(elapsed>=nextUpdate){
       updateClock();
       sides.forEach(refresh);
       nextUpdate=elapsed+.1;
     }
-    sides.forEach(render);
   }else{
     accumulator=0;
     nextUpdate=0;
-    if(lastIdleMode!==mode)sides.forEach(render);
+  }
+  visualLead=online?.phase==='playing'?Math.max(0,Math.min(.15,(now-receivedAt)/1000)):0;
+  if(mode==='playing'||online?.phase==='playing'||lastIdleMode!==mode||lastFrameVersion!==online?.version){
+    sides.forEach(render);
   }
   lastIdleMode=mode;
+  lastFrameVersion=online?.version;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

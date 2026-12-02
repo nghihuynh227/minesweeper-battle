@@ -10,6 +10,12 @@ function finish(r,winner){r.end=Date.now();r.winner=winner;r.players[winner].sco
 function expire(r){if(r.start&&!r.end&&Date.now()>r.start+900000){let a=r.players[0].open.length,b=r.players[1].open.length;if(a===b){r.end=Date.now();r.winner=-1}else finish(r,a>b?0:1)}}
 function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))}
 const server=http.createServer(async(req,res)=>{try{let u=new URL(req.url,'http://localhost');
+if (u.pathname === '/song-thanh-api') return await require('./song-thanh-online')(req,res);
+if (u.pathname === '/song-thanh-simulation.js') {
+  const script = fs.readFileSync(__dirname + '/song-thanh-simulation.js');
+  res.writeHead(200, {'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache'});
+  return res.end(script);
+}
 if (u.pathname === '/song-thanh') {
   const game = fs.readFileSync(__dirname + '/song-thanh.html');
   res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
