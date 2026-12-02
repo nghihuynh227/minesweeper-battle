@@ -40,7 +40,7 @@ function opponentView(side){
   const visible=([x,z])=>scouts.some(p=>Math.hypot(p.x-x,p.z-z)<=visionRadius);
   return {
     hp:visible(BASE)?side.hp:null,
-    towers:side.towers.map((tower,slot)=>tower&&visible(PADS[slot])?{type:tower.type,level:tower.level}:null),
+    towers:side.towers.map((tower,slot)=>tower&&visible(PADS[slot])?{type:tower.type,level:tower.level,hp:tower.hp}:null),
     mines:side.mines.map((mine,slot)=>mine&&visible(PADS[slot])?mine:null),
     gates:side.gates.map((gate,i)=>gate&&visible([GATES[i].x,GATES[i].z])?gate:null),
     units:side.units,

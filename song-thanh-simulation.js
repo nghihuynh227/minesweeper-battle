@@ -41,16 +41,20 @@ const BASE=[26.40,16.9];
 const GATE_SLOTS=[1,3,6,9];
 const gateLabels=GATE_SLOTS.map(slot=>slot+1).join(', ');
 const TROOPS=[
-  {name:'Trinh sát',icon:'♞',cost:30,hp:47,speed:3.30,armor:0,desc:'Kỵ binh nhẹ chạy nhanh, ít máu'},
-  {name:'Bộ binh',icon:'⚔',cost:60,hp:117,speed:2.22,armor:.08,desc:'Lính giáo mang khiên, cân bằng tốc độ và sức chịu đòn'},
-  {name:'Thiết giáp',icon:'⬟',cost:100,hp:225,speed:1.66,armor:.28,desc:'Máu cao, giảm sát thương từ Tháp cung'},
+  {name:'Trinh sát',icon:'♞',cost:30,hp:60,speed:3.30,armor:0,desc:'Kỵ binh nhẹ chạy nhanh, ít máu'},
+  {name:'Bộ binh',icon:'⚔',cost:60,hp:150,speed:2.22,armor:.08,desc:'Lính giáo mang khiên, cân bằng tốc độ và sức chịu đòn'},
+  {name:'Thiết giáp',icon:'⬟',cost:100,hp:400,speed:1.66,armor:.28,desc:'Máu cao, giảm sát thương từ Tháp cung'},
   {name:'Xe công thành',icon:'▣',cost:150,hp:300,speed:1.40,armor:.18,baseDamage:2,desc:'Phá công trình nhanh, gây 2 sát thương nếu tới nhà chính'}
 ];
 const TOWERS=[
-  {name:'Tháp cung',icon:'➶',cost:75,damage:24,rate:.7,range:3.5,desc:'Bắn nhanh vào một mục tiêu'},
-  {name:'Pháo đá',icon:'✹',cost:115,damage:40,rate:1.65,range:3.9,splash:1.5,desc:'Gây sát thương lan, xuyên giáp'},
-  {name:'Tháp băng',icon:'❄',cost:95,damage:12,rate:1.15,range:3.55,slow:1.8,desc:'Làm lính chậm 40% để các tháp khác có thêm thời gian bắn'}
+  {name:'Tháp cung',icon:'➶',cost:75,hp:92,damage:16,rate:.85,range:3.5,desc:'Bắn nhanh vào một mục tiêu'},
+  {name:'Pháo đá',icon:'✹',cost:115,hp:115,damage:30,rate:1.85,range:3.9,splash:1.5,desc:'Gây sát thương lan, xuyên giáp'},
+  {name:'Tháp băng',icon:'❄',cost:95,hp:102,damage:9,rate:1.25,range:3.55,slow:1.1,desc:'Làm lính chậm 40% để các tháp khác có thêm thời gian bắn'}
 ];
+const MAX_TOWER_LEVEL=4;
+const TOWER_HP_PER_LEVEL=23;
+const towerHealth=tower=>TOWERS[tower.type].hp+(tower.level-1)*TOWER_HP_PER_LEVEL;
+const towerRange=tower=>TOWERS[tower.type].range+(tower.level-1)*.25;
 const VOLLEY={name:'Mưa tên',icon:'⇣',cost:55,radius:3.35,damage:50,cooldown:18,readyKey:'volleyReady',
   desc:'Bắn một loạt tên quanh bệ được chọn. Cần có lính địch trong vùng bắn.'};
 const RUSH={name:'Kèn xung phong',icon:'⚑',cost:40,duration:6,multiplier:1.35,cooldown:22,readyKey:'rushReady',
@@ -66,7 +70,7 @@ const structureAttacks=[
 const build=type=>({...TOWERS[type],kind:'build',type});
 const send=type=>({...TROOPS[type],kind:'troop',type});
 const ACTIONS=[build(0),build(1),
-  {name:'Nâng cấp',icon:'⬆',kind:'upgrade',desc:'Nâng tháp hoặc mỏ vàng lên tối đa cấp 3'},
+  {name:'Nâng cấp',icon:'⬆',kind:'upgrade',desc:'Tháp lên tối đa cấp 4, mỏ vàng lên tối đa cấp 3'},
   send(0),send(1),send(2),build(2),send(3),{...VOLLEY,kind:'volley'},{...RUSH,kind:'rush'},
   {...MINE,kind:'mine'},{...GATE,kind:'gate'}];
 const segments=[];
@@ -103,8 +107,8 @@ function nearestProgress([x,z]){
   return progress;
 }
 
-const mineStops=PADS.map(nearestProgress);
-const GATES=GATE_SLOTS.map(slot=>({slot,progress:mineStops[slot],...position(mineStops[slot])}));
+const padStops=PADS.map(nearestProgress);
+const GATES=GATE_SLOTS.map(slot=>({slot,progress:padStops[slot],...position(padStops[slot])}));
 
 const BASE_INCOME=7;
 
@@ -162,7 +166,7 @@ function createMatch(){
 
 function upgradeCost(tower,mine){
   if(mine)return mine.level<3?40+mine.level*25:null;
-  return tower && tower.level<3 ? 55+tower.level*25+(tower.type===1?25:0) : null;
+  return tower && tower.level<MAX_TOWER_LEVEL ? 55+tower.level*25+(tower.type===1?25:0) : null;
 }
 
 function feedback(side,label,elapsed){
@@ -202,20 +206,20 @@ function command(match,index,id,slot){
       feedback(side,'Đã đạt giới hạn lính trên đường',elapsed);
       return false;
     }
-    enemy.units.push({type:action.type,progress:0,hp:action.hp,wobble:enemy.units.length*.85,hit:0,slow:0,rush:0,structureCooldown:0,engaged:false,raidSlot:null,raidDistance:0,retreating:false});
+    enemy.units.push({type:action.type,progress:0,hp:action.hp,wobble:enemy.units.length*.85,hit:0,slow:0,rush:0,structureCooldown:0,engaged:false,raidSlot:null,raidKind:null,raidDistance:0,retreating:false});
     side.lastSend=elapsed;
     side.stats.sent++;
     feedback(side,'Đã gửi '+action.name+' sang đối thủ',elapsed);
   }else if(action.kind==='upgrade'){
     const building=tower??mine;
     building.level++;
-    if(mine)mine.hp+=MINE.hpPerLevel;
+    building.hp+=mine?MINE.hpPerLevel:TOWER_HP_PER_LEVEL;
     side.stats.upgrades++;
     feedback(side,(mine?MINE.name:TOWERS[tower.type].name)+' lên cấp '+building.level,elapsed);
   }else if(action.kind==='volley'){
     const [x,z]=PADS[slot];
     const targets=side.units.filter(unit=>{
-      const point=position(unit.progress);
+      const point=unitPosition(unit);
       return unit.hp>0&&Math.hypot(point.x-x,point.z-z)<=VOLLEY.radius;
     });
     if(targets.length===0){
@@ -241,7 +245,7 @@ function command(match,index,id,slot){
   }else{
     if(action.kind==='mine')side.mines[slot]={level:1,hp:MINE.hp};
     else if(action.kind==='gate')side.gates[gateIndex]={hp:GATE.hp};
-    else side.towers[slot]={type:action.type,level:1,cooldown:.1};
+    else side.towers[slot]={type:action.type,level:1,hp:TOWERS[action.type].hp,cooldown:.1};
     side.stats.built++;
     feedback(side,'Đã xây '+action.name,elapsed);
   }
@@ -257,21 +261,22 @@ function structuresOnRoute(side){
       targets.push({building,stop:gate.progress-.38,x:gate.x,z:gate.z});
     }
   });
-  side.mines.forEach((building,slot)=>{
-    if(building){
+  for(const kind of ['mines','towers']){
+    side[kind].forEach((building,slot)=>{
+      if(!building)return;
       const [x,z]=PADS[slot];
-      targets.push({building,slot,stop:mineStops[slot]-.10,x,z});
-    }
-  });
+      targets.push({building,kind,slot,stop:padStops[slot]-.10,x,z});
+    });
+  }
   return targets.sort((a,b)=>a.stop-b.stop);
 }
 
 function advanceUnit(match,side,attacker,unit,targets,dt){
   unit.engaged=false;
-  if(unit.raidSlot!==null&&(unit.retreating||!side.mines[unit.raidSlot])){
+  if(unit.raidSlot!==null&&(unit.retreating||!side[unit.raidKind][unit.raidSlot])){
     unit.retreating=true;
     unit.raidDistance=Math.max(0,unit.raidDistance-unitSpeed(unit)*dt);
-    if(unit.raidDistance===0){unit.raidSlot=null;unit.retreating=false;}
+    if(unit.raidDistance===0){unit.raidSlot=null;unit.raidKind=null;unit.retreating=false;}
     unit.engaged=true;
     return;
   }
@@ -281,6 +286,7 @@ function advanceUnit(match,side,attacker,unit,targets,dt){
   unit.progress=target.stop;
   if(target.slot!==undefined){
     unit.raidSlot=target.slot;
+    unit.raidKind=target.kind;
     const point=position(target.stop);
     const approach=Math.max(0,Math.hypot(target.x-point.x,target.z-point.z)-.44);
     unit.raidDistance=Math.min(approach,unit.raidDistance+unitSpeed(unit)*dt);
@@ -299,9 +305,15 @@ function advanceUnit(match,side,attacker,unit,targets,dt){
     feedback(side,'Cổng gỗ đã bị phá',match.elapsed);
     return;
   }
-  const loot=MINE.loot+(target.building.level-1)*10;
-  side.mines[target.slot]=null;
+  side[target.kind][target.slot]=null;
   unit.retreating=true;
+  if(target.kind==='towers'){
+    const name=TOWERS[target.building.type].name;
+    feedback(side,name+' đã bị phá',match.elapsed);
+    feedback(attacker,'Đã phá '+name+' của đối thủ',match.elapsed);
+    return;
+  }
+  const loot=MINE.loot+(target.building.level-1)*10;
   attacker.gold+=loot;
   attacker.stats.loot+=loot;
   feedback(attacker,'Phá mỏ địch · +'+loot+' vàng',match.elapsed);
@@ -328,21 +340,21 @@ function simulate(match,dt){
       if(!tower)return;
       tower.cooldown=Math.max(0,tower.cooldown-dt);
       if(tower.cooldown>0)return;
-      const spec=TOWERS[tower.type], [x,z]=PADS[slot], range=spec.range+(tower.level-1)*.5;
+      const spec=TOWERS[tower.type], [x,z]=PADS[slot], range=towerRange(tower);
       let target=null;
       for(const unit of side.units){
         if(unit.hp>0&&Math.hypot(unit.x-x,unit.z-z)<=range&&(!target||unit.progress>target.progress))target=unit;
       }
       if(!target)return;
       tower.cooldown=spec.rate;
-      const damage=spec.damage*(1+(tower.level-1)*.53);
+      const damage=spec.damage*(1+(tower.level-1)*.27);
       for(const unit of side.units){
         if(unit.hp<=0)continue;
         const direct=unit===target;
         if(direct||(spec.splash&&Math.hypot(unit.x-target.x,unit.z-target.z)<=spec.splash)){
           unit.hp-=damage*(direct?1:.72)*(tower.type===0?1-TROOPS[unit.type].armor:1);
           unit.hit=.18;
-          if(spec.slow)unit.slow=Math.max(unit.slow,spec.slow+(tower.level-1)*.2);
+          if(spec.slow)unit.slow=Math.max(unit.slow,spec.slow+(tower.level-1)*.1);
         }
       }
       side.effects.push({type:tower.type===2?4:tower.type,x,z,height:1.9+(tower.level-1)*.2,tx:target.x,tz:target.z,time:.23});
@@ -395,7 +407,7 @@ function botBuild(match){
   }
   const threats=enemies.map(unit=>({...position(unit.progress+1.3),type:unit.type}));
   if(towers.length>=6){
-    const slot=side.towers.findIndex(tower=>tower&&tower.level<3);
+    const slot=side.towers.findIndex(tower=>tower&&tower.level<MAX_TOWER_LEVEL);
     if(slot>=0&&side.gold>=130)command(match,1,2,slot);
     return;
   }
@@ -422,8 +434,9 @@ function stepPracticeBot(match,bot){
   if(elapsed>=bot.nextWave){
     const target=match.sides[0];
     const scouts=scoutPositions(target);
-    const fortified=GATES.some((site,i)=>target.gates[i]?.hp>0&&
-      scouts.some(point=>Math.hypot(point.x-site.x,point.z-site.z)<=visionRadius));
+    const visible=(x,z)=>scouts.some(point=>Math.hypot(point.x-x,point.z-z)<=visionRadius);
+    const fortified=GATES.some((site,i)=>target.gates[i]?.hp>0&&visible(site.x,site.z))||
+      target.towers.some((tower,i)=>tower&&visible(...PADS[i]));
     const formation=[3,4,3,5,4,7];
     const action=fortified?7:formation[bot.waves%formation.length];
     if(match.sides[1].gold>=ACTIONS[action].cost&&command(match,1,action,0)){
@@ -438,7 +451,7 @@ function stepPracticeBot(match,bot){
 }
 
 
-publish({MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,unitPosition,mineHealth,villageIncome,createMatch,actionCost,command,simulate,createPracticeBot,stepPracticeBot});
+publish({MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,unitPosition,mineHealth,towerHealth,towerRange,villageIncome,createMatch,actionCost,command,simulate,createPracticeBot,stepPracticeBot});
 })(simulation=>{
   if(typeof module==='object'&&module.exports)module.exports=simulation;
   else globalThis.SongThanh=simulation;

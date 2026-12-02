@@ -45,28 +45,32 @@ test('Crownward Siege keeps both clients in one authoritative match across turns
   assert.equal(beforeAttack.state.match.sides[0].towers[0],null);
   const sent=await api('command',{...red,round,seq:0,id:3,slot:0});
   assert.equal(sent.state.match.sides[0].units.length,1);
-  assert.deepEqual(sent.state.match.sides[0].towers[0],{type:0,level:1});
+  assert.deepEqual(sent.state.match.sides[0].towers[0],{type:0,level:1,hp:92});
   assert.equal(sent.state.match.sides[0].hp,null);
   const duplicate=await api('command',{...red,round,seq:0,id:3,slot:0});
   assert.equal(duplicate.state.match.sides[1].gold,150);
   const rejoined=await api('join',red);
   assert.equal(rejoined.token,red.token);
   assert.equal(rejoined.state.commandSeq,0);
-  now+=1050;
+  now+=2000;
+  const damaged=await api('state',red);
+  assert.ok(damaged.state.match.sides[0].towers[0].hp<92);
+  now+=750;
   const combat=await api('state',red);
   const casualty=combat.state.match.sides[0].effects.find(effect=>effect.type===2);
   assert.ok(casualty);
   assert.equal('reward' in casualty,false);
-  now+=950;
+  now+=1000;
   const killed=await api('state',blue);
   assert.equal(killed.state.match.sides[0].units.length,0);
-  assert.equal(killed.state.match.sides[0].gold,134);
+  assert.equal(killed.state.match.sides[0].gold,141);
   const afterAttack=await api('state',red);
   assert.equal(afterAttack.state.match.elapsed,killed.state.match.elapsed);
   assert.equal(afterAttack.state.match.sides[0].towers[0],null);
   assert.equal('gold' in afterAttack.state.match.sides[0],false);
   const upgraded=await api('command',{...blue,round,seq:1,id:2,slot:0});
   assert.equal(upgraded.state.match.sides[0].towers[0].level,2);
+  assert.equal(upgraded.state.match.sides[0].towers[0].hp,91);
   for(let i=0;i<5;i++){now+=2000;await api('state',blue);}
   for(let i=0;i<5;i++){
     now+=2000;
@@ -103,7 +107,7 @@ test('Crownward Siege keeps both clients in one authoritative match across turns
   const beforeScouting=await api('state',blue);
   assert.ok(beforeScouting.state.match.sides[1].gates.every(gate=>gate===null));
   const scouting=await api('command',{...blue,round:next,seq:0,id:5,slot:0});
-  assert.deepEqual(scouting.state.match.sides[1].towers[0],{type:0,level:1});
+  assert.deepEqual(scouting.state.match.sides[1].towers[0],{type:0,level:1,hp:92});
   assert.equal(scouting.state.match.sides[1].towers[5],null);
   assert.equal(scouting.state.match.sides[1].hp,null);
   await api('leave',red);
@@ -234,4 +238,34 @@ test('Practice AI spends its own seven-per-second income and builds and sends tr
   assert.ok(red.stats.sent>=1);
   assert.ok(blue.units.length>=1);
   assert.ok(red.gold>=0&&red.gold<blue.gold);
+});
+
+
+test('A fourth-level tower can be destroyed and its pad can be rebuilt',()=>{
+  const {createMatch,command,simulate,towerHealth}=require('../song-thanh-simulation');
+  const match=createMatch(), [defender,attacker]=match.sides;
+  defender.gold=1000;
+  assert.equal(command(match,0,0,0),true);
+  for(let level=2;level<=4;level++){
+    assert.equal(command(match,0,2,0),true);
+    assert.equal(defender.towers[0].level,level);
+    assert.equal(defender.towers[0].hp,towerHealth(defender.towers[0]));
+  }
+  const balance=defender.gold;
+  assert.equal(command(match,0,2,0),false);
+  assert.equal(defender.gold,balance);
+  assert.equal(command(match,1,7,0),true);
+  const ram=defender.units[0];
+  let damaged=false;
+  for(let i=0;i<480;i++){
+    simulate(match,1/60);
+    const tower=defender.towers[0];
+    damaged ||= Boolean(tower&&tower.hp<towerHealth(tower));
+  }
+  assert.ok(damaged&&ram.hp>0);
+  assert.equal(defender.towers[0],null);
+  assert.equal(attacker.stats.demolished,1);
+  assert.equal(attacker.stats.loot,0);
+  assert.equal(command(match,0,0,0),true);
+  assert.equal(defender.towers[0].level,1);
 });

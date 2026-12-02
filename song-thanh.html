@@ -73,13 +73,13 @@
     <div class="modal-actions"><button class="primary" id="primary">Bắt đầu trận</button><button class="close" id="restart" hidden>Chơi lại</button><button class="close" id="exit-result" hidden>Rời phòng</button></div>
   </section>
 </div>
-<script src="/song-thanh-simulation.js?v=ironwater-ai-1"></script>
+<script src="/song-thanh-simulation.js?v=breakable-towers-1"></script>
 <script>
 'use strict';
 
 const W=1100,H=668;
 const GAME_PATH='/crownward-siege';
-const {MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,unitPosition,mineHealth,villageIncome,createMatch,actionCost,createPracticeBot,stepPracticeBot}=SongThanh;
+const {MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,unitPosition,mineHealth,towerHealth,towerRange,villageIncome,createMatch,actionCost,createPracticeBot,stepPracticeBot}=SongThanh;
 const TEAMS=[
   {name:'Thành Lam',color:'#78cfff',light:'#b4e9ff',dark:'#275d91',className:'blue',previous:'KeyA',next:'KeyD',keys:'QWEZXCVFRTGY',move:'A / D'},
   {name:'Thành Đỏ',color:'#ff9178',light:'#ffd5a1',dark:'#993f42',className:'red',previous:'ArrowLeft',next:'ArrowRight',keys:'JKLBNMHPIUOS',move:'← / →'}
@@ -220,7 +220,7 @@ function refresh(side){
   side.intel.hidden=!opponent;
   side.money.textContent=side.gold??'';
   side.incomeLabel.textContent=opponent?'':'+'+villageIncome(side)+' / giây';
-  const structure=tower?TOWERS[tower.type].name+' cấp '+tower.level:
+  const structure=tower?TOWERS[tower.type].name+' cấp '+tower.level+' · '+tower.hp+'/'+towerHealth(tower)+' HP':
     mine?MINE.name+' cấp '+mine.level:'Bệ trống';
   const gateState=gateIndex<0?'':gate?.hp>0?' · Cổng '+gate.hp+' HP':gate?' · Cổng đã vỡ':' · Có chỗ dựng cổng';
   side.selection.textContent=opponent?'':'Bệ '+(side.selected+1)+' · '+structure+gateState;
@@ -268,7 +268,7 @@ function setMode(next){
   if(next==='menu')networkTitle.textContent='Đấu online';
   if(next==='intro'||next==='help'){
     title.textContent=next==='intro'?(practice?'Đấu với máy':'Hai người cùng máy'):'Cách chơi';
-    message.textContent='Xây tháp, mỏ vàng và cổng gỗ để giữ làng. Gửi lính sang phá cổng, cướp mỏ và đánh nhà chính có 6 máu.';
+    message.textContent='Xây tháp, mỏ vàng và cổng gỗ để giữ làng. Gửi lính sang phá tháp, phá cổng, cướp mỏ và đánh nhà chính có 6 máu.';
     mouse.textContent=auth?'Bấm bệ và nút thao tác hoặc dùng phím của đội mình. Trận vẫn chạy khi mở hướng dẫn.':
       practice?'Bạn điều khiển Thành Lam. Máy tự điều khiển Thành Đỏ.':
       'Có thể bấm vào bệ và nút thao tác. Hai người dùng phím riêng để chơi đồng thời.';
@@ -1047,6 +1047,7 @@ function drawTower(g,side,tower,x,z){
     ellipse(g,b,5,5,'#212824');
     if(tower.level>1)flag(g,x-.35,z-.14,height+.38,side.team,.42);
   }
+  buildingHealth(g,project(x,z,height+(tower.type===2?1.45:1.20)),tower.hp,towerHealth(tower));
   if(tower.level>1){
     const p=project(x,z+.6,.31);
     for(let n=0;n<tower.level;n++)ellipse(g,{x:p.x+(n-(tower.level-1)/2)*7,y:p.y},2.3,1.9,'#ffe29a');
@@ -1328,7 +1329,7 @@ function render(side){
   if(opponent)drawFog(g,side);
   const [x,z]=PADS[side.selected], selected=side.towers[side.selected];
   if((selected||side.previewVolley)&&canControl(sides.indexOf(side))){
-    const range=side.previewVolley?VOLLEY.radius:TOWERS[selected.type].range+(selected.level-1)*.5;
+    const range=side.previewVolley?VOLLEY.radius:towerRange(selected);
     const circle=Array.from({length:42},(_,i)=>{
       const angle=i*Math.PI*2/42;
       return project(x+Math.cos(angle)*range,z+Math.sin(angle)*range,.02);
