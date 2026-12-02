@@ -70,7 +70,7 @@ test('Crownward Siege keeps both clients in one authoritative match across turns
   assert.equal('gold' in afterAttack.state.match.sides[0],false);
   const upgraded=await api('command',{...blue,round,seq:1,id:2,slot:0});
   assert.equal(upgraded.state.match.sides[0].towers[0].level,2);
-  assert.equal(upgraded.state.match.sides[0].towers[0].hp,91);
+  assert.equal(upgraded.state.match.sides[0].towers[0].hp,103);
   for(let i=0;i<5;i++){now+=2000;await api('state',blue);}
   for(let i=0;i<5;i++){
     now+=2000;
@@ -256,13 +256,16 @@ test('A fourth-level tower can be destroyed and its pad can be rebuilt',()=>{
   assert.equal(defender.gold,balance);
   assert.equal(command(match,1,7,0),true);
   const ram=defender.units[0];
-  let damaged=false;
+  let firstHit=false;
   for(let i=0;i<480;i++){
     simulate(match,1/60);
     const tower=defender.towers[0];
-    damaged ||= Boolean(tower&&tower.hp<towerHealth(tower));
+    if(!firstHit&&tower&&tower.hp<towerHealth(tower)){
+      assert.equal(towerHealth(tower)-tower.hp,34);
+      firstHit=true;
+    }
   }
-  assert.ok(damaged&&ram.hp>0);
+  assert.ok(firstHit&&ram.hp>0);
   assert.equal(defender.towers[0],null);
   assert.equal(attacker.stats.demolished,1);
   assert.equal(attacker.stats.loot,0);

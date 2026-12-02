@@ -53,6 +53,7 @@ const TOWERS=[
 ];
 const MAX_TOWER_LEVEL=4;
 const TOWER_HP_PER_LEVEL=23;
+const TOWER_DAMAGE_TAKEN_MULTIPLIER=.5;
 const towerHealth=tower=>TOWERS[tower.type].hp+(tower.level-1)*TOWER_HP_PER_LEVEL;
 const towerRange=tower=>TOWERS[tower.type].range+(tower.level-1)*.25;
 const VOLLEY={name:'Mưa tên',icon:'⇣',cost:55,radius:3.35,damage:50,cooldown:18,readyKey:'volleyReady',
@@ -296,7 +297,8 @@ function advanceUnit(match,side,attacker,unit,targets,dt){
   if(unit.structureCooldown>0)return;
   const attack=structureAttacks[unit.type];
   unit.structureCooldown=attack.cooldown;
-  target.building.hp=Math.max(0,target.building.hp-attack.damage);
+  const damage=target.kind==='towers'?attack.damage*TOWER_DAMAGE_TAKEN_MULTIPLIER:attack.damage;
+  target.building.hp=Math.max(0,target.building.hp-damage);
   const destroyed=target.building.hp===0;
   side.effects.push({type:destroyed?7:6,x:target.x,z:target.z,time:destroyed?.72:.25});
   if(!destroyed)return;
