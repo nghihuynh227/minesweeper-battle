@@ -30,7 +30,7 @@ function roundedRoute(points){
   return route;
 }
 const ROUTE=roundedRoute(waypoints);
-const PADS=[[3.1,4.5],[6.44,3.75],[6.22,7.7],[7.95,11.9],[11.9,8.44],[13.05,4.60],[16.33,8.42],[15.37,14.69]];
+const PADS=[[3.1,4.5],[6.44,3.75],[6.22,7.7],[7.95,11.9],[11.9,8.44],[13.05,4.60],[17.5,6.9],[15.37,14.69]];
 const BRIDGE={x:9.24,z:10.10,width:1.44};
 const BASE=[17.85,12.2];
 const TROOPS=[
@@ -44,13 +44,15 @@ const TOWERS=[
   {name:'Pháo đá',icon:'✹',cost:115,damage:40,rate:1.65,range:3.9,splash:1.5,desc:'Gây sát thương lan, xuyên giáp'},
   {name:'Tháp băng',icon:'❄',cost:95,damage:12,rate:1.15,range:3.55,slow:1.8,desc:'Làm lính chậm 40% để các tháp khác có thêm thời gian bắn'}
 ];
-const VOLLEY={name:'Mưa tên',icon:'⇣',cost:55,radius:3.35,damage:50,cooldown:18,
+const VOLLEY={name:'Mưa tên',icon:'⇣',cost:55,radius:3.35,damage:50,cooldown:18,readyKey:'volleyReady',
   desc:'Bắn một loạt tên quanh bệ được chọn. Cần có lính địch trong vùng bắn.'};
+const RUSH={name:'Kèn xung phong',icon:'⚑',cost:40,duration:6,multiplier:1.35,cooldown:22,readyKey:'rushReady',
+  desc:'Tăng 35% tốc độ cho lính của bạn đang hành quân trong 6 giây.'};
 const build=type=>({...TOWERS[type],kind:'build',type});
 const send=type=>({...TROOPS[type],kind:'troop',type});
 const ACTIONS=[build(0),build(1),
   {name:'Nâng cấp',icon:'⬆',kind:'upgrade',desc:'Tăng sát thương và tầm bắn, tối đa cấp 3'},
-  send(0),send(1),send(2),build(2),send(3),{...VOLLEY,kind:'skill'}];
+  send(0),send(1),send(2),build(2),send(3),{...VOLLEY,kind:'volley'},{...RUSH,kind:'rush'}];
 const segments=[];
 let length=0;
 for(let i=1;i<ROUTE.length;i++){
@@ -77,7 +79,7 @@ const limit=60;
 const visionRadius=Math.max(...TOWERS.map(tower=>tower.range))+1.1;
 
 function unitSpeed(unit){
-  return TROOPS[unit.type].speed*(unit.slow>0?.60:1);
+  return TROOPS[unit.type].speed*(unit.slow>0?.60:1)*(unit.rush>0?RUSH.multiplier:1);
 }
 
 function scoutPositions(side,lead=0){
@@ -93,7 +95,7 @@ function createMatch(){
     elapsed:0,winner:null,ended:false,
     sides:Array.from({length:2},()=>({
       hp:6,gold:180,towers:PADS.map(()=>null),units:[],effects:[],income:0,
-      lastSend:-1,noticeUntil:0,noticeText:'',volleyReady:0,stats:{sent:0,kills:0,built:0,upgrades:0,breaches:0}
+      lastSend:-1,noticeUntil:0,noticeText:'',volleyReady:0,rushReady:0,stats:{sent:0,kills:0,built:0,upgrades:0,breaches:0}
     }))
   };
 }
@@ -124,13 +126,17 @@ function command(match,index,id,slot){
     feedback(side,'Chưa đủ vàng',elapsed);
     return false;
   }
+  if(action.readyKey&&elapsed<side[action.readyKey]){
+    feedback(side,action.name+' đang hồi',elapsed);
+    return false;
+  }
   if(action.kind==='troop'){
     if(elapsed-side.lastSend<.25)return false;
     if(enemy.units.length>=limit){
       feedback(side,'Đã đạt giới hạn lính trên đường',elapsed);
       return false;
     }
-    enemy.units.push({type:action.type,progress:0,hp:action.hp,wobble:enemy.units.length*.85,hit:0,slow:0});
+    enemy.units.push({type:action.type,progress:0,hp:action.hp,wobble:enemy.units.length*.85,hit:0,slow:0,rush:0});
     side.lastSend=elapsed;
     side.stats.sent++;
     feedback(side,'Đã gửi '+action.name+' sang đối thủ',elapsed);
@@ -138,11 +144,7 @@ function command(match,index,id,slot){
     tower.level++;
     side.stats.upgrades++;
     feedback(side,TOWERS[tower.type].name+' lên cấp '+tower.level,elapsed);
-  }else if(action.kind==='skill'){
-    if(elapsed<side.volleyReady){
-      feedback(side,'Mưa tên đang hồi',elapsed);
-      return false;
-    }
+  }else if(action.kind==='volley'){
     const [x,z]=PADS[slot];
     const targets=side.units.filter(unit=>{
       const point=position(unit.progress);
@@ -159,6 +161,15 @@ function command(match,index,id,slot){
     side.volleyReady=elapsed+VOLLEY.cooldown;
     side.effects.push({type:5,x,z,time:.58});
     feedback(side,'Mưa tên trúng '+targets.length+' lính địch',elapsed);
+  }else if(action.kind==='rush'){
+    const army=enemy.units.filter(unit=>unit.hp>0);
+    if(army.length===0){
+      feedback(side,'Gửi lính trước khi thổi Kèn xung phong',elapsed);
+      return false;
+    }
+    for(const unit of army)unit.rush=RUSH.duration;
+    side.rushReady=elapsed+RUSH.cooldown;
+    feedback(side,'Kèn xung phong · '+army.length+' lính tăng tốc',elapsed);
   }else{
     side.towers[slot]={type:action.type,level:1,cooldown:.1};
     side.stats.built++;
@@ -181,6 +192,7 @@ function simulate(match,dt){
       Object.assign(unit,position(unit.progress));
       unit.hit=Math.max(0,unit.hit-dt);
       unit.slow=Math.max(0,unit.slow-dt);
+      unit.rush=Math.max(0,unit.rush-dt);
     }
     side.towers.forEach((tower,slot)=>{
       if(!tower)return;
@@ -234,7 +246,7 @@ function simulate(match,dt){
 }
 
 
-publish({ROUTE,PADS,BASE,BRIDGE,TROOPS,TOWERS,ACTIONS,VOLLEY,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,createMatch,actionCost,command,simulate});
+publish({ROUTE,PADS,BASE,BRIDGE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,createMatch,actionCost,command,simulate});
 })(simulation=>{
   if(typeof module==='object'&&module.exports)module.exports=simulation;
   else globalThis.SongThanh=simulation;

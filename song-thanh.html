@@ -18,7 +18,7 @@
 .room-fields{display:grid;gap:12px;margin:19px 0 15px}.room-fields label{display:grid;gap:4px;font-size:12px;color:#dce6eb}.room-fields input{width:100%;min-width:0;font:inherit;color:#f5edda;background:#0e1922;border:1px solid #495d67;border-radius:6px;padding:9px 10px}.join-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.room-fields button{min-height:35px}.room-seats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.room-seat{display:grid;gap:5px;min-width:0;padding:10px;background:#182c3b;border:1px solid #47718e;border-radius:7px}.room-seat+ .room-seat{background:#382a2b;border-color:#8c5649}.room-seat small{color:#c5ccd1;font-size:11px}.room-seat strong{font-size:14px;overflow-wrap:anywhere}.room-code{color:var(--gold);letter-spacing:.09em}.net-feedback{min-height:19px;margin:10px 0 0;color:#eed09d;font-size:12px}.net-connection{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:20;padding:6px 10px;border-radius:6px;background:#392c22;color:#ffdfac;font-size:12px;white-space:nowrap}.faction .local-badge{display:block;color:#b5e0f9}.faction small{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .intel{min-height:103px;display:grid;align-content:center;gap:5px;padding:11px 14px;background:linear-gradient(#1a2833,#14202b);border-top:1px solid #47596a35}.intel strong{color:#e5d7b8;font-size:12px}.intel small{color:#aab7bf;font-size:11px;line-height:1.4}
 
-.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.tactic{display:flex;gap:8px;align-items:center;margin-top:8px}.tactic .action{min-width:130px;display:grid;grid-template-columns:auto 1fr auto;gap:5px;align-items:center;padding-right:27px}.tactic .action i,.tactic .action b{margin:0}.tactic small{color:#aab7bf;font-size:10px}.tactic .action kbd{top:50%;transform:translateY(-50%)}.match-stats{padding:8px 10px;border:1px solid #54647655;border-radius:6px;background:#192631}
+.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.tactic{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;margin-top:8px}.tactic .action{min-width:130px;display:grid;grid-template-columns:auto 1fr auto;gap:5px;align-items:center;padding-right:27px}.tactic .action i,.tactic .action b{margin:0}.tactic small{color:#aab7bf;font-size:10px}.tactic .action kbd{top:50%;transform:translateY(-50%)}.match-stats{padding:8px 10px;border:1px solid #54647655;border-radius:6px;background:#192631}
 @media(max-width:650px){.tactic .action{min-width:0;padding-right:5px}.tactic small{display:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -64,7 +64,7 @@
     <h2 id="modal-title">Hai thành, một chiến thắng</h2>
     <p id="modal-text">Đặt tháp bên đường để giữ thành của mình. Mua lính để tấn công thành bên kia. Ai phá được 6 máu của đối thủ trước sẽ thắng.</p>
     <table class="keys" id="keys"><thead><tr><th>Thao tác</th><th>Lam</th><th>Đỏ</th></tr></thead><tbody>
-      <tr><td>Chọn bệ</td><td>A / D</td><td>← / →</td></tr><tr><td>Tháp cung / Pháo / Tháp băng / Nâng cấp</td><td>Q / W / V / E</td><td>J / K / H / L</td></tr><tr><td>Gửi Trinh sát / Bộ binh / Thiết giáp / Xe công thành</td><td>Z / X / C / F</td><td>B / N / M / P</td></tr><tr><td>Mưa tên quanh bệ chọn</td><td>R</td><td>I</td></tr>
+      <tr><td>Chọn bệ</td><td>A / D</td><td>← / →</td></tr><tr><td>Tháp cung / Pháo / Tháp băng / Nâng cấp</td><td>Q / W / V / E</td><td>J / K / H / L</td></tr><tr><td>Gửi Trinh sát / Bộ binh / Thiết giáp / Xe công thành</td><td>Z / X / C / F</td><td>B / N / M / P</td></tr><tr><td>Mưa tên / Kèn xung phong</td><td>R / T</td><td>I / U</td></tr>
     </tbody></table>
     <p class="match-stats" id="match-stats" hidden></p>
     <p class="fine" id="mouse">Có thể bấm vào bệ và nút thao tác. Hai người dùng phím riêng để chơi đồng thời.</p>
@@ -78,8 +78,8 @@
 const W=860,H=555;
 const {ROUTE,PADS,BASE,BRIDGE,TROOPS,TOWERS,ACTIONS,VOLLEY,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,createMatch,actionCost}=SongThanh;
 const TEAMS=[
-  {name:'Thành Lam',color:'#78cfff',light:'#b4e9ff',dark:'#275d91',className:'blue',previous:'KeyA',next:'KeyD',keys:'QWEZXCVFR',move:'A / D'},
-  {name:'Thành Đỏ',color:'#ff9178',light:'#ffd5a1',dark:'#993f42',className:'red',previous:'ArrowLeft',next:'ArrowRight',keys:'JKLBNMHPI',move:'← / →'}
+  {name:'Thành Lam',color:'#78cfff',light:'#b4e9ff',dark:'#275d91',className:'blue',previous:'KeyA',next:'KeyD',keys:'QWEZXCVFRT',move:'A / D'},
+  {name:'Thành Đỏ',color:'#ff9178',light:'#ffd5a1',dark:'#993f42',className:'red',previous:'ArrowLeft',next:'ArrowRight',keys:'JKLBNMHPIU',move:'← / →'}
 ];
 const arena=document.querySelector('#arena');
 const timer=document.querySelector('#timer');
@@ -113,7 +113,7 @@ const sides=TEAMS.map((team,index)=>{
   root.className='side '+team.className;
   root.innerHTML=`<header class="status"><div class="faction"><span class="badge">P${index+1}</span><div><h2>${team.name}</h2><small>Người chơi ${index+1}</small></div></div><div class="hud"><div class="life"><div class="hearts"></div><small class="hp"></small></div><div class="wallet"><strong><i class="coin"></i><span class="money"></span></strong><small>+8 / giây</small></div></div></header>
   <div class="field"><canvas width="${W}" height="${H}" aria-label="Bản đồ ${team.name}"></canvas><span class="field-label">◇ Bệ xây tháp</span><span class="notice" hidden></span></div>
-  <div class="commands"><div class="selection"><span></span><small>${team.move} chọn bệ</small></div><div class="orders"><div><h3>Phòng thủ</h3><div class="cards"></div></div><div><h3>Gửi sang đối thủ</h3><div class="cards"></div></div></div><div class="tactic"><small>Bắn quanh bệ đang chọn</small></div></div>
+  <div class="commands"><div class="selection"><span></span><small>${team.move} chọn bệ</small></div><div class="orders"><div><h3>Phòng thủ</h3><div class="cards"></div></div><div><h3>Gửi sang đối thủ</h3><div class="cards"></div></div></div><div class="tactic"></div></div>
   <div class="intel" hidden><strong>Tầm nhìn giới hạn</strong><small>Chỉ thấy khu vực quanh lính của bạn đang tấn công.</small></div>`;
   arena.append(root);
   const groups=root.querySelectorAll('.cards');
@@ -129,7 +129,7 @@ const sides=TEAMS.map((team,index)=>{
   for(const id of [0,1,6,2])groups[0].append(buttons[id]);
   for(const id of [3,4,5,7])groups[1].append(buttons[id]);
   const tactic=root.querySelector('.tactic');
-  tactic.prepend(buttons[8]);
+  tactic.append(buttons[8],buttons[9]);
   for(const [enter,leave] of [['pointerenter','pointerleave'],['focus','blur']]){
     buttons[8].addEventListener(enter,()=>{sides[index].previewVolley=true;});
     buttons[8].addEventListener(leave,()=>{sides[index].previewVolley=false;});
@@ -202,7 +202,7 @@ function refresh(side){
   side.selection.textContent=opponent?'':'Bệ '+(side.selected+1)+' · '+(tower?TOWERS[tower.type].name+' cấp '+tower.level:'Bệ trống');
   side.buttons.forEach((button,i)=>{
     const action=ACTIONS[i], cost=actionCost(action,tower);
-    const cooldown=action.kind==='skill'?Math.max(0,side.volleyReady-elapsed):0;
+    const cooldown=action.readyKey?Math.max(0,side[action.readyKey]-elapsed):0;
     button.lastElementChild.textContent=cooldown>0?Math.ceil(cooldown)+' giây':
       cost===null?(tower?'Tối đa':'—'):cost+' vàng';
     button.disabled=mode!=='playing'||opponent||cost===null||side.gold<cost||
@@ -478,7 +478,7 @@ function initializeNetwork(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollRoom();});
 }
 function project(x,z,h=0){
-  return {x:426+(x-10)*27-(z-8)*16,y:254+(x-10)*8.5+(z-8)*19-h*25};
+  return {x:426+(x-10)*27-(z-8)*16,y:277+(x-10)*8.5+(z-8)*19-h*25};
 }
 function polygon(g,points,fill,stroke){
   if(!points.length)return;
@@ -940,6 +940,14 @@ function drawUnit(g,side,unit){
   const stride=Math.sin(progress*12+unit.wobble);
   shadow(g,x,z,[.64,.36,.48,.80][unit.type]);
   if(unit.slow>0)ellipse(g,at(0,0,.025),16,5,'#a0e7f590');
+  if(unit.rush>0){
+    const halo=at(0,0,.035);
+    g.beginPath();g.ellipse(halo.x,halo.y,17,6,0,0,Math.PI*2);
+    g.strokeStyle='#ffe4a5a0';g.lineWidth=1.5;g.stroke();
+    for(const lateral of [-.33,.21]){
+      line(g,at(-1.10,lateral,.14),at(-.47,lateral,.14),'#ffe2a4af',1.7);
+    }
+  }
   if(unit.type===0)drawScout(g,at,team,stride,unit.hit>0);
   else if(unit.type===3)drawSiege(g,at,team,progress*3,unit.hit>0);
   else drawFootSoldier(g,at,team,stride,unit.hit>0,unit.type===2);

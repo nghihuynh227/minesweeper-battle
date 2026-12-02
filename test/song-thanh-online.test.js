@@ -128,3 +128,25 @@ test('Frost, siege and Arrow Volley interact with the match economy and base hea
   assert.equal(unguarded.sides[1].hp,4);
   assert.equal(unguarded.sides[0].stats.breaches,2);
 });
+
+test('War Horn boosts only troops already deployed and respects the cooldown',()=>{
+  const {createMatch,command,simulate,unitSpeed,RUSH}=require('../song-thanh-simulation');
+  const match=createMatch();
+  const [blue,red]=match.sides;
+  assert.equal(command(match,0,9,0),false);
+  assert.equal(blue.gold,180);
+  assert.equal(command(match,0,3,0),true);
+  assert.equal(command(match,1,3,0),true);
+  assert.equal(command(match,0,9,0),true);
+  assert.equal(blue.gold,180-TROOPS[0].cost-RUSH.cost);
+  assert.equal(unitSpeed(red.units[0]),TROOPS[0].speed*RUSH.multiplier);
+  assert.equal(unitSpeed(blue.units[0]),TROOPS[0].speed);
+  for(let i=0;i<24;i++)simulate(match,1/60);
+  assert.equal(command(match,0,4,0),true);
+  assert.equal(red.units[1].rush,0);
+  assert.equal(command(match,0,9,0),false);
+  for(let i=0;i<360;i++)simulate(match,1/60);
+  assert.equal(unitSpeed(red.units[0]),TROOPS[0].speed);
+  assert.ok(match.elapsed<blue.rushReady);
+  assert.equal(command(match,0,9,0),false);
+});
