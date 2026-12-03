@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10151e"><title>Arcade Online · Mine Games</title><link rel="stylesheet" href="/arcade.css"></head>
+<body><header><a class="logo" href="/">MINE<span>GAMES</span></a><nav><a href="/">Minesweeper</a><a href="/tank">Tank Battle</a><a href="/crownward-siege">Crownward Siege</a></nav></header>
+<main><section class="intro"><span class="eyebrow">BROWSER ARCADE · ONLINE</span><h1>Chọn game.<br><em>Mời bạn vào trận.</em></h1><p>Ba game mới, chơi ngay trên trình duyệt. Tạo phòng và chia sẻ link.</p><label>Nickname <input id="name" maxlength="18" placeholder="Player"></label></section>
+<section class="lobby">
+<div class="cards">
+<button class="card active" data-game="pong"><small>01 · 1 VS 1</small><i>◒</i><b>Neon Rally</b><span>Đấu bóng bàn</span></button>
+<button class="card" data-game="snake"><small>02 · 1 VS 1</small><i>▦</i><b>Grid Clash</b><span>Đấu rắn sinh tồn</span></button>
+<button class="card" data-game="meteor"><small>03 · CO-OP</small><i>✦</i><b>Starfall</b><span>Bắn thiên thạch cùng nhau</span></button>
+</div>
+<aside><small class="eyebrow">PHÒNG GAME</small><button id="create" class="primary">Tạo phòng mới <span>↗</span></button><div class="or">hoặc nhập mã</div><div class="join"><input id="code" maxlength="6" placeholder="MÃ PHÒNG"><button id="join">Vào</button></div><p id="notice" role="status">Chọn game rồi tạo phòng. Link mời sẽ hiện tại đây.</p><input id="link" readonly hidden><button id="copy" hidden>Sao chép link mời</button></aside>
+</section>
+<section id="match" hidden><div class="matchhead"><div><span id="statusdot"></span><b id="title">ĐANG CHỜ</b><small id="room"></small></div><button id="leave">Rời phòng</button></div><div class="screen"><canvas id="board" width="960" height="540"></canvas><div id="wait">Đang chờ người chơi thứ hai…</div></div><div class="help"><span id="controls">W / S hoặc ↑ / ↓</span><span id="players"></span></div><div class="touchpad"><button data-key="ArrowLeft">←</button><button data-key="ArrowUp">↑</button><button data-key="ArrowDown">↓</button><button data-key="ArrowRight">→</button><button data-key="Space">BẮN</button></div></section>
+<footer>MORE GAMES · <a href="/">Minesweeper</a> · <a href="/tank">Tank Battle</a> · <a href="/crownward-siege">Crownward Siege</a></footer></main><script src="/arcade.js"></script></body></html>
