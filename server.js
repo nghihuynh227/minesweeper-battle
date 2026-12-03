@@ -12,6 +12,10 @@ function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/
 const server=http.createServer(async(req,res)=>{try{let u=new URL(req.url,'http://localhost');
 if (u.pathname === '/arcade-api') return await require('./arcade-online')(req,res);
 if (u.pathname === '/game-themes.css') { res.writeHead(200, {'Content-Type':'text/css; charset=utf-8','Cache-Control':'public, max-age=3600'}); return res.end(fs.readFileSync(__dirname+'/game-themes.css','utf8')); }
+if (u.pathname === '/playgrid-hero.webp') {
+  res.writeHead(200, {'Content-Type':'image/webp','Cache-Control':'public, max-age=86400'});
+  return res.end(fs.readFileSync(__dirname+'/playgrid-hero.webp'));
+}
 if (u.pathname === '/arcade') { res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}); return res.end(fs.readFileSync(__dirname+'/arcade.html')); }
 if (u.pathname === '/arcade.js' || u.pathname === '/arcade.css') { let f=u.pathname==='/arcade.js'?'arcade.js':'arcade.css'; res.writeHead(200, {'Content-Type':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-cache'}); return res.end(fs.readFileSync(__dirname+'/'+f)); }
 if (u.pathname === '/song-thanh-api') return await require('./song-thanh-online')(req,res);

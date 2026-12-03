@@ -1,14 +1,68 @@
 <!doctype html>
-<html lang="vi" class="theme-arcade"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10151e"><title>PlayGrid Arcade · Online</title><link rel="stylesheet" href="/arcade.css"><link rel="stylesheet" href="/game-themes.css"></head>
-<body><header><a class="logo" href="/">PLAY<span>GRID</span></a><nav><a href="/">Minesweeper</a><a href="/tank">Tank Battle</a><a href="/crownward-siege">Crownward Siege</a></nav></header>
-<main><section class="intro"><span class="eyebrow">BROWSER ARCADE · ONLINE</span><h1>Chọn game.<br><em>Mời bạn vào trận.</em></h1><p>Ba game mới, chơi ngay trên trình duyệt. Tạo phòng và chia sẻ link.</p><label>Nickname <input id="name" maxlength="18" placeholder="Player"></label></section>
-<section class="lobby">
-<div class="cards">
-<button class="card active" data-game="pong"><small>01 · 1 VS 1</small><i>◒</i><b>Neon Rally</b><span>Đấu bóng bàn</span></button>
-<button class="card" data-game="snake"><small>02 · 1 VS 1</small><i>▦</i><b>Grid Clash</b><span>Đấu rắn sinh tồn</span></button>
-<button class="card" data-game="meteor"><small>03 · CO-OP</small><i>✦</i><b>Starfall</b><span>Bắn thiên thạch cùng nhau</span></button>
-</div>
-<aside><small class="eyebrow">PHÒNG GAME</small><button id="create" class="primary">Tạo phòng mới <span>↗</span></button><div class="or">hoặc nhập mã</div><div class="join"><input id="code" maxlength="6" placeholder="MÃ PHÒNG"><button id="join">Vào</button></div><p id="notice" role="status">Chọn game rồi tạo phòng. Link mời sẽ hiện tại đây.</p><input id="link" readonly hidden><button id="copy" hidden>Sao chép link mời</button></aside>
-</section>
-<section id="match" hidden><div class="matchhead"><div><span id="statusdot"></span><b id="title">ĐANG CHỜ</b><small id="room"></small></div><button id="leave">Rời phòng</button></div><div class="screen"><canvas id="board" width="960" height="540"></canvas><div id="wait">Đang chờ người chơi thứ hai…</div></div><div class="help"><span id="controls">W / S hoặc ↑ / ↓</span><span id="players"></span></div><div class="touchpad"><button data-key="ArrowLeft">←</button><button data-key="ArrowUp">↑</button><button data-key="ArrowDown">↓</button><button data-key="ArrowRight">→</button><button data-key="Space">BẮN</button></div></section>
-<footer>MORE GAMES · <a href="/">Minesweeper</a> · <a href="/tank">Tank Battle</a> · <a href="/crownward-siege">Crownward Siege</a></footer></main><script src="/arcade.js"></script></body></html>
+<html lang="vi" class="theme-arcade">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11101b">
+<title>PlayGrid Arcade · Sảnh game</title>
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/game-themes.css">
+</head>
+<body class="playgrid">
+<header>
+  <a class="logo" href="/arcade" aria-label="Trang chủ PlayGrid Arcade"><span class="logo-mark" aria-hidden="true">✦</span>PLAY<span>GRID</span></a>
+  <nav aria-label="Điều hướng"><a href="/arcade" aria-current="page">Sảnh game</a><a href="/minesweeper">Minesweeper</a><a href="/tank">Tank Battle</a></nav>
+</header>
+<main>
+  <div id="lobby-content">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow"><span aria-hidden="true"></span> PHÒNG MÁY TRỰC TUYẾN</p>
+      <h1 id="hero-title">PLAYGRID<br><em>ARCADE</em></h1>
+      <p>Chọn game, tạo phòng và gửi link cho bạn bè.</p>
+      <a class="hero-action" href="#games">Mở tủ game</a>
+    </section>
+    <section class="lobby" id="games" aria-labelledby="games-title">
+      <div class="catalog">
+        <h2 id="games-title">Tủ game</h2>
+        <p class="catalog-count">7 trò chơi</p>
+        <div class="cards">
+          <button type="button" class="card active" data-game="pong" aria-pressed="true"><span class="game-icon pong" aria-hidden="true"></span><span class="card-label"><b>Neon Rally</b><small>Đấu bóng bàn · 1v1</small></span></button>
+          <button type="button" class="card" data-game="snake" aria-pressed="false"><span class="game-icon snake" aria-hidden="true"></span><span class="card-label"><b>Grid Clash</b><small>Đấu rắn · 1v1</small></span></button>
+          <button type="button" class="card" data-game="meteor" aria-pressed="false"><span class="game-icon meteor" aria-hidden="true"></span><span class="card-label"><b>Starfall</b><small>Bắn thiên thạch · Co-op</small></span></button>
+          <a class="game-link" href="/minesweeper"><span class="game-icon mine" aria-hidden="true"></span><span class="card-label"><b>Minesweeper Battle</b><small>Dò mìn · 1v1</small></span></a>
+          <a class="game-link" href="/tank"><span class="game-icon tank-cover" aria-hidden="true"></span><span class="card-label"><b>Tank Battle</b><small>Đấu xe tăng · 1v1</small></span></a>
+          <a class="game-link" href="/crownward-siege"><span class="game-icon castle" aria-hidden="true"></span><span class="card-label"><b>Crownward Siege</b><small>Công thủ thành · 1v1</small></span></a>
+          <a class="game-link" href="https://metal-slug-3-render.onrender.com/"><span class="game-icon harbor" aria-hidden="true"></span><span class="card-label"><b>Tidebreak Co-op</b><small>Chạy bắn · Co-op</small></span></a>
+        </div>
+      </div>
+      <aside class="room-panel" id="room-panel" aria-labelledby="room-title">
+        <h2 id="room-title">Phòng chơi</h2>
+        <p class="room-selection" id="room-selection">Neon Rally</p>
+        <label for="name">Tên hiển thị</label>
+        <input id="name" maxlength="18" placeholder="Player" autocomplete="nickname">
+        <button id="create" class="primary" type="button">Tạo phòng mới</button>
+        <div class="or">hoặc vào phòng bằng mã</div>
+        <form class="join" id="join-form">
+          <input id="code" aria-label="Mã phòng" maxlength="6" placeholder="MÃ PHÒNG" autocomplete="off" spellcheck="false">
+          <button id="join" type="submit">Vào</button>
+        </form>
+        <p id="notice" role="status">Chọn một trong ba game đầu để tạo phòng tại đây.</p>
+      </aside>
+    </section>
+  </div>
+  <section id="match" aria-labelledby="title" hidden>
+    <div class="matchhead"><div><span id="statusdot"></span><b id="title" tabindex="-1">ĐANG CHỜ</b><small id="room"></small></div><button id="leave" type="button">Rời phòng</button></div>
+    <div class="invite">
+      <div id="match-notice"></div>
+      <label for="link">Link mời bạn bè</label>
+      <div><input id="link" readonly hidden><button id="copy" type="button" hidden>Sao chép link mời</button></div>
+    </div>
+    <div class="screen"><canvas id="board" width="960" height="540"></canvas><div id="wait" role="status">Đang chờ người chơi thứ hai…</div></div>
+    <div class="help"><span id="controls">W / S hoặc ↑ / ↓</span><span id="players"></span></div>
+    <div class="touchpad" aria-label="Điều khiển cảm ứng"><button data-key="ArrowLeft" aria-label="Trái">←</button><button data-key="ArrowUp" aria-label="Lên">↑</button><button data-key="ArrowDown" aria-label="Xuống">↓</button><button data-key="ArrowRight" aria-label="Phải">→</button><button data-key="Space">Bắn</button></div>
+  </section>
+  <footer><a href="/arcade">PlayGrid Arcade</a></footer>
+</main>
+<script src="/arcade.js"></script>
+</body>
+</html>
