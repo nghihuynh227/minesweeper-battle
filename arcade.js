@@ -1,7 +1,7 @@
 "use strict";
 const $=s=>document.querySelector(s),canvas=$("#board"),ctx=canvas.getContext("2d");
 const info={pong:{title:"NEON RALLY",controls:"W / S hoặc ↑ / ↓ để đỡ bóng"},snake:{title:"GRID CLASH",controls:"WASD hoặc phím mũi tên để đổi hướng"},meteor:{title:"STARFALL",controls:"WASD / phím mũi tên di chuyển · Space bắn"}};
-let game="pong",room="",token="",seat=-1,playing=false,state=null,keys=new Set();
+let game=new URLSearchParams(location.search).get("game")||"pong",room="",token="",seat=-1,playing=false,state=null,keys=new Set();if(!info[game])game="pong";document.querySelectorAll(".card").forEach(c=>c.classList.toggle("active",c.dataset.game===game));
 function notice(t){$("#notice").textContent=t}
 document.querySelectorAll(".card").forEach(b=>b.onclick=()=>{game=b.dataset.game;document.querySelectorAll(".card").forEach(x=>x.classList.toggle("active",x===b))});
 async function api(action,data={}){const r=await fetch("/arcade-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data})});const d=await r.json();if(!r.ok)throw Error(d.error||"Máy chủ không phản hồi");return d}
