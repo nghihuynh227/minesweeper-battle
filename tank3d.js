@@ -46,7 +46,8 @@ export function create(canvas){
 const context=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
 if(!context)return null;
 const renderer=new T.WebGLRenderer({canvas,context});
-renderer.setSize(canvas.width,canvas.height,false);
+const pixelWidth=Math.max(360,Math.round(canvas.width*.72)),pixelHeight=Math.max(280,Math.round(canvas.height*.72));
+renderer.setSize(pixelWidth,pixelHeight,false);
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.0;

@@ -11,6 +11,7 @@ function expire(r){if(r.start&&!r.end&&Date.now()>r.start+900000){let a=r.player
 function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))}
 const server=http.createServer(async(req,res)=>{try{let u=new URL(req.url,'http://localhost');
 if (u.pathname === '/arcade-api') return await require('./arcade-online')(req,res);
+if (u.pathname === '/pixel3d.css') { res.writeHead(200, {'Content-Type':'text/css; charset=utf-8','Cache-Control':'public, max-age=3600'}); return res.end(fs.readFileSync(__dirname+'/pixel3d.css','utf8')); }
 if (u.pathname === '/arcade') { res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}); return res.end(fs.readFileSync(__dirname+'/arcade.html')); }
 if (u.pathname === '/arcade.js' || u.pathname === '/arcade.css') { let f=u.pathname==='/arcade.js'?'arcade.js':'arcade.css'; res.writeHead(200, {'Content-Type':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-cache'}); return res.end(fs.readFileSync(__dirname+'/'+f)); }
 if (u.pathname === '/song-thanh-api') return await require('./song-thanh-online')(req,res);
