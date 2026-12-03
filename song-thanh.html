@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" class="theme-siege">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -22,7 +22,7 @@
 @media(max-width:870px){.tactic{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.tactic .action{min-width:0;padding-right:5px}.tactic small{display:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<link rel="stylesheet" href="/pixel3d.css"></head>
+<link rel="stylesheet" href="/game-themes.css"></head>
 <body>
 <main class="shell">
 <header class="top">
@@ -140,6 +140,8 @@ const sides=TEAMS.map((team,index)=>{
     buttons[8].addEventListener(leave,()=>{sides[index].previewVolley=false;});
   }
   const canvas=root.querySelector('canvas');
+  canvas.width=Math.round(W*.82);canvas.height=Math.round(H*.82);
+  const ctx=canvas.getContext('2d',{alpha:false});ctx.scale(canvas.width/W,canvas.height/H);
   canvas.addEventListener('pointerdown',event=>{
     if(mode!=='playing'||!canControl(index))return;
     const rect=canvas.getBoundingClientRect();
@@ -161,7 +163,7 @@ const sides=TEAMS.map((team,index)=>{
     }
     refresh(sides[index]);
   });
-  return {root,canvas,commands:root.querySelector('.commands'),intel:root.querySelector('.intel:not(.ai-status)'),aiStatus:root.querySelector('.ai-status'),wallet:root.querySelector('.wallet'),fieldLabel:root.querySelector('.field-label'),label:root.querySelector('.faction small'),ctx:canvas.getContext('2d',{alpha:false}),buttons,team,
+  return {root,canvas,commands:root.querySelector('.commands'),intel:root.querySelector('.intel:not(.ai-status)'),aiStatus:root.querySelector('.ai-status'),wallet:root.querySelector('.wallet'),fieldLabel:root.querySelector('.field-label'),label:root.querySelector('.faction small'),ctx,buttons,team,
     hearts:root.querySelector('.hearts'),hpText:root.querySelector('.hp'),money:root.querySelector('.money'),incomeLabel:root.querySelector('.wallet .income'),
     selection:root.querySelector('.selection span'),notice:root.querySelector('.notice')};
 });
@@ -511,7 +513,7 @@ function initializeNetwork(){
       if(mode==='menu'&&!auth)networkError(error.status?error.message:'Không thể khôi phục phòng. Hãy thử vào phòng lại.');
     });
   }
-  setInterval(pollRoom,140);
+  setInterval(pollRoom,100);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollRoom();});
 }
 function project(x,z,h=0){
@@ -1383,7 +1385,7 @@ reset();
 for(const side of sides)side.landscape=landscape(side);
 setMode('menu');
 initializeNetwork();
-let previous=null, accumulator=0, nextUpdate=0, lastIdleMode=null, lastFrameVersion=null;
+let previous=null, accumulator=0, nextUpdate=0, lastIdleMode=null, lastFrameVersion=null,lastDrawAt=0;
 let visualLead=0;
 const step=1/60;
 function frame(now){
@@ -1410,8 +1412,10 @@ function frame(now){
     nextUpdate=0;
   }
   visualLead=online?.phase==='playing'?Math.max(0,Math.min(.15,(now-receivedAt)/1000)):0;
-  if(mode==='playing'||online?.phase==='playing'||lastIdleMode!==mode||lastFrameVersion!==online?.version){
-    sides.forEach(render);
+  const active=mode==='playing'||online?.phase==='playing';
+  const dirty=lastIdleMode!==mode||lastFrameVersion!==online?.version;
+  if((active&&now-lastDrawAt>=20)||(!active&&dirty)){
+    sides.forEach(render);lastDrawAt=now;
   }
   lastIdleMode=mode;
   lastFrameVersion=online?.version;
