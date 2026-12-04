@@ -47,6 +47,12 @@
   .status{display:flex;padding:8px}
   .orders{grid-template-columns:1fr 1fr}
 }
+ .variant-field,.route-tool{display:grid;gap:5px;color:#ead9ae;font-size:12px}
+ .variant-field select,.route-tool select{min-width:0;min-height:40px;border:1px solid #526a73;border-radius:6px;background:#182833;color:#f7edd5;font:inherit;padding:5px}
+ .variant-field small,.route-tool small{font-size:11px;color:#b7c9d2;line-height:1.45}
+ .route-tool{grid-template-columns:max-content minmax(0,1fr);align-items:center;margin:0 0 7px}
+ .route-tool small{grid-column:1/-1}
+ .route-tool select:focus-visible,.variant-field select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </style>
 <link rel="stylesheet" href="/game-themes.css"></head>
 <body>
@@ -68,6 +74,10 @@
       <p>Tạo phòng và gửi link mời cho bạn, hoặc nhập mã phòng để tham gia.</p>
       <div class="room-fields">
         <label>Tên người chơi<input id="player-name" maxlength="20" autocomplete="nickname" placeholder="Tên của bạn"></label>
+        <label class="variant-field">Chế độ tạo phòng hoặc đấu tập
+          <select id="match-variant"><option value="classic">Cổ điển · Ironwater Valley</option><option value="twin">Twin Fronts · Hai đường công thành</option></select>
+          <small id="variant-note">Một đường qua ba cây cầu và Đèo Đông.</small>
+        </label>
         <button class="primary" id="create-room">Tạo phòng online</button>
         <form class="join-row" id="join-form">
           <label>Mã phòng<input id="room-code" maxlength="8" autocomplete="off" spellcheck="false" required placeholder="VD: a1b2c3d4"></label>
@@ -78,7 +88,7 @@
       <button class="close" id="local-game">Hai người cùng máy</button>
     </div>
     <div id="network-room" hidden>
-      <p id="room-status"></p>
+      <p id="room-status"></p><p id="room-mode"></p>
       <div class="room-seats">
         <div class="room-seat"><small>THÀNH LAM</small><strong id="seat-lam"></strong><small id="ready-lam"></small></div>
         <div class="room-seat"><small>THÀNH ĐỎ</small><strong id="seat-do"></strong><small id="ready-do"></small></div>
@@ -100,13 +110,13 @@
     <div class="modal-actions"><button class="primary" id="primary">Bắt đầu trận</button><button class="close" id="restart" hidden>Chơi lại</button><button class="close" id="exit-result" hidden>Rời phòng</button></div>
   </section>
 </div>
-<script src="/song-thanh-simulation.js?v=war-room-2"></script>
+<script src="/song-thanh-simulation.js?v=twin-fronts-3"></script>
 <script>
 'use strict';
 
 const W=1100,H=668;
 const GAME_PATH='/crownward-siege';
-const {MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,opponentView,unitPosition,mineHealth,towerHealth,towerRange,villageIncome,createMatch,actionCost,createPracticeBot,stepPracticeBot}=SongThanh;
+const {MAP,CROSSINGS,ROUTE,SHORTCUT,CLASSIC,TWIN,SHORTCUT_HP,routeHp,roads,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,opponentView,unitPosition,mineHealth,towerHealth,towerRange,villageIncome,createMatch,actionCost,createPracticeBot,stepPracticeBot}=SongThanh;
 const TEAMS=[
   {name:'Thành Lam',color:'#78cfff',light:'#b4e9ff',dark:'#275d91',className:'blue',previous:'KeyA',next:'KeyD',keys:'QWEZXCVFRTGY',move:'A / D'},
   {name:'Thành Đỏ',color:'#ff9178',light:'#ffd5a1',dark:'#993f42',className:'red',previous:'ArrowLeft',next:'ArrowRight',keys:'JKLBNMHPIUOS',move:'← / →'}
@@ -139,7 +149,10 @@ const exitResult=byId('exit-result');
 const readyRoom=byId('ready-room');
 const playerName=byId('player-name');
 const roomCode=byId('room-code');
-const roomStatus=byId('room-status');
+const roomStatus=byId('room-status'),variantSelect=byId('match-variant'),variantNote=byId('variant-note');
+const SHORTER=Math.round(100*(1-roads[1].length/roads[0].length));
+const routeTradeoff='Đường tắt ngắn hơn '+SHORTER+'%, lính xuất phát với '+Math.round(SHORTCUT_HP*100)+'% máu.';
+variantSelect.onchange=()=>setText(variantNote,variantSelect.value===TWIN?routeTradeoff:'Một đường qua ba cây cầu và Đèo Đông.');
 const seatNames=[byId('seat-lam'),byId('seat-do')];
 const seatReady=[byId('ready-lam'),byId('ready-do')];
 const sides=TEAMS.map((team,index)=>{
@@ -153,11 +166,21 @@ const sides=TEAMS.map((team,index)=>{
     <select class="pad-select" aria-label="Chọn bệ xây dựng của ${team.name}">${PADS.map((_,slot)=>'<option value="'+slot+'">Bệ '+(slot+1)+(GATES.some(gate=>gate.slot===slot)?' · Có vị trí cổng':'')+'</option>').join('')}</select>
     <button type="button" data-pad-step="1" aria-label="Bệ tiếp theo">›</button>
     <div class="selection"><strong class="pad-summary" aria-live="polite"></strong><small class="pad-detail"></small><progress hidden aria-label="Độ bền công trình"></progress></div>
-  </div><p class="siege-scout"><span>Quân ta đang tiến: <strong class="outbound"></strong></span><span>Địch trong thành: <strong class="inbound"></strong></span></p><div class="orders"><div><h3>Phòng thủ</h3><div class="cards"></div></div><div><h3>Gửi sang đối thủ</h3><div class="cards"></div></div></div><div class="tactic"></div></div>
+  </div><p class="siege-scout"><span>Quân ta đang tiến: <strong class="outbound"></strong></span><span>Địch trong thành: <strong class="inbound"></strong></span></p>
+  <label class="route-tool" hidden>Tuyến gửi lính
+    <select class="road-select" aria-label="Chọn tuyến gửi lính"><option value="0">Đường chính · đủ máu</option><option value="1">Đường tắt · quãng đường ngắn</option></select>
+    <small class="road-hint"></small>
+  </label><div class="orders"><div><h3>Phòng thủ</h3><div class="cards"></div></div><div><h3>Gửi sang đối thủ</h3><div class="cards"></div></div></div><div class="tactic"></div></div>
   <div class="intel ai-status" hidden><strong>Đối thủ máy</strong><small>AI tự xây phòng thủ và gửi lính.</small></div>
   <div class="intel" hidden><strong>Tầm nhìn giới hạn</strong><small>Chỉ thấy khu vực quanh lính của bạn đang tấn công.</small></div>`;
   arena.append(root);
-  const padSelect=root.querySelector('.pad-select');
+  const padSelect=root.querySelector('.pad-select'),roadSelect=root.querySelector('.road-select');
+  roadSelect.onchange=()=>{
+    if(mode==='playing'&&canControl(index)){
+      sides[index].sendRoute=Number(roadSelect.value);
+      refresh(sides[index]);
+    }
+  };
   const padSteps=[...root.querySelectorAll('[data-pad-step]')];
   padSelect.addEventListener('change',()=>selectPad(index,Number(padSelect.value)));
   for(const button of padSteps){
@@ -207,13 +230,13 @@ const sides=TEAMS.map((team,index)=>{
   });
   return {root,canvas,commands:root.querySelector('.commands'),intel:root.querySelector('.intel:not(.ai-status)'),aiStatus:root.querySelector('.ai-status'),wallet:root.querySelector('.wallet'),fieldLabel:root.querySelector('.field-label'),label:root.querySelector('.faction small'),ctx,buttons,team,
     hearts:root.querySelector('.hearts'),hpText:root.querySelector('.hp'),money:root.querySelector('.money'),incomeLabel:root.querySelector('.wallet .income'),
-    padSelect,padSteps,selection:root.querySelector('.pad-summary'),padDetail:root.querySelector('.pad-detail'),
+    padSelect,padSteps,roadSelect,roadPanel:root.querySelector('.route-tool'),roadHint:root.querySelector('.road-hint'),sendRoute:0,selection:root.querySelector('.pad-summary'),padDetail:root.querySelector('.pad-detail'),
     padHealth:root.querySelector('progress'),outbound:root.querySelector('.outbound'),inbound:root.querySelector('.inbound'),notice:root.querySelector('.notice')};
 });
 
 let mode='menu', elapsed=0, winner=null, match=null;
 let auth=null, online=null, receivedAt=0;
-let practice=false,bot=null,mobileSide=0,practiceIntel=null,nextPracticeIntel=0;
+let practice=false,bot=null,mobileSide=0,practiceIntel=null,nextPracticeIntel=0,localVariant=CLASSIC,activeVariant=CLASSIC;
 function selectPad(index,slot){
   if(mode!=='playing'||!canControl(index)||!Number.isInteger(slot)||!PADS[slot])return;
   sides[index].selected=slot;
@@ -237,8 +260,8 @@ function canControl(index){
   return auth?online?.you===index:!practice||index===0;
 }
 function reset(){
-  for(const side of sides){side.selected=0;side.previewVolley=false;}
-  match=createMatch();
+  for(const side of sides){side.selected=0;side.previewVolley=false;side.sendRoute=0;}
+  match=createMatch(localVariant);
   bot=practice?createPracticeBot():null;
   practiceIntel=null;
   nextPracticeIntel=0;
@@ -250,6 +273,7 @@ function reset(){
 function applyMatch(current){
   elapsed=current.elapsed;
   winner=current.winner;
+  activeVariant=current.variant??CLASSIC;
   for(const [index,side] of sides.entries()){
     const raw=current.sides[index];
     if(practice&&!auth&&index===1&&(!practiceIntel||elapsed>=nextPracticeIntel)){
@@ -291,6 +315,10 @@ function refresh(side){
   side.aiStatus.hidden=!ai;
   side.intel.hidden=!opponent;
   if(opponent||ai)return;
+  side.roadPanel.hidden=activeVariant!==TWIN;
+  side.roadSelect.disabled=mode!=='playing';
+  if(side.roadSelect.value!==String(side.sendRoute))side.roadSelect.value=String(side.sendRoute);
+  setText(side.roadHint,(side.sendRoute?'Đang chọn đường nét đứt. ':'Đang chọn đường đất chính. ')+routeTradeoff);
   setText(side.money,side.gold===null?'':String(side.gold));
   setText(side.incomeLabel,'+'+villageIncome(side)+' / giây');
   const slot=String(side.selected);
@@ -327,12 +355,12 @@ function refresh(side){
 }
 function command(index,id){
   if(mode!=='playing'||!canControl(index))return;
-  const slot=sides[index].selected;
+  const {selected:slot,sendRoute}=sides[index];
   if(auth){
-    queueCommand(id,slot);
+    queueCommand(id,slot,sendRoute);
     return;
   }
-  SongThanh.command(match,index,id,slot);
+  SongThanh.command(match,index,id,slot,sendRoute);
   applyMatch(match);
   sides.forEach(refresh);
 }
@@ -356,7 +384,7 @@ function setMode(next){
   if(next==='menu')networkTitle.textContent='Đấu online';
   if(next==='intro'||next==='help'){
     title.textContent=next==='intro'?(practice?'Đấu với máy':'Hai người cùng máy'):'Cách chơi';
-    message.textContent='Xây tháp, mỏ vàng và cổng gỗ để giữ làng. Gửi lính sang phá tháp, phá cổng, cướp mỏ và đánh nhà chính có 6 máu.';
+    message.textContent='Xây tháp, mỏ vàng và cổng gỗ để giữ làng. Gửi lính sang phá tháp, cướp mỏ và đánh nhà chính có 6 máu.'+(activeVariant===TWIN?' Twin Fronts: '+routeTradeoff:'');
     mouse.textContent=auth?'Bấm bệ và nút thao tác hoặc dùng phím của đội mình. Trận vẫn chạy khi mở hướng dẫn.':
       practice?'Bạn điều khiển Thành Lam. Máy tự điều khiển Thành Đỏ.':
       'Có thể bấm vào bệ và nút thao tác. Hai người dùng phím riêng để chơi đồng thời.';
@@ -442,6 +470,7 @@ async function api(action,details={}){
 function updateRoom(){
   const self=online.players[online.you];
   networkTitle.textContent='Phòng '+online.code.toUpperCase();
+  setText(byId('room-mode'),online.match.variant===TWIN?'Twin Fronts · Hai đường công thành':'Cổ điển · Ironwater Valley');
   const counting=online.phase==='countdown';
   roomStatus.textContent=counting?'Bắt đầu sau '+Math.max(1,Math.ceil(online.countdown/1000))+' giây':
     online.players.every(Boolean)?'Cả hai người bấm Sẵn sàng để bắt đầu.':'Đang chờ đối thủ vào phòng.';
@@ -457,7 +486,7 @@ function useState(state){
   if(online&&state.version<=online.version)return;
   const newRound=!online||online.round!==state.round;
   if(newRound){
-    for(const side of sides){side.selected=0;side.previewVolley=false;}
+    for(const side of sides){side.selected=0;side.previewVolley=false;side.sendRoute=0;}
     sequence=state.commandSeq;
   }else sequence=Math.max(sequence,state.commandSeq);
   online=state;
@@ -496,7 +525,7 @@ async function enterRoom(action){
     const name=playerName.value.trim(),code=roomCode.value.trim().toLowerCase();
     const saved=getSaved();
     try{localStorage.setItem('songThanhName',name);}catch{}
-    rememberRoom(await api(action,{name,code,token:saved?.code===code?saved.token:undefined}));
+    rememberRoom(await api(action,{name,code,variant:variantSelect.value,token:saved?.code===code?saved.token:undefined}));
   }catch(error){
     networkError(error.status?error.message:'Không kết nối được máy chủ. Thử lại.');
   }finally{
@@ -508,6 +537,7 @@ function backToMenu(text=''){
   auth=null;
   online=null;
   practice=false;
+  localVariant=CLASSIC;
   actionOwner=null;
   try{sessionStorage.removeItem(roomStorageKey);}catch{}
   history.replaceState(null,'',GAME_PATH);
@@ -535,12 +565,12 @@ async function roomAction(action){
     if(mode==='room')updateRoom();
   }
 }
-function queueCommand(id,slot){
+function queueCommand(id,slot,route){
   const owner=auth, round=online.round, seq=++sequence;
   commandTail=commandTail.then(async()=>{
     if(auth!==owner||online.round!==round||online.phase!=='playing')return;
     try{
-      const data=await api('command',{...owner,round,seq,id,slot});
+      const data=await api('command',{...owner,round,seq,id,slot,route});
       if(auth===owner)useState(data.state);
     }catch(error){
       if(auth===owner)showRoomError(error);
@@ -574,6 +604,7 @@ byId('create-room').onclick=()=>enterRoom('create');
 byId('join-form').onsubmit=event=>{event.preventDefault();enterRoom('join');};
 function startLocal(versusAI){
   practice=versusAI;
+  localVariant=variantSelect.value;
   networkError('');
   reset();
   setMode('intro');
@@ -802,9 +833,9 @@ function random(seed){
     return seed/4294967296;
   };
 }
-function pathDistance(x,z){
+function pathDistance(x,z,variant){
   let closest=Infinity;
-  for(const s of segments){
+  for(const s of (variant===TWIN?twinSegments:segments)){
     const dx=s.endX-s.x,dz=s.endZ-s.z;
     const u=Math.max(0,Math.min(1,((x-s.x)*dx+(z-s.z)*dz)/(s.run*s.run)));
     const a=x-s.x-dx*u,b=z-s.z-dz*u;
@@ -1009,7 +1040,18 @@ function rockyRidge(g,x,z,s){
   line(g,crown,verge[4],'#526c6970',1.6);
 }
 
-function landscape(side){
+const twinSegments=segments.concat(roads[1].segments);
+const forkPath=SHORTCUT.filter(([x])=>x>=5&&x<11.7);
+function roadStroke(g,points,width,color,dash=[]){
+  if(points.length<2)return;
+  g.beginPath();
+  const start=project(...points[0]);g.moveTo(start.x,start.y);
+  for(let i=1;i<points.length;i++){const p=project(...points[i]);g.lineTo(p.x,p.y);}
+  g.lineJoin='round';g.lineCap='round';
+  g.strokeStyle=color;g.lineWidth=width;
+  g.setLineDash(dash);g.stroke();g.setLineDash([]);
+}
+function landscape(side,variant=CLASSIC){
   const out=document.createElement('canvas');
   out.width=W;out.height=H;
   const g=out.getContext('2d');
@@ -1045,6 +1087,12 @@ function landscape(side){
     g.restore();
   }
 
+  if(variant===TWIN){
+    roadStroke(g,forkPath,27,'#5e614c');
+    roadStroke(g,forkPath,22,'#969073');
+    roadStroke(g,forkPath,17,'#b7a684');
+    roadStroke(g,forkPath,3,'#fff0b8',[7,9]);
+  }
   for(const site of CROSSINGS)stoneBridge(g,site);
   for(const field of [[1.25,12.5,3.55,1.55],[1.58,14.32,3.05,1.46],[5.0,15.2,2.85,1.32]])fieldRows(g,...field);
   const decor=[];
@@ -1052,12 +1100,12 @@ function landscape(side){
     [11.0,4.4,.8],[19.4,11.4,1.62],[19.85,12.24,1.42],[20.8,11.81,.91],
     [24.35,3.38,2.2],[26.85,2.45,1.6],[25.5,6.1,1.54],[26.65,7.1,1.17],[27.3,6,.76],[16.93,17.0,1.2],[17.44,18.13,1.3],
      [23.8,20.05,1.36],[24.65,20.9,.98],[30.55,11.9,1.26],[31.0,12.75,.65]]){
-    if(pathDistance(x,z)>1.27&&PADS.every(([px,pz])=>Math.hypot(x-px,z-pz)>1.20))
+    if(pathDistance(x,z,variant)>1.27&&PADS.every(([px,pz])=>Math.hypot(x-px,z-pz)>1.20))
       decor.push({x,z,size,type:'ridge'});
   }
   for(let i=0;i<332;i++){
     const x=.65+rand()*(MAP.width-1.7),z=.7+rand()*(MAP.depth-2.2);
-    if(Math.abs(x-riverCenter(z))<riverWidth(z)+.31||pathDistance(x,z)<1.30||
+    if(Math.abs(x-riverCenter(z))<riverWidth(z)+.31||pathDistance(x,z,variant)<1.30||
       PADS.some(([a,b])=>Math.hypot(x-a,z-b)<1.24)||
       (Math.abs(x-BASE[0])<2.7&&Math.abs(z-BASE[1])<2.35)||
       (x<1.75&&Math.abs(z-3)<2.22)||(x<8.0&&z>12.69&&z<17.05))continue;
@@ -1088,7 +1136,7 @@ function loadMaterials(){
       sample.getContext('2d').drawImage(atlas,(i%2)*tw,(i>>1)*th,tw,th,0,0,tw,th);
       materials.set(name,sample);
     }
-    for(const side of sides)side.landscape=landscape(side);
+    for(const side of sides){side.landscape=landscape(side);side.twinLandscape=null;}
     drawActiveBoards();
   };
   atlas.src='/crownward-materials.webp';
@@ -1290,7 +1338,7 @@ function drawSiege(g,at,team,rotation,flash){
   line(g,at(-.1,.46,.56),at(.13,.46,.56),team.light,2.2);
 }
 function drawUnit(g,side,unit,point){
-  const team=TEAMS[side===sides[0]?1:0], data=TROOPS[unit.type];
+  const team=TEAMS[side===sides[0]?1:0], maxHp=routeHp(unit.type,unit.route);
   const progress=unit.progress+(unit.raidDistance??0);
   const offset=Math.sin(unit.wobble+progress*1.65)*(unit.engaged?.25:.16);
   const x=point.x-point.dz*offset,z=point.z+point.dx*offset;
@@ -1311,10 +1359,10 @@ function drawUnit(g,side,unit,point){
   if(unit.type===0)drawScout(g,at,team,stride,unit.hit>0);
   else if(unit.type===3)drawSiege(g,at,team,progress*3,unit.hit>0);
   else drawFootSoldier(g,at,team,stride,unit.hit>0,unit.type===2);
-  if(unit.hp<data.hp){
+  if(unit.hp<maxHp){
     const label=at(0,0,unit.type===1?1.82:1.55);
     g.fillStyle='#272a29';g.fillRect(label.x-12,label.y,24,3);
-    g.fillStyle=team.color;g.fillRect(label.x-12,label.y,24*Math.max(0,unit.hp/data.hp),3);
+    g.fillStyle=team.color;g.fillRect(label.x-12,label.y,24*Math.max(0,unit.hp/maxHp),3);
   }
 }
 function drawEffect(g,effect){
@@ -1414,7 +1462,11 @@ function drawFog(g,side){
 const rangeCircles=new Map();
 function render(side){
   const g=side.ctx;
-  g.drawImage(side.landscape,0,0);
+  if(activeVariant===TWIN){
+    side.twinLandscape??=landscape(side,TWIN);
+    g.drawImage(side.twinLandscape,0,0);
+    if(canControl(sides.indexOf(side))&&side.sendRoute===1)roadStroke(g,forkPath,4,'#ffef86',[7,9]);
+  }else g.drawImage(side.landscape,0,0);
   const mouth=riverCenter(MAP.depth);
   for(let n=0;n<7;n++){
     const shift=(elapsed*1.42+n*.14)%1;

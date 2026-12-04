@@ -178,3 +178,7 @@ dialog::backdrop { background: #0a0612ce; }
 #result-message { margin: 0; }
 #rematch { min-height: 44px; padding-inline: 18px; font: 800 clamp(.85rem,3vw,1rem)/1.2 var(--display); }
 #rematch:disabled { cursor: default; opacity: .65; }
+
+#mode-fields { display:grid;gap:5px; }
+#game-mode { min-height:44px; width:100%; background:#261932;color:var(--ink);padding:7px 11px;border:1px solid #59456b;border-radius:7px;font:inherit; }
+#mode-help { margin:1px 0 5px; color:var(--muted);font-size:.82rem; }

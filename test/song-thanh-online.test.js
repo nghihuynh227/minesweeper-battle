@@ -300,3 +300,82 @@ test('Fog of war removes undiscovered attack sources, defenses and economy witho
     {type:2,x:.5,z:3,time:.2}
   ]);
 });
+
+test('Twin Fronts offers a shorter weaker route that bypasses the southern gate and can win a real match',()=>{
+  const {createMatch,command,simulate,roads,routeHp,TWIN,CLASSIC,GATE}=require('../song-thanh-simulation');
+  const step=1/60;
+  const classic=createMatch();
+  assert.equal(classic.variant,CLASSIC);
+  assert.equal(command(classic,0,3,0,1),false);
+  assert.equal(classic.sides[0].gold,180);
+  const twin=createMatch(TWIN);
+  const [blue,red]=twin.sides;
+  assert.ok(roads[1].length<roads[0].length*.7);
+  assert.equal(command(twin,0,3,0,'1'),false);
+  assert.equal(command(twin,0,3,0,2),false);
+  assert.equal(command(twin,1,11,3),true);
+  assert.equal(command(twin,0,3,0,0),true);
+  assert.equal(red.units[0].hp,TROOPS[0].hp);
+  for(let i=0;i<18;i++)simulate(twin,step);
+  assert.equal(command(twin,0,3,0,1),true);
+  assert.equal(red.units[1].route,1);
+  assert.equal(red.units[1].hp,routeHp(0,1));
+  assert.notEqual(red.units[0].hp,red.units[1].hp);
+  for(let i=0;i<13*60;i++)simulate(twin,step);
+  const gate=red.gates[1];
+  assert.ok(gate.hp<GATE.hp,'classic scout reached the southern gate');
+  assert.equal(red.hp,6);
+  for(let i=0;i<4*60;i++)simulate(twin,step);
+  assert.equal(red.hp,5,'shortcut scout reached the base first');
+
+  const finish=createMatch(TWIN);
+  finish.sides[0].gold=1000;
+  for(let i=0;i<3;i++){
+    assert.equal(command(finish,0,7,0,1),true);
+    for(let tick=0;tick<18;tick++)simulate(finish,step);
+  }
+  for(let tick=0;tick<38*60&&!finish.ended;tick++)simulate(finish,step);
+  assert.equal(finish.ended,true);
+  assert.equal(finish.winner,0);
+  assert.equal(finish.sides[1].hp,0);
+  assert.equal(blue.stats.breaches,1);
+});
+
+test('Twin Fronts practice AI sends units down both roads',()=>{
+  const {createMatch,createPracticeBot,stepPracticeBot,simulate,TWIN}=require('../song-thanh-simulation');
+  const m=createMatch(TWIN), bot=createPracticeBot();
+  for(let i=0;i<13*60;i++){stepPracticeBot(m,bot);simulate(m,1/60);}
+  assert.deepEqual([...new Set(m.sides[0].units.map(unit=>unit.route))].sort(),[0,1]);
+  assert.ok(m.sides[1].stats.built>=1);
+});
+
+test('Online room variant is chosen by the host and both clients see the server-authoritative route',async t=>{
+  const {TWIN,routeHp}=require('../song-thanh-simulation');
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const server=http.createServer(online);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve())));
+  const api=async(action,fields={})=>{
+    const res=await fetch('http://127.0.0.1:'+server.address().port,{method:'POST',body:JSON.stringify({action,...fields})});
+    assert.equal(res.status,200);
+    return res.json();
+  };
+  const host=await api('create',{variant:TWIN});
+  const {code,round}=host.state;
+  const guest=await api('join',{code,variant:'classic'});
+  assert.equal(host.state.match.variant,TWIN);
+  assert.equal(guest.state.match.variant,TWIN);
+  const blue={code,token:host.token,round},red={code,token:guest.token,round};
+  await api('ready',blue);
+  await api('ready',red);
+  now+=3000;
+  const invalid=await api('command',{...blue,seq:0,id:3,slot:0,route:99});
+  assert.equal(invalid.state.match.sides[0].gold,180);
+  await api('command',{...blue,seq:1,id:3,slot:0,route:1});
+  await api('command',{...red,seq:0,id:3,slot:0,route:0});
+  for(const owner of [blue,red]){
+    const {state}=await api('state',owner);
+    assert.deepEqual(state.match.sides.map(side=>side.units.map(unit=>[unit.route,unit.hp])),[[[0,60]],[[1,routeHp(0,1)]]]);
+  }
+});

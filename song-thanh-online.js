@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto=require('node:crypto');
-const {opponentView,createMatch,command,simulate}=require('./song-thanh-simulation');
+const {CLASSIC,TWIN,opponentView,createMatch,command,simulate}=require('./song-thanh-simulation');
 const rooms=new Map();
 const step=1/60;
 const roomLifetime=60*60*1000;
@@ -25,7 +25,7 @@ function newRound(room){
   room.round++;
   room.startAt=0;
   room.tickAt=0;
-  room.match=createMatch();
+  room.match=createMatch(room.variant);
   for(const player of room.players){
     if(player){
       player.ready=false;
@@ -78,7 +78,7 @@ module.exports=async function songThanhOnline(req,res){
     if(rooms.size>=300)return send(res,503,{error:'Máy chủ đã đạt giới hạn phòng. Thử lại sau.'});
     let code;
     do{code=crypto.randomBytes(4).toString('hex');}while(rooms.has(code));
-    const room={code,players:[null,null],updated:now,version:0,round:0};
+    const room={code,variant:body.variant===TWIN?TWIN:CLASSIC,players:[null,null],updated:now,version:0,round:0};
     newRound(room);
     const player=addPlayer(room,0,body.name);
     rooms.set(code,room);
@@ -114,7 +114,7 @@ module.exports=async function songThanhOnline(req,res){
       if(body.round===room.round&&room.startAt&&now>=room.startAt&&!room.match.ended&&
         Number.isSafeInteger(body.seq)&&body.seq>player.seq){
         player.seq=body.seq;
-        command(room.match,room.players.indexOf(player),body.id,body.slot);
+        command(room.match,room.players.indexOf(player),body.id,body.slot,body.route);
       }
       break;
     case 'next':

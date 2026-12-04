@@ -496,6 +496,11 @@ const breachMarkers=basePositions.map(()=>{
   dynamic.add(marker);
   return marker;
 });
+const relayMarker=new T.Mesh(new T.RingGeometry(.94,1,48).rotateX(-Math.PI/2),
+  new T.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false}));
+const relayCore=new T.Mesh(new T.OctahedronGeometry(8),
+  new T.MeshBasicMaterial({transparent:true,opacity:.87,depthWrite:false}));
+dynamic.add(relayMarker,relayCore);
 const directions=[[0,-1],[1,0],[0,1],[-1,0]];
 const indicators=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial(),9);
 indicators.frustumCulled=false;
@@ -520,6 +525,19 @@ function draw(state,position,now){
       bases[i]=makeBase(i,state.map);
     }
     bases[i].visible=state.bases[i]>0;
+  }
+  const zone=state.relay;
+  relayMarker.visible=relayCore.visible=!!zone;
+  if(zone){
+    const color=zone.contested?0xffe9ae:zone.team===0?0x65cdff:zone.team===1?0xff9779:0xffcb68;
+    const x=zone.x-halfWidth,z=zone.y-halfHeight;
+    relayMarker.material.color.setHex(color);
+    relayMarker.scale.setScalar(zone.radius);
+    relayMarker.position.set(x,1.7,z);
+    relayCore.position.set(x,18,z);
+    relayCore.material.color.setHex(color);
+    relayCore.rotation.y=now/450;
+    relayCore.scale.setScalar(.78+zone.progress/200);
   }
   indicators.count=0;
   const current=[position.players[0],position.players[1],...position.bots];

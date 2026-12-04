@@ -2,8 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),http=requir
 const fs=require('node:fs'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'server.js'),'utf8'),html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 let server;
-let fixture=null;
-const fakeCrypto={...require('node:crypto'),randomInt:(min,max)=>{
+let fixture=null,seedNumber=0;
+const fakeCrypto={...require('node:crypto'),randomBytes:n=>n===32?Buffer.alloc(n,++seedNumber):require('node:crypto').randomBytes(n),randomInt:(min,max)=>{
  if(!fixture)return min;
  const target=[0,1,2,3,4,6,7,8,9,11][min],index=fixture.indexOf(target);
  assert.ok(index>=min&&index<max);
@@ -57,4 +57,57 @@ test('Minesweeper route and all five presets: online rules',async(t)=>{
  const wrong=(await post('move',p2,{i:19,kind:'chord'})).state;
  assert.equal(wrong.winner,0);assert.equal(wrong.players[1].dead,true);
  assert.ok(!wrong.players[1].open.some(([i])=>i===10));
+
+ const expected=seed=>{
+  let counter=0;
+  const stable=Buffer.alloc(32,seed),safe=[30,31,32,39,40,41,48,49,50];
+  const candidates=Array.from({length:81},(_,i)=>i).filter(i=>!safe.includes(i));
+  const next=(a,i)=>{
+    const span=a.length-i,limit=0x100000000-(0x100000000%span);
+    let n;
+    do{n=require('node:crypto').createHmac('sha256',stable).update(String(counter++)).digest().readUInt32BE(0)}while(n>=limit);
+    const j=i+n%span;[a[i],a[j]]=[a[j],a[i]];
+  };
+  for(let i=0;i<10;i++)next(candidates,i);
+  const spare=candidates.slice(10);for(let i=0;i<8;i++)next(spare,i);
+  return {mines:candidates.slice(0,10),relics:spare.slice(0,8)};
+ };
+ const runner=await post('create',{}, {name:'Bank',level:'easy',mode:'expedition'});
+ const rival=await post('join',{}, {name:'Risk',code:runner.state.code,mode:'duel'});
+ assert.equal(rival.state.mode,'expedition');
+ await post('ready',runner);await post('ready',rival);now+=3100;
+ const reject=async(action,p)=>{
+  const res=await fetch(base+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,code:p.state.code,token:p.token})});assert.equal(res.status,400);
+ };
+ await reject('extract',runner);
+ const initial=(await post('state',runner)).state;
+ assert.equal(initial.players[0].open.length,9);assert.equal(initial.deadline-initial.start,240000);
+ assert.deepEqual(initial.players[1].open,[]);assert.equal(initial.players[1].openCount,null);assert.deepEqual(initial.mines,[]);
+ const scan=(await post('scan',runner)).state,cell=scan.players[0].scanCell;
+ assert.equal(cell,expected(1).relics[0]);await reject('scan',runner);
+ const rivalScan=(await post('scan',rival)).state;
+ assert.equal(rivalScan.players[1].scanCell,cell);assert.equal(rivalScan.players[0].scanCell,null);
+ const after=(await post('move',runner,{i:cell})).state;
+ assert.ok(after.players[0].recovered.includes(cell));
+ const bank=(await post('extract',runner)).state;
+ assert.ok(bank.players[0].bank>=1);assert.ok(!bank.end);
+ assert.equal((await post('state',rival)).state.players[0].bank,null);
+ const bust=(await post('move',rival,{i:expected(1).mines[0]})).state;
+ assert.equal(bust.winner,0);assert.equal(bust.players[1].dead,true);assert.equal(bust.players[0].score,1);
+ assert.equal(bust.players[0].bank,bank.players[0].bank);assert.deepEqual(bust.players[0].recovered,[]);
+ await post('next',runner);await post('ready',runner);await post('ready',rival);now+=3100;
+ const second=(await post('scan',runner)).state;assert.equal(second.round,2);assert.equal(second.players[0].scanCell,expected(2).relics[0]);
+ assert.notDeepEqual(expected(1),expected(2));
+ const mineSet=new Set(expected(2).mines);
+ let full;
+ for(let i=0;i<81;i++){
+  if(mineSet.has(i))continue;
+  full=(await post('move',runner,{i})).state;
+  if(full.players[0].settled)break;
+ }
+ assert.equal(full.players[0].bank,8);assert.ok(!full.end);
+ now+=240000;
+ const timeout=(await post('state',rival)).state;
+ assert.equal(timeout.players[1].timedOut,true);assert.equal(timeout.players[1].bank,null);
+ assert.equal(timeout.winner,0);assert.equal(timeout.players[0].score,2);
 });

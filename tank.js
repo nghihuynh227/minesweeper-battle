@@ -1,6 +1,6 @@
 const crypto=require('crypto');
 const motion=require('./tank-motion');
-const {names,map,roadMask,reset,tick,state,selectedMap,startRound,addPlayer,practiceRound}=require('./tank-simulation');
+const {names,map,roadMask,reset,tick,state,selectedMap,selectedMode,startRound,addPlayer,practiceRound}=require('./tank-simulation');
 const rooms=new Map();
 const {columns:W,rows:H,tileSize:T}=motion.arena;
 setInterval(()=>{let now=Date.now();for(let [code,r] of rooms){if(now-r.updated>3600000)rooms.delete(code);else tick(r,now)}},motion.tickMs).unref();
@@ -33,7 +33,7 @@ module.exports=async function(req,res){
     if(b.action==='create'||b.action==='practice'){
       const code=crypto.randomBytes(5).toString('hex');
       const practice=b.action==='practice';
-      r={code,players:[],round:1,practice,updated:Date.now()};
+      r={code,players:[],round:1,practice,mode:selectedMode(b.mode),updated:Date.now()};
       p=addPlayer(r,name,crypto.randomBytes(16).toString('hex'));
       if(practice){
         Object.assign(addPlayer(r,'AI luyện tập',null),{practiceAI:true,team:1,token:null});

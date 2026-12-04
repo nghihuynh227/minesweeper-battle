@@ -236,6 +236,22 @@
         cachedKey=key;
       }
       ctx.drawImage(ground,0,0);
+      const zone=state.relay;
+      if(zone){
+        const color=zone.contested?'#fff0cc':zone.team===0?'#66cbff':zone.team===1?'#ff987e':'#ffce73';
+        ctx.save();
+        ctx.globalAlpha=.18;
+        ctx.fillStyle=color;
+        ctx.beginPath();ctx.arc(zone.x,zone.y,zone.radius,0,Math.PI*2);ctx.fill();
+        ctx.globalAlpha=1;
+        ctx.lineWidth=3;
+        ring(zone.x,zone.y,zone.radius,color);
+        ctx.lineWidth=4;
+        ctx.beginPath();ctx.arc(zone.x,zone.y,zone.radius+4,-Math.PI/2,(-.5+2*zone.progress/100)*Math.PI);
+        ctx.strokeStyle=color;ctx.stroke();
+        ctx.textAlign='center';ctx.font='bold 19px sans-serif';ctx.fillText('◆',zone.x,zone.y+7);
+        ctx.restore();
+      }
       for(const [x,y] of bricks)ctx.drawImage(brick,x,y);
       for(let i=0;i<2;i++){
         const {x,y}=bases[i];

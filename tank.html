@@ -17,9 +17,15 @@ body{background:radial-gradient(ellipse at 50% 0%,#283a43,#0c141b 65%)}canvas{bo
 .practice-tools label{font-size:.85rem;font-weight:700}
 .practice-tools select{min-width:0;max-width:100%}
 #practice-help{color:#adc3d8;flex-basis:100%;font-size:.78rem}
-</style><link rel="stylesheet" href="/game-themes.css"><main><header><div><small>IRON FRONT</small><h1>TANK BATTLE <span class="brand">//</span></h1></div><a href="/">Dò mìn ↗</a></header><section id="lobby"><h2>Phá căn cứ<br>đối thủ.</h2><p>Luồn qua địa hình, giữ căn cứ và tấn công từ sườn. Đấu 1v1 qua link mời hoặc luyện tập với AI trên 7 chiến trường.</p><div class="controls"><input id="name" placeholder="Tên người chơi" aria-label="Tên người chơi" maxlength="20"><button class="primary" id="create">Tạo phòng</button><input id="code" placeholder="Mã phòng" aria-label="Mã phòng" size="11"><button id="join">Vào phòng</button></div><div class="controls training">
+#relay-panel{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 10px;margin-top:12px;padding:8px 10px;border:1px solid #ffffff25;border-radius:7px;background:#10222d}
+#relay-panel.hidden{display:none}
+#relay-meter{width:100%;height:10px;accent-color:#ffc975;grid-column:1/-1}
+#relay-status{font-size:.79rem;color:#d5e4ed}
+#tank-mode-help{flex-basis:100%;color:#adc3d8}
+</style><link rel="stylesheet" href="/game-themes.css"><main><header><div><small>IRON FRONT</small><h1>TANK BATTLE <span class="brand">//</span></h1></div><a href="/">Dò mìn ↗</a></header><section id="lobby"><h2>Chọn chiến trường.<br>Chọn cách thắng.</h2><p>Luồn qua địa hình, giữ căn cứ và tấn công từ sườn. Đấu 1v1 qua link mời hoặc luyện tập với AI trên 7 chiến trường.</p><div class="controls"><input id="name" placeholder="Tên người chơi" aria-label="Tên người chơi" maxlength="20"><button class="primary" id="create">Tạo phòng</button><input id="code" placeholder="Mã phòng" aria-label="Mã phòng" size="11"><button id="join">Vào phòng</button></div><div class="controls training">
+<label for="tank-mode">Chế độ</label><select id="tank-mode"><option value="base">Phá căn cứ</option><option value="relay">Relay Control · Chiếm trạm</option></select><small id="tank-mode-help">Phá căn cứ địch để thắng. Khi vào link mời, chế độ do chủ phòng chọn.</small></div><div class="controls training">
 <label for="practice-map">Chiến trường</label><select id="practice-map"></select><button id="practice">Luyện tập với AI</button><button id="preview">Xem chiến trường</button>
-</div></section><div id="error" class="err" role="status"></div><div id="game" class="hidden"><section><div class="controls"><b id="room"></b><button id="copy">Sao chép link mời</button><button class="primary" id="ready">Sẵn sàng</button><button id="next" class="hidden">Ván mới</button><button id="leave">Rời phòng</button><button id="graphics" type="button" aria-pressed="true">Đồ họa: 3D</button><button id="sound" aria-pressed="true">Âm thanh: Bật</button><small id="net"></small><small id="bot-order" class="hidden" role="status"></small><small id="graphics-status" role="status"></small></div><div id="practice-tools" class="practice-tools hidden" role="group" aria-label="Điều khiển luyện tập"><button id="practice-pause" type="button" aria-keyshortcuts="Escape" aria-pressed="false">Tạm dừng</button><button id="practice-restart" type="button">Chơi lại từ đầu</button><label for="practice-switch">Đổi chiến trường</label><select id="practice-switch"></select><button id="practice-load" type="button">Vào map</button><small id="practice-help" role="status">Esc để tạm dừng hoặc tiếp tục luyện tập.</small></div><div class="hud" style="margin-top:14px"><div class="team"><b class="blue" id="p0"></b><div class="hp" id="hp0"></div><small id="base0"></small><div id="stat0"></div></div><div class="center"><b id="round"></b><div class="map" id="map"></div><strong id="timer">00:00</strong></div><div class="team red"><b class="redtext" id="p1"></b><div class="hp" id="hp1"></div><small id="base1"></small><div id="stat1"></div></div></div></section><div class="arena"><canvas id="battle-3d" aria-label="Chiến trường 3D" width="832" height="640" class="hidden"></canvas><canvas id="canvas" aria-label="Chiến trường 2.5D" width="832" height="640"></canvas><div id="breach-alert" class="hidden" role="status"></div><div class="overlay" id="overlay"><b id="message"></b></div></div><div class="touch"><div class="pad"><span></span><button data-dir="0">▲</button><span></span><button data-dir="3">◀</button><button data-dir="2">▼</button><button data-dir="1">▶</button></div><button class="fire" id="fire">FIRE</button></div><details class="field-guide"><summary>Điều khiển và luật trận</summary><p><span class="key">W A S D</span> hoặc <span class="key">↑ ↓ ← →</span> di chuyển · <span class="key">SPACE</span> bắn (tối đa 1 viên/giây khi giữ phím). Gạch phá được, thép chặn đạn, nước chặn xe, bụi cây che xe, băng tăng tốc. Tiến đến cách nhà chính đối phương tối đa 5 ô. Bắn vỡ gạch bao quanh nhà chính để mở đường đạn. Địa hình giữa sân chặn đường bắn từ xa. Mỗi ván 4 phút. Hết giờ, đội còn nhiều máu căn cứ hơn thắng. Tank chịu 2 phát, căn cứ chịu 6 phát. Trong đấu 1v1, mỗi đội có một xe AI hỗ trợ. Chỉ xe người chơi mới gây sát thương lên HQ. Xe hồi sinh sau 0.9s và bất tử 2s.</p><div class="legend"><span>✚ Repair: hồi máu</span><span>S Shield: bất tử 4s</span><span>» Speed: tăng tốc 7s</span><span>F Fortify: bảo vệ nhà 7s</span></div></details></div></main><script src="/tank-motion.js?v=80"></script><script src="/tank-simulation.js?v=806"></script><script src="/tank-render.js?v=806"></script><script type="importmap">{"imports":{"three":"/tank-three.module.js","three/addons/":"/tank-three-addons/"}}</script><script>
+</div></section><div id="error" class="err" role="status"></div><div id="game" class="hidden"><section><div class="controls"><b id="room"></b><button id="copy">Sao chép link mời</button><button class="primary" id="ready">Sẵn sàng</button><button id="next" class="hidden">Ván mới</button><button id="leave">Rời phòng</button><button id="graphics" type="button" aria-pressed="true">Đồ họa: 3D</button><button id="sound" aria-pressed="true">Âm thanh: Bật</button><small id="net"></small><small id="bot-order" class="hidden" role="status"></small><small id="graphics-status" role="status"></small></div><div id="practice-tools" class="practice-tools hidden" role="group" aria-label="Điều khiển luyện tập"><button id="practice-pause" type="button" aria-keyshortcuts="Escape" aria-pressed="false">Tạm dừng</button><button id="practice-restart" type="button">Chơi lại từ đầu</button><label for="practice-switch">Đổi chiến trường</label><select id="practice-switch"></select><button id="practice-load" type="button">Vào map</button><small id="practice-help" role="status">Esc để tạm dừng hoặc tiếp tục luyện tập.</small></div><div id="relay-panel" class="hidden"><b id="relay-site">Relay Control</b><span id="relay-status" role="status"></span><progress id="relay-meter" value="0" max="100" aria-label="Tiến độ chiếm trạm"></progress></div><div class="hud" style="margin-top:14px"><div class="team"><b class="blue" id="p0"></b><div class="hp" id="hp0"></div><small id="base0"></small><div id="stat0"></div></div><div class="center"><b id="round"></b><div class="map" id="map"></div><strong id="timer">00:00</strong></div><div class="team red"><b class="redtext" id="p1"></b><div class="hp" id="hp1"></div><small id="base1"></small><div id="stat1"></div></div></div></section><div class="arena"><canvas id="battle-3d" aria-label="Chiến trường 3D" width="832" height="640" class="hidden"></canvas><canvas id="canvas" aria-label="Chiến trường 2.5D" width="832" height="640"></canvas><div id="breach-alert" class="hidden" role="status"></div><div class="overlay" id="overlay"><b id="message"></b></div></div><div class="touch"><div class="pad"><span></span><button data-dir="0">▲</button><span></span><button data-dir="3">◀</button><button data-dir="2">▼</button><button data-dir="1">▶</button></div><button class="fire" id="fire">FIRE</button></div><details class="field-guide"><summary>Điều khiển và luật trận</summary><p><span class="key">W A S D</span> hoặc <span class="key">↑ ↓ ← →</span> di chuyển · <span class="key">SPACE</span> bắn (tối đa 1 viên/giây khi giữ phím). Gạch phá được, thép chặn đạn, nước chặn xe, bụi cây che xe, băng tăng tốc. Với Relay Control, vào vòng tín hiệu để chiếm trạm. Giữ một mình 3,2 giây để ghi điểm và chuyển trạm; tối đa 5 điểm. Hết giờ, đội nhiều điểm hơn thắng. AI yểm trợ không tính chiếm trạm. Với chế độ Phá căn cứ: tiến đến cách nhà chính đối phương tối đa 5 ô. Bắn vỡ gạch bao quanh nhà chính để mở đường đạn. Địa hình giữa sân chặn đường bắn từ xa. Mỗi ván 4 phút. Hết giờ, đội còn nhiều máu căn cứ hơn thắng. Tank chịu 2 phát, căn cứ chịu 6 phát. Trong đấu 1v1, mỗi đội có một xe AI hỗ trợ. Chỉ xe người chơi mới gây sát thương lên HQ. Xe hồi sinh sau 0.9s và bất tử 2s.</p><div class="legend"><span>✚ Repair: hồi máu</span><span>S Shield: bất tử 4s</span><span>» Speed: tăng tốc 7s</span><span>F Fortify: bảo vệ nhà 7s</span></div></details></div></main><script src="/tank-motion.js?v=80"></script><script src="/tank-simulation.js?v=901"></script><script src="/tank-render.js?v=901"></script><script type="importmap">{"imports":{"three":"/tank-three.module.js","three/addons/":"/tank-three-addons/"}}</script><script>
 const $=id=>document.getElementById(id),previewing=new URLSearchParams(location.search).has('preview');let practice=null,previousLocal=null,remaining=0,paintedPreview=null,practicePaused=false;
 let S=null,auth=null,busy=false,offset=0,keys=[],fire=false,touchDir=null;const invite=new URLSearchParams(location.search).get('room');if(invite)$('code').value=invite;$('name').value=localStorage.getItem('tankName')||'';const keymap={ArrowUp:0,KeyW:0,ArrowRight:1,KeyD:1,ArrowDown:2,KeyS:2,ArrowLeft:3,KeyA:3};
 async function api(action,extra={}){
@@ -84,7 +90,7 @@ function matchSounds(state,previous){
 }
 const motion=TankMotion.createPresenter();
 let lastHudKey='';
-const botOrders={hold:'AI giữ đường',support:'AI tiến lên yểm trợ',defend:'AI đang về thủ nhà'};
+const botOrders={hold:'AI giữ đường',support:'AI tiến lên yểm trợ',defend:'AI đang về thủ nhà',flank:'AI yểm trợ sườn trạm'};
 const botOrderStatus=$('bot-order');
 function apply(s,rtt){
   if(S?.code===s.code&&s.code!=='PREVIEW'&&(s.round<S.round||(s.round===S.round&&s.now<S.now)))return;
@@ -105,8 +111,9 @@ function apply(s,rtt){
     botOrderStatus.textContent=botOrder;
     botOrderStatus.classList.toggle('hidden',!botOrder);
   }
+  showRelay(s);
   const countdown=s.start?Math.max(0,Math.ceil((s.start-s.now)/1000)):0;
-  const key=JSON.stringify([s.code,s.round,s.map,s.start,countdown,s.winner,s.bases,s.players.map(p=>[p.name,p.hp,p.ready,p.score,p.kills,p.deaths])]);
+  const key=JSON.stringify([s.code,s.round,s.map,s.start,countdown,s.winner,s.relay?.score??s.bases,s.players.map(p=>[p.name,p.hp,p.ready,p.score,p.kills,p.deaths])]);
   if(key!==lastHudKey){
     lastHudKey=key;
     hud();
@@ -131,7 +138,7 @@ async function enter(action){
     const name=$('name').value||'Player',code=$('code').value.trim().toLowerCase();
     localStorage.setItem('tankName',name);
     const saved=JSON.parse(sessionStorage.getItem('tankAuth')||'null');
-    const d=await api(action,{name,code,token:saved?.code===code?saved.token:null,map:Number($('practice-map').value)});
+    const d=await api(action,{name,code,token:saved?.code===code?saved.token:null,map:Number($('practice-map').value),mode:$('tank-mode').value});
     auth={code:d.state.code,token:d.token};
     sessionStorage.setItem('tankAuth',JSON.stringify(auth));
     history.replaceState(null,'','/tank?room='+auth.code);
@@ -141,11 +148,11 @@ async function enter(action){
 }
 $('create').onclick=()=>enter('create');
 $('join').onclick=()=>enter('join');
-function newPractice(map){
+function newPractice(map,mode=S?.mode??$('tank-mode').value){
   if(entering||auth)return;
   const name=$('name').value.trim()||'Player';
   localStorage.setItem('tankName',name);
-  practice=TankSimulation.createPractice(name,map,Date.now());
+  practice=TankSimulation.createPractice(name,map,Date.now(),mode);
   $('practice-switch').value=String(map);
   $('practice-load').disabled=true;
   setPracticePaused(false);
@@ -157,7 +164,12 @@ function newPractice(map){
   showRoom(previousLocal);
   connection('Luyện tập trên máy');
 }
-$('practice').onclick=()=>newPractice(Number($('practice-map').value));
+$('practice').onclick=()=>newPractice(Number($('practice-map').value),$('tank-mode').value);
+$('tank-mode').onchange=()=>{
+  $('tank-mode-help').textContent=$('tank-mode').value==='relay'
+    ?'Giữ vòng tín hiệu đủ 3,2 giây để ghi điểm. Có địch trong vòng thì dừng đếm. Trạm đổi vị trí sau mỗi điểm; đội đạt 5 điểm thắng.'
+    :'Phá căn cứ địch để thắng. Khi vào link mời, chế độ do chủ phòng chọn.';
+};
 function setPracticePaused(paused){
   practicePaused=paused;
   lastFrame=null;
@@ -299,7 +311,19 @@ function setHud(id,value,html=false){
   hudValues.set(id,value);
   $(id)[html?'innerHTML':'textContent']=value;
 }
-function hud(){let s=S;if(practice)$('practice-pause').disabled=s.winner!==null;let now=practice?s.now:Date.now()+offset;setHud('room',s.practice?'Luyện tập với AI':'Phòng '+s.code);setHud('round','VÁN '+s.round);setHud('map',s.map);$('ready').classList.toggle('hidden',!!s.start);$('ready').disabled=s.players.length<2||s.players[s.you].ready;$('next').classList.toggle('hidden',s.winner===null);for(let i=0;i<2;i++){let p=s.players[i];setHud('p'+i,p?p.name+(i===s.you?' (Bạn)':''):'Đang chờ…');setHud('hp'+i,hpDisplay[Math.max(0,Math.min(2,p?.hp||0))],true);setHud('base'+i,'NHÀ '+s.bases[i]+'/6');setHud('stat'+i,'Win '+(p?.score||0)+' · K/D '+(p?.kills||0)+'/'+(p?.deaths||0))}let msg=practicePaused?'TẠM DỪNG':s.winner!==null?(s.winner===-1?'HÒA!':s.winner===s.you?'CHIẾN THẮNG!':'THẤT BẠI!'):s.players.length<2?'CHỜ ĐỐI THỦ':!s.start?(s.players[s.you].ready?'CHỜ SẴN SÀNG':'BẤM SẴN SÀNG'):now<s.start?String(Math.ceil((s.start-now)/1000)):'';setHud('message',msg);$('overlay').classList.toggle('hidden',!msg)}
+function showRelay(state){
+  const objective=state.relay;
+  $('relay-panel').classList.toggle('hidden',!objective);
+  if(!objective)return;
+  setHud('relay-site','TRẠM · '+objective.name);
+  const status=state.winner!==null?'Đã kết thúc':!state.start||state.now<state.start?'Giữ trạm · 5 điểm để thắng'
+    :objective.contested?'Đang tranh chấp · dừng đếm'
+    :objective.team===null?'Trạm trung lập':objective.team===0?'Đội xanh đang chiếm':'Đội đỏ đang chiếm';
+  setHud('relay-status',status);
+  const meter=$('relay-meter');
+  if(meter.value!==objective.progress)meter.value=objective.progress;
+}
+function hud(){let s=S;if(practice)$('practice-pause').disabled=s.winner!==null;let now=practice?s.now:Date.now()+offset;setHud('room',s.practice?'Luyện tập với AI':'Phòng '+s.code);setHud('round','VÁN '+s.round);setHud('map',s.map);$('ready').classList.toggle('hidden',!!s.start);$('ready').disabled=s.players.length<2||s.players[s.you].ready;$('next').classList.toggle('hidden',s.winner===null);for(let i=0;i<2;i++){let p=s.players[i];setHud('p'+i,p?p.name+(i===s.you?' (Bạn)':''):'Đang chờ…');setHud('hp'+i,hpDisplay[Math.max(0,Math.min(2,p?.hp||0))],true);setHud('base'+i,s.relay?'ĐIỂM '+s.relay.score[i]+'/'+s.relay.target:'NHÀ '+s.bases[i]+'/6');setHud('stat'+i,'Win '+(p?.score||0)+' · K/D '+(p?.kills||0)+'/'+(p?.deaths||0))}let msg=practicePaused?'TẠM DỪNG':s.winner!==null?(s.winner===-1?'HÒA!':s.winner===s.you?'CHIẾN THẮNG!':'THẤT BẠI!'):s.players.length<2?'CHỜ ĐỐI THỦ':!s.start?(s.players[s.you].ready?'CHỜ SẴN SÀNG':'BẤM SẴN SÀNG'):now<s.start?String(Math.ceil((s.start-now)/1000)):'';setHud('message',msg);$('overlay').classList.toggle('hidden',!msg)}
 
 const canvas3d=$('battle-3d'),canvas25d=$('canvas'),graphics=$('graphics');
 const renderer=TankRender.create(canvas25d);
@@ -356,7 +380,7 @@ function checkFrameTiming(at){
 }
 function preloadClassic(){
   if(classicRequest)return;
-  classicRequest=import('/tank3d.js?v=806').then(async module=>{
+  classicRequest=import('/tank3d.js?v=901').then(async module=>{
     await module.preload();
     classic=module;
     paintedPreview=null;

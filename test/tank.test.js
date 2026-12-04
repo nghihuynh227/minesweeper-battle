@@ -233,3 +233,28 @@ test('front and side HQ bricks absorb a shot, break, and open the shot behind th
     assert.equal(rematch.state.bases[1],6);
   }
 });
+
+test('host chooses Relay while join intent cannot override mode or authoritative capture',async t=>{
+  const {api,room,step}=await fixture(t);
+  const classic=await api('create');
+  assert.equal(classic.state.mode,'base');
+  assert.equal(classic.state.relay,undefined);
+  const host=await api('create',{mode:'relay'});
+  const guest=await api('join',{code:host.state.code,mode:'base'});
+  assert.equal(guest.state.mode,'relay');
+  assert.deepEqual(guest.state.relay,host.state.relay);
+  const r=room(host.state.code);
+  const h=auth(host),g=auth(guest);
+  assert.deepEqual((await api('input',{...h,relay:{score:[5,0]}})).state.relay.score,[0,0]);
+  await api('ready',h);
+  await api('ready',g);
+  step(r,3100);
+  const {x,y}=host.state.relay;
+  Object.assign(r.players[0],{x,y});
+  step(r,3400);
+  const a=(await api('input',h)).state,b=(await api('input',g)).state;
+  assert.deepEqual(a.relay,b.relay);
+  assert.deepEqual(a.relay.score,[1,0]);
+  assert.equal(a.relay.name,'Cánh trái');
+  assert.equal(a.you,0);assert.equal(b.you,1);
+});

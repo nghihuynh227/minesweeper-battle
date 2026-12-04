@@ -1,6 +1,7 @@
 const crypto=require('crypto');
 const rooms=new Map(), W=960,H=540;
-const allowed=new Set(['pong','snake','meteor']);
+const modes={pong:'ricochet',snake:'territory',meteor:'expedition'};
+const allowed=new Set(Object.keys(modes));
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+n)?+n:a));
 const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data))};
 const arenas = {
@@ -30,24 +31,39 @@ function cargoMaze(){
  for(const y of [6,19])for(const x of [8,9,10,11,12,17,18,19,28,29,30,35,36,37,38,39])blocks.push({x,y});
  return blocks;
 }
-function fresh(game, arenaId = crypto.randomInt(arenas[game].length)){
+function fresh(game, arenaId = crypto.randomInt(arenas[game].length), mode='classic'){
  const a=arenas[game][arenaId];
  const map={id:arenaId,name:a.name};
  if(game==='pong'){
   const aim=Math.random()<.5?0:1;
-  return {map:{...map,half:a.half,race:a.race},ball:pongBall(a,aim),serve:42,aim,rally:0,bestRally:0,paddles:[H/2,H/2],score:[0,0]};
+  const s={map:{...map,half:a.half,race:a.race},ball:pongBall(a,aim),serve:42,aim,rally:0,bestRally:0,paddles:[H/2,H/2],score:[0,0]};
+  if(mode==='ricochet') s.gate=newGate(a,0);
+  return s;
  }
  if(game==='snake'){
   const y=Math.floor(a.h/2), right=a.w-9;
-  return {map,grid:{w:a.w,h:a.h},walls:a.blocks,snakes:[{body:[{x:8,y},{x:7,y},{x:6,y}],dir:'R',alive:true},{body:[{x:right,y},{x:right+1,y},{x:right+2,y}],dir:'L',alive:true}],food:{x:a.w/2,y:y-3},bonus:null,goal:12,turnKey:crypto.randomBytes(4).toString("hex"),score:[0,0],tick:0};
+  const s={map,grid:{w:a.w,h:a.h},walls:a.blocks,snakes:[{body:[{x:8,y},{x:7,y},{x:6,y}],dir:'R',alive:true},{body:[{x:right,y},{x:right+1,y},{x:right+2,y}],dir:'L',alive:true}],food:{x:a.w/2,y:y-3},bonus:null,goal:12,turnKey:crypto.randomBytes(4).toString("hex"),score:[0,0],tick:0};
+  if(mode==='territory'){
+   s.goal=25;
+   s.territory={until:2700,pads:[-4,0,4].map(offset=>({x:a.w/2-1,y:y+offset,owner:-1,lock:0,nextScore:0}))};
+  }
+  return s;
  }
- return {map,wave:1,players:[{x:W*.32,y:H-70},{x:W*.68,y:H-70}],bullets:[],rocks:[],pickups:[],kills:0,formation:false,linkFlash:0,shield:0,repairFlash:0,score:0,lives:5,tick:0,spawn:0};
+ return freshMeteor(map,mode);
+}
+function freshMeteor(map,mode){
+ const mission=mode==="expedition"?{phase:"approach",phaseAt:0,seconds:100,hold:0,pad:null,pads:[],loot:false,boss:null,shots:[]}:null;
+ return {map,mission,wave:1,players:[{x:W*.32,y:H-70},{x:W*.68,y:H-70}],bullets:[],rocks:[],pickups:[],kills:0,formation:false,linkFlash:0,shield:0,repairFlash:0,score:0,lives:5,tick:0,spawn:0};
+}
+function newGate(arena,index){
+ const [top,bottom]=arena.race;
+ return {index,y:top+(bottom-top)*[.23,.77,.38,.62][index%4],half:35,last:null,hit:false,striker:null,banks:0};
 }
 function pongBall(arena,aim){return {x:W/2,y:H/2,vx:aim===0?-arena.speed:arena.speed,vy:(Math.random()<.5?-1:1)*arena.tilt}}
 function state(r,p,rev){
  // Serialization is synchronous. Reading the simulation state once avoids cloning and parsing
  // it before every response. A versioned response can omit an unchanged board entirely.
- const result={code:r.code,game:r.game,started:r.started,ended:r.ended,winner:r.winner,seat:r.players.indexOf(p),players:r.players.map(q=>({name:q.name,rematch:!!q.rematch})),round:r.round,rev:r.rev,now:Date.now()};
+ const result={code:r.code,game:r.game,mode:r.mode,started:r.started,ended:r.ended,winner:r.winner,seat:r.players.indexOf(p),players:r.players.map(q=>({name:q.name,rematch:!!q.rematch})),round:r.round,rev:r.rev,now:Date.now()};
  if(rev!==r.rev)result.state=r.state;
  return result;
 }
@@ -93,6 +109,7 @@ function spawnFood(s){
  const w=s.grid.w;
  const used=new Set(s.walls.map(p=>cell(p,w)));
  for(const snake of s.snakes)for(const p of snake.body)used.add(cell(p,w));
+ for(const pad of s.territory?.pads??[]){used.add(cell(pad,w));used.add(cell({x:pad.x+1,y:pad.y},w));}
  for(const p of s.bonus?.cells??[])used.add(cell(p,w));
  const size=w*s.grid.h, available=size-used.size;
  if(available===0)return null;
@@ -114,7 +131,15 @@ function tick(r){
   }
   if(s.serve>0){s.serve--;return}
   const b=s.ball,previousX=b.x,previousY=b.y;b.x+=b.vx;b.y+=b.vy;
-  if(b.y<top+11||b.y>bottom-11){b.y=clamp(b.y,top+11,bottom-11);b.vy*=-1}
+  if(b.y<top+11||b.y>bottom-11){b.y=clamp(b.y,top+11,bottom-11);b.vy*=-1;if(s.gate)s.gate.banks++}
+  const gate=s.gate;
+  if(gate&&!gate.hit&&gate.striker!==null&&gate.banks>0&&((previousX<W/2&&b.x>=W/2)||(previousX>W/2&&b.x<=W/2))){
+   const y=previousY+(b.y-previousY)*(W/2-previousX)/b.vx;
+   if(Math.abs(y-gate.y)<=gate.half){
+    gate.hit=true;gate.last=gate.striker;s.score[gate.last]+=2;
+    if(s.score[gate.last]>=7){finish(r,gate.last);return}
+   }
+  }
   const side=previousX>=50&&b.x<=50&&b.vx<0?0:previousX<=W-50&&b.x>=W-50&&b.vx>0?1:-1;
   const plane=side===0?50:W-50;
   const contact=side<0?b.y:previousY+(b.y-previousY)*(plane-previousX)/b.vx;
@@ -123,10 +148,12 @@ function tick(r){
    b.vx=(side===0?1:-1)*Math.min(16,Math.abs(b.vx)*1.055+.12);
    b.vy=clamp((contact-s.paddles[side])/half*8+(side===0?leftMotion:rightMotion)*.34,-10,10);
    s.bestRally=Math.max(++s.rally,s.bestRally);
+   if(gate){gate.striker=side;gate.banks=0}
   }else if(b.x<0||b.x>W){
    const scorer=b.x<0?1:0;
    if(++s.score[scorer]>=7){finish(r,scorer);return}
    s.aim=1-s.aim;s.ball=pongBall(arena,s.aim);s.rally=0;s.serve=30;
+   if(gate)s.gate=newGate(arena,gate.index+1);
   }
  }
  if(r.game==='snake'){
@@ -134,7 +161,7 @@ function tick(r){
   r.rev++;
   const w=s.grid.w,buffers=snakeBuffers(s);
   if(s.bonus&&s.tick>=s.bonus.until)s.bonus=null;
-  if(s.tick%180===0)s.bonus=placeSnakeBonus(s);
+  if(!s.territory&&s.tick%180===0)s.bonus=placeSnakeBonus(s);
   const heads=s.snakes.map((snake,i)=>{
    const d=buffers[i].queue.shift()??r.players[i]?.input.dir;
    if(d&&d!==snakeOpposite[snake.dir])snake.dir=d;
@@ -151,7 +178,7 @@ function tick(r){
   const dead=heads.map(h=>tied||h.x<0||h.x>=w||h.y<0||h.y>=s.grid.h||occupied.has(cell(h,w)));
   for(const [i,snake] of s.snakes.entries()){
    snake.alive=!dead[i];if(dead[i])continue;
-   snake.body.unshift(heads[i]);if(!eats[i])snake.body.pop();else s.score[i]++;
+   snake.body.unshift(heads[i]);if(!eats[i])snake.body.pop();else if(!s.territory)s.score[i]++;
   }
   let claimed=false;
   for(const [i,head] of heads.entries()){
@@ -159,7 +186,16 @@ function tick(r){
   }
   if(claimed)s.bonus=null;
   if(eats.some((hit,i)=>hit&&!dead[i]))s.food=spawnFood(s);
-  if(dead[0]||dead[1]||!s.food||s.score.some(score=>score>=s.goal)){
+  if(s.territory&&!dead.some(Boolean)){
+   for(const pad of s.territory.pads){
+    const on=heads.map(h=>h.y===pad.y&&(h.x===pad.x||h.x===pad.x+1));
+    if(on[0]!==on[1]&&s.tick>=pad.lock&&pad.owner!==(on[0]?0:1)){
+     pad.owner=on[0]?0:1;pad.lock=s.tick+30;pad.nextScore=s.tick+60;
+    }
+    if(pad.owner>=0&&s.tick>=pad.nextScore){s.score[pad.owner]++;pad.nextScore=s.tick+60}
+   }
+  }
+  if(dead[0]||dead[1]||(!s.territory&&!s.food)||(s.territory&&s.tick>=s.territory.until)||s.score.some(score=>score>=s.goal)){
    const winner=dead[0]!==dead[1]?(dead[0]?1:0):s.score[0]===s.score[1]?-1:s.score[0]>s.score[1]?0:1;
    finish(r,winner);
   }
@@ -181,15 +217,17 @@ function tick(r){
    s.linkFlash=12;
   }
   if(s.spawn<=0){
-   s.spawn=Math.max(17,arena.interval-(s.wave-1)*4)+Math.random()*10;
+   const phase=s.mission?.phase;
+   s.spawn=phase==="approach"?60:phase==="warden"?51:phase==="extract"?34:Math.max(17,arena.interval-(s.wave-1)*4)+Math.random()*10;
    const heavy=(s.map.id===2||s.wave>=3)&&s.tick%3===0;
-   s.rocks.push({x:36+Math.random()*(W-72),y:-40,r:(heavy?23:13)+Math.random()*12,speed:2+Math.random()*1.6+Math.min(2,(s.wave-1)*.28),dx:(Math.random()<.5?-1:1)*arena.drift,hp:heavy?arena.hp+1:2,heavy});
+   const x=phase==="extract"&&Math.random()<.55?625+Math.random()*122:36+Math.random()*(W-72);
+   s.rocks.push({x,y:-40,r:(heavy?23:13)+Math.random()*12,speed:2+Math.random()*1.6+Math.min(2,(s.wave-1)*.28),dx:(Math.random()<.5?-1:1)*arena.drift,hp:heavy?arena.hp+1:2,heavy});
   }
   for(const b of s.bullets)b.y-=b.plasma?15:11;
   for(const rock of s.rocks){
    rock.y+=rock.speed;rock.x+=rock.dx;
    if(rock.x<rock.r||rock.x>W-rock.r){rock.x=clamp(rock.x,rock.r,W-rock.r);rock.dx*=-1}
-   if(rock.y>H+rock.r){rock.dead=true;s.lives--;continue}
+   if(rock.y>H+rock.r){rock.dead=true;if(!s.mission)s.lives--;continue}
    for(const b of s.bullets)if(!b.hit&&dist2(rock,b)<(rock.r+(b.plasma?10:5))**2){
     b.hit=true;
     rock.hp-=b.plasma?2:1;
@@ -204,10 +242,11 @@ function tick(r){
    }
    if(!rock.dead&&s.players.some(p=>dist2(rock,p)<(rock.r+15)**2)){
     rock.dead=true;
-    if(!s.shield){s.lives--;s.shield=36}
+    meteorDamage(s);
    }
   }
   s.bullets=s.bullets.filter(b=>!b.hit&&b.y>-15);s.rocks=s.rocks.filter(a=>!a.dead);
+  if(s.mission&&s.lives<=0){s.lives=0;s.mission.phase="lost";finish(r,-1);return}
   // Either ship can recover the floating repair kit for the shared hull.
   s.pickups=s.pickups.filter(pickup=>{
    pickup.y+=2.1;
@@ -220,14 +259,81 @@ function tick(r){
    }
    return true;
   });
-  if(s.lives<=0){s.lives=0;finish(r,-1)}
+  s.lives=Math.max(0,s.lives);
+  if(s.mission)updateExpedition(r,s);
+  else if(!s.lives)finish(r,-1);
+ }
+}
+// The expedition is optional. All timings use authoritative 30Hz game ticks.
+function meteorDamage(s){
+ if(s.shield)return;
+ s.lives--;s.shield=36;
+}
+function updateExpedition(r,s){
+ const m=s.mission;
+ if(!m)return;
+ m.seconds=Math.ceil(Math.max(0,3000-s.tick)/30);
+ // A destroyed hull loses even on the tick when the team would board.
+ if(s.lives<=0||!m.seconds){s.lives=Math.max(0,s.lives);m.phase="lost";finish(r,-1);return}
+ let elapsed=s.tick-m.phaseAt;
+ if(m.phase==="approach"&&elapsed>=360){
+  m.phase="warden";m.phaseAt=s.tick;
+  m.boss={x:W/2,y:107,hp:16,maxHp:16,open:false,warning:false};
+  return;
+ }
+ if(m.phase==="warden"){
+  const b=m.boss;
+  const cycle=elapsed%150;
+  b.x=W/2+Math.sin(elapsed/50)*210;
+  b.open=cycle>=41&&cycle<133;
+  b.warning=cycle>=18&&cycle<42;
+  if(cycle===42){
+   const center=(s.players[0].x+s.players[1].x)/2;
+   const aim=clamp((center-b.x)/82,-4,4);
+   for(const spread of [-2.5,0,2.5])m.shots.push({x:b.x,y:b.y+25,vx:aim+spread});
+  }
+  for(const shot of m.shots){
+   shot.x+=shot.vx;shot.y+=5;
+   if(s.players.some(p=>dist2(p,shot)<20**2)){shot.hit=true;meteorDamage(s)}
+  }
+  m.shots=m.shots.filter(shot=>!shot.hit&&shot.y<H+10&&shot.x>-10&&shot.x<W+10);
+  if(b.open){
+   const weak={x:b.x,y:b.y+19};
+   for(const bolt of s.bullets)if(!bolt.hit&&dist2(weak,bolt)<28**2){
+    bolt.hit=true;b.hp=Math.max(0,b.hp-(bolt.plasma?2:1));
+    if(!b.hp)break;
+   }
+   if(!b.hp){
+    m.phase="extract";m.phaseAt=s.tick;
+    m.boss=null;m.shots=[];
+    m.pads=[
+     {x:275,y:414,r:68,id:"safe",required:75},
+     {x:685,y:283,r:68,id:"salvage",required:135}
+    ];
+    s.score+=100;
+   }
+  }
+  if(s.lives<=0){s.lives=0;m.phase="lost";finish(r,-1)}
+  return;
+ }
+ if(m.phase==="extract"){
+  // Rupture both holds if either pilot leaves. The salvage gate is nearer
+  // incoming meteors and must be held almost twice as long.
+  const active=m.pads.find(pad=>s.players.every(p=>dist2(p,pad)<=pad.r**2));
+  if(!active){m.pad=null;m.hold=0;return}
+  if(m.pad!==active.id){m.pad=active.id;m.hold=0}
+  if(++m.hold>=active.required){
+   m.loot=active.id==="salvage";
+   s.score+=m.loot?200:75;
+   m.phase="won";finish(r,-1);
+  }
  }
 }
 function start(r,rematch=false){
  if((r.started&&!rematch)||r.players.length<2)return;
  const next=rematch?(r.state.map.id+1)%arenas[r.game].length:undefined;
  if(r.timer)clearInterval(r.timer);
- r.round++;r.started=true;r.ended=false;r.winner=null;r.state=fresh(r.game,next);
+ r.round++;r.started=true;r.ended=false;r.winner=null;r.state=fresh(r.game,next,r.mode);r.state.mode=r.mode;
  for(const p of r.players){p.input={};p.rematch=false}
  r.rev++;r.timer=setInterval(()=>tick(r),1000/30);
 }
@@ -239,9 +345,11 @@ module.exports=async function(req,res){
  let r,p;
  if(b.action==='create'){
   if(!allowed.has(b.game))return fail('Chọn game hợp lệ.');
+  const mode=b.mode??'classic';
+  if(mode!=='classic'&&mode!==modes[b.game])return fail('Chế độ không phù hợp với trò chơi.');
   let code;
   do{code=crypto.randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code));
-  r={code,game:b.game,players:[],state:null,started:false,ended:false,winner:null,timer:null,rev:0,round:0,updated:Date.now()};
+  r={code,game:b.game,mode,players:[],state:null,started:false,ended:false,winner:null,timer:null,rev:0,round:0,updated:Date.now()};
   rooms.set(code,r);
   p={token:crypto.randomBytes(16).toString('hex'),name:String(b.name||'Player').trim().slice(0,18)||'Player',input:{}};
   r.players.push(p);r.rev++;

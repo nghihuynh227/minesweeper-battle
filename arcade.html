@@ -103,7 +103,7 @@
           <li id="player-one"><span class="seat-tag">P1</span><span class="seat-name"></span></li>
           <li id="player-two"><span class="seat-tag">P2</span><span class="seat-name"></span></li>
         </ol>
-        <p id="room-help" role="status"></p>
+        <p id="room-mode" class="optional"></p><p id="room-help" role="status"></p>
       </section>
       <section id="invite" class="panel invite" aria-labelledby="invite-title">
         <h2 id="invite-title">Mời bạn bè</h2>
@@ -131,6 +131,7 @@
       <label for="code">Mã phòng hoặc link mời</label>
       <input id="code" maxlength="350" placeholder="VD: A1B2C3" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-describedby="notice">
     </div>
+    <div id="mode-fields" hidden><label for="game-mode">Chế độ</label><select id="game-mode" aria-describedby="mode-help"></select><p id="mode-help"></p></div>
     <label for="name">Tên hiển thị <span class="optional">(không bắt buộc)</span></label>
     <input id="name" maxlength="18" placeholder="Player" autocomplete="nickname">
     <button id="submit-room" type="submit" class="primary"></button>

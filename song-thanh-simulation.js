@@ -33,6 +33,10 @@ function roundedRoute(points){
   return route;
 }
 const ROUTE=roundedRoute(waypoints);
+const CLASSIC='classic', TWIN='twin';
+const SHORTCUT_HP=.65;
+const SHORTCUT=roundedRoute([...waypoints.slice(0,2),[7.25,2.22],[9.35,2.08],...waypoints.slice(11)]);
+const routeHp=(type,route)=>route===1?Math.ceil(TROOPS[type].hp*SHORTCUT_HP):TROOPS[type].hp;
 const PADS=[
   [3.1,4.5],[6.85,7.5],[2.85,10.9],[10.2,14.25],
   [16.2,14.4],[18.65,7.05],[11.16,8.35],[7.8,5.2],
@@ -76,15 +80,22 @@ const ACTIONS=[build(0),build(1),
   {name:'Nâng cấp',icon:'⬆',kind:'upgrade',desc:'Tháp lên tối đa cấp 4, mỏ vàng lên tối đa cấp 3'},
   send(0),send(1),send(2),build(2),send(3),{...VOLLEY,kind:'volley'},{...RUSH,kind:'rush'},
   {...MINE,kind:'mine'},{...GATE,kind:'gate'}];
-const segments=[];
-let length=0;
-for(let i=1;i<ROUTE.length;i++){
-  const [x,z]=ROUTE[i-1], [endX,endZ]=ROUTE[i];
-  const run=Math.hypot(endX-x,endZ-z);
-  segments.push({x,z,endX,endZ,start:length,run});
-  length+=run;
+function road(points){
+  const segments=[];
+  let length=0;
+  for(let i=1;i<points.length;i++){
+    const [x,z]=points[i-1], [endX,endZ]=points[i];
+    const run=Math.hypot(endX-x,endZ-z);
+    segments.push({x,z,endX,endZ,start:length,run});
+    length+=run;
+  }
+  return {segments,length};
 }
-function position(progress){
+const roads=[road(ROUTE),road(SHORTCUT)];
+const {segments,length}=roads[0];
+const roadFor=route=>roads[route===1?1:0];
+function position(progress,route=0){
+  const {segments,length}=roadFor(route);
   if(progress>length)return {x:BASE[0],z:BASE[1],dx:1,dz:0};
   let low=0,high=segments.length-1;
   while(low<high){
@@ -98,20 +109,22 @@ function position(progress){
   return {x:s.x+(s.endX-s.x)*t,z:s.z+(s.endZ-s.z)*t,dx:(s.endX-s.x)/s.run,dz:(s.endZ-s.z)/s.run};
 }
 
-function nearestProgress([x,z]){
+function nearestProgress([x,z],route=0){
   let nearest=Infinity,progress=0;
-  for(const s of segments){
+  for(const s of roadFor(route).segments){
     const dx=s.endX-s.x,dz=s.endZ-s.z;
     const t=Math.max(0,Math.min(1,((x-s.x)*dx+(z-s.z)*dz)/(s.run*s.run)));
     const dxPad=s.x+t*dx-x,dzPad=s.z+t*dz-z;
     const distance=dxPad*dxPad+dzPad*dzPad;
     if(distance<nearest){nearest=distance;progress=s.start+t*s.run;}
   }
-  return progress;
+  return {progress,distanceSq:nearest};
 }
 
-const padStops=PADS.map(nearestProgress);
+const padStops=PADS.map(pad=>nearestProgress(pad).progress);
+const shortcutPads=PADS.map(pad=>nearestProgress(pad,1));
 const GATES=GATE_SLOTS.map(slot=>({slot,progress:padStops[slot],...position(padStops[slot])}));
+const shortcutGates=GATES.map(gate=>nearestProgress([gate.x,gate.z],1));
 
 const BASE_INCOME=7;
 
@@ -134,7 +147,7 @@ function unitSpeed(unit){
 }
 
 function unitPosition(unit,lead=0){
-  const point=position(unit.progress+lead*unitSpeed(unit));
+  const point=position(unit.progress+lead*unitSpeed(unit),unit.route);
   if(unit.raidSlot!==null&&unit.raidDistance>0){
     const [x,z]=PADS[unit.raidSlot];
     const dx=x-point.x,dz=z-point.z,distance=Math.hypot(dx,dz);
@@ -181,8 +194,9 @@ function opponentView(side){
   };
 }
 
-function createMatch(){
+function createMatch(variant=CLASSIC){
   return {
+    variant:variant===TWIN?TWIN:CLASSIC,
     elapsed:0,winner:null,ended:false,
     sides:Array.from({length:2},()=>({
       hp:6,gold:180,towers:PADS.map(()=>null),mines:PADS.map(()=>null),gates:GATES.map(()=>null),
@@ -206,7 +220,7 @@ function actionCost(action,tower,mine){
   return action.kind==='upgrade'?upgradeCost(tower,mine):action.cost;
 }
 
-function command(match,index,id,slot){
+function command(match,index,id,slot,route=0){
   if(match.ended||!Number.isInteger(id)||!ACTIONS[id]||
     !Number.isInteger(slot)||slot<0||slot>=PADS.length)return false;
   const action=ACTIONS[id], side=match.sides[index], enemy=match.sides[1-index], elapsed=match.elapsed;
@@ -229,15 +243,16 @@ function command(match,index,id,slot){
     return false;
   }
   if(action.kind==='troop'){
+    if((route!==0&&route!==1)||(route===1&&match.variant!==TWIN))return false;
     if(elapsed-side.lastSend<.25)return false;
     if(enemy.units.length>=limit){
       feedback(side,'Đã đạt giới hạn lính trên đường',elapsed);
       return false;
     }
-    enemy.units.push({type:action.type,progress:0,hp:action.hp,wobble:enemy.units.length*.85,hit:0,slow:0,rush:0,structureCooldown:0,engaged:false,raidSlot:null,raidKind:null,raidDistance:0,retreating:false});
+    enemy.units.push({type:action.type,route,progress:0,hp:routeHp(action.type,route),wobble:enemy.units.length*.85,hit:0,slow:0,rush:0,structureCooldown:0,engaged:false,raidSlot:null,raidKind:null,raidDistance:0,retreating:false});
     side.lastSend=elapsed;
     side.stats.sent++;
-    feedback(side,'Đã gửi '+action.name+' sang đối thủ',elapsed);
+    feedback(side,'Đã gửi '+action.name+(match.variant===TWIN?(route===1?' qua Đường tắt':' qua Đường chính'):' sang đối thủ'),elapsed);
   }else if(action.kind==='upgrade'){
     const building=tower??mine;
     building.level++;
@@ -284,25 +299,30 @@ function command(match,index,id,slot){
 
 // Route geometry and structure references are stable between construction events.
 const targetCache=new WeakMap();
-function structuresOnRoute(side){
-  const cached=targetCache.get(side);
-  if(cached)return cached;
+function structuresOnRoute(side,route=0){
+  let cached=targetCache.get(side);
+  if(!cached){cached=[];targetCache.set(side,cached);}
+  if(cached[route])return cached[route];
   const targets=[];
   side.gates.forEach((building,i)=>{
     if(building?.hp>0){
       const gate=GATES[i];
-      targets.push({building,stop:gate.progress-.38,x:gate.x,z:gate.z});
+      const shortcut=shortcutGates[i];
+      if(route===1&&shortcut.distanceSq>.72**2)return;
+      targets.push({building,stop:(route===1?shortcut.progress:gate.progress)-.38,x:gate.x,z:gate.z});
     }
   });
   for(const kind of ['mines','towers']){
     side[kind].forEach((building,slot)=>{
       if(!building)return;
       const [x,z]=PADS[slot];
-      targets.push({building,kind,slot,stop:padStops[slot]-.10,x,z});
+      const shortcut=shortcutPads[slot];
+      if(route===1&&shortcut.distanceSq>2.0**2)return;
+      targets.push({building,kind,slot,stop:(route===1?shortcut.progress:padStops[slot])-.10,x,z});
     });
   }
   targets.sort((a,b)=>a.stop-b.stop);
-  targetCache.set(side,targets);
+  cached[route]=targets;
   return targets;
 }
 
@@ -322,7 +342,7 @@ function advanceUnit(match,side,attacker,unit,targets,dt){
   if(target.slot!==undefined){
     unit.raidSlot=target.slot;
     unit.raidKind=target.kind;
-    const point=position(target.stop);
+    const point=position(target.stop,unit.route);
     const approach=Math.max(0,Math.hypot(target.x-point.x,target.z-point.z)-.44);
     unit.raidDistance=Math.min(approach,unit.raidDistance+unitSpeed(unit)*dt);
     unit.engaged=true;
@@ -378,10 +398,13 @@ function simulate(match,dt){
       tower.cooldown=Math.max(0,tower.cooldown-dt);
       if(tower.cooldown>0)return;
       const spec=TOWERS[tower.type], [x,z]=PADS[slot], rangeSq=towerRange(tower)**2;
-      let target=null;
+      let target=null,remaining=Infinity;
       for(const unit of side.units){
-        if(unit.hp>0&&(!target||unit.progress>target.progress)&&
-          (unit.x-x)**2+(unit.z-z)**2<=rangeSq)target=unit;
+        const distance=roadFor(unit.route).length-unit.progress;
+        if(unit.hp>0&&distance<remaining&&(unit.x-x)**2+(unit.z-z)**2<=rangeSq){
+          target=unit;
+          remaining=distance;
+        }
       }
       if(!target)return;
       tower.cooldown=spec.rate;
@@ -399,7 +422,7 @@ function simulate(match,dt){
       }
       side.effects.push({type:tower.type===2?4:tower.type,x,z,height:1.9+(tower.level-1)*.2,tx:target.x,tz:target.z,time:.23});
     });
-    const survivors=[], targets=side.units.length?structuresOnRoute(side):[];
+    const survivors=[], routeTargets=[];
     const attacker=match.sides[1-index];
     for(const unit of side.units){
       const data=TROOPS[unit.type];
@@ -409,8 +432,10 @@ function simulate(match,dt){
         side.effects.push({type:2,x:unit.x,z:unit.z,reward:data.cost/2,time:.8});
         continue;
       }
+      const route=unit.route===1?1:0;
+      const targets=routeTargets[route]??(routeTargets[route]=structuresOnRoute(side,route));
       advanceUnit(match,side,attacker,unit,targets,dt);
-      if(unit.progress>=length){
+      if(unit.progress>=roadFor(route).length){
         const damage=Math.min(side.hp,data.baseDamage??1);
         side.hp-=damage;
         attacker.stats.breaches+=damage;
@@ -445,7 +470,7 @@ function botBuild(match){
     }
     return;
   }
-  const threats=enemies.map(unit=>({...position(unit.progress+1.3),type:unit.type}));
+  const threats=enemies.map(unit=>({...position(unit.progress+1.3,unit.route),type:unit.type}));
   if(towers.length>=6){
     const slot=side.towers.findIndex(tower=>tower&&tower.level<MAX_TOWER_LEVEL);
     if(slot>=0&&side.gold>=130)command(match,1,2,slot);
@@ -479,7 +504,8 @@ function stepPracticeBot(match,bot){
       target.towers.some((tower,i)=>tower&&visible(...PADS[i]));
     const formation=[3,4,3,5,4,7];
     const action=fortified?7:formation[bot.waves%formation.length];
-    if(match.sides[1].gold>=ACTIONS[action].cost&&command(match,1,action,0)){
+    const route=match.variant===TWIN&&bot.waves%3===1?1:0;
+    if(match.sides[1].gold>=ACTIONS[action].cost&&command(match,1,action,0,route)){
       bot.waves++;
       bot.nextWave=elapsed+5.5;
     }else bot.nextWave=elapsed+1.5;
@@ -491,7 +517,7 @@ function stepPracticeBot(match,bot){
 }
 
 
-publish({MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,opponentView,unitSpeed,unitPosition,mineHealth,towerHealth,towerRange,villageIncome,createMatch,actionCost,command,simulate,createPracticeBot,stepPracticeBot});
+publish({MAP,CROSSINGS,ROUTE,SHORTCUT,CLASSIC,TWIN,SHORTCUT_HP,routeHp,roads,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,opponentView,unitSpeed,unitPosition,mineHealth,towerHealth,towerRange,villageIncome,createMatch,actionCost,command,simulate,createPracticeBot,stepPracticeBot});
 })(simulation=>{
   if(typeof module==='object'&&module.exports)module.exports=simulation;
   else globalThis.SongThanh=simulation;
