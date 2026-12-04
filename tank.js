@@ -44,6 +44,7 @@ module.exports=async function(req,res){
     }
     if(!r)return send(404,{error:'Phòng đã hết hạn hoặc mã phòng không đúng.'});
     if(b.action==='join'){
+      if(b.requireMode==='quick'&&r.mode!=='quick')return send(409,{error:'Link này không phải phòng Relay 75s.'});
       if(r.practice)return send(403,{error:'Đây là phòng luyện tập cá nhân.'});
       if(!p){
         if(r.players.length>=2)return send(400,{error:'Phòng đã đủ người.'});
@@ -65,7 +66,13 @@ module.exports=async function(req,res){
         if(r.winner!==null){
           r.round++;
           if(r.practice)practiceRound(r,r.map,Date.now());
-          else reset(r);
+          else{
+            reset(r);
+            if(r.quick&&r.players.length===2){
+              for(const player of r.players)player.ready=true;
+              startRound(r,Date.now());
+            }
+          }
         }
         break;
       case 'leave':
