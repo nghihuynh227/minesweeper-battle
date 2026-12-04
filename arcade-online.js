@@ -8,7 +8,7 @@ function fresh(game){
  if(game==='snake')return {grid:{w:40,h:22},snakes:[{body:[{x:8,y:11},{x:7,y:11},{x:6,y:11}],dir:'R',next:'R',alive:true},{body:[{x:31,y:11},{x:32,y:11},{x:33,y:11}],dir:'L',next:'L',alive:true}],food:{x:20,y:8},score:[0,0],tick:0};
  return {players:[{x:W*.32,y:H-70},{x:W*.68,y:H-70}],bullets:[],rocks:[],score:0,lives:5,tick:0,spawn:0};
 }
-function state(r,p){return {code:r.code,game:r.game,started:r.started,ended:r.ended,seat:r.players.indexOf(p),players:r.players.map(q=>({name:q.name})),state:r.state?JSON.parse(JSON.stringify(r.state)):null,now:Date.now()}}
+function state(r,p){return {code:r.code,game:r.game,started:r.started,ended:r.ended,winner:r.winner,seat:r.players.indexOf(p),players:r.players.map(q=>({name:q.name})),state:r.state?JSON.parse(JSON.stringify(r.state)):null,now:Date.now()}}
 function finish(r,w){if(r.ended)return;r.ended=true;r.winner=w;if(r.timer)clearInterval(r.timer);r.timer=null}
 function spawnFood(s){let used=new Set(s.snakes.flatMap(v=>v.body.map(p=>p.x+','+p.y)));let free=[];for(let y=0;y<s.grid.h;y++)for(let x=0;x<s.grid.w;x++)if(!used.has(x+','+y))free.push({x,y});return free.length?free[crypto.randomInt(free.length)]:{x:20,y:11}}
 function tick(r){
