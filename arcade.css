@@ -173,3 +173,8 @@ dialog::backdrop { background: #0a0612ce; }
   .invite-actions button { flex: 1; }
   #submit-room { justify-self: stretch; }
 }
+
+#result { align-content: center; gap: 12px; }
+#result-message { margin: 0; }
+#rematch { min-height: 44px; padding-inline: 18px; font: 800 clamp(.85rem,3vw,1rem)/1.2 var(--display); }
+#rematch:disabled { cursor: default; opacity: .65; }

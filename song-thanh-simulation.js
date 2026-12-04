@@ -156,6 +156,31 @@ function scoutPositions(side,lead=0){
   return points;
 }
 
+// Shared projection keeps hidden opponent data out of online snapshots and practice visuals.
+function opponentView(side){
+  const scouts=scoutPositions(side);
+  const visible=(x,z)=>scouts.some(p=>(p.x-x)**2+(p.z-z)**2<=visionRadius**2);
+  const effects=[];
+  for(const effect of side.effects){
+    const {type,x,z,time}=effect;
+    if(type===2||type===3){
+      // A casualty or base breach is something the attacker directly witnessed.
+      effects.push({type,x,z,time});
+    }else if(visible(x,z))effects.push(effect);
+    else if((type===0||type===1||type===4)&&visible(effect.tx,effect.tz)){
+      // Show an impact without transmitting the concealed weapon's coordinates or type.
+      effects.push({type:8,x:effect.tx,z:effect.tz,time});
+    }
+  }
+  return {
+    hp:visible(...BASE)?side.hp:null,
+    towers:side.towers.map((tower,slot)=>tower&&visible(...PADS[slot])?{type:tower.type,level:tower.level,hp:tower.hp}:null),
+    mines:side.mines.map((mine,slot)=>mine&&visible(...PADS[slot])?mine:null),
+    gates:side.gates.map((gate,i)=>gate&&visible(GATES[i].x,GATES[i].z)?gate:null),
+    units:side.units,effects
+  };
+}
+
 function createMatch(){
   return {
     elapsed:0,winner:null,ended:false,
@@ -466,7 +491,7 @@ function stepPracticeBot(match,bot){
 }
 
 
-publish({MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,unitSpeed,unitPosition,mineHealth,towerHealth,towerRange,villageIncome,createMatch,actionCost,command,simulate,createPracticeBot,stepPracticeBot});
+publish({MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,RUSH,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,opponentView,unitSpeed,unitPosition,mineHealth,towerHealth,towerRange,villageIncome,createMatch,actionCost,command,simulate,createPracticeBot,stepPracticeBot});
 })(simulation=>{
   if(typeof module==='object'&&module.exports)module.exports=simulation;
   else globalThis.SongThanh=simulation;

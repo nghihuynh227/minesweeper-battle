@@ -21,6 +21,32 @@
 .cards{grid-template-columns:repeat(4,minmax(0,1fr))}.tactic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 8px;margin-top:8px}.tactic .action{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 6px;align-items:center;padding-right:19px}.tactic .action em{grid-column:2;white-space:normal}.tactic .action i,.tactic .action b{margin:0}.tactic small{color:#aab7bf;font-size:10px}.tactic .action kbd{top:50%;transform:translateY(-50%)}.match-stats{padding:8px 10px;border:1px solid #54647655;border-radius:6px;background:#192631}
 @media(max-width:870px){.tactic{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.tactic .action{min-width:0;padding-right:5px}.tactic small{display:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.board-switch{display:none}
+.pad-tool{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(100px,1.4fr);gap:6px;align-items:center;margin-bottom:8px}
+.pad-tool button,.pad-tool select,.board-switch button{font:inherit;min-width:0;min-height:36px;color:#f7edd5;border:1px solid #526a73;border-radius:6px;background:#182833}
+.pad-tool button{width:36px;font-size:20px}
+.pad-tool select{width:100%;padding:5px;font-size:13px}
+.pad-tool strong{display:block;color:#f7ebd1;font-size:12px}
+.pad-tool .selection{display:block;min-height:0;line-height:1.35}
+.pad-tool .pad-detail{display:block}
+.pad-tool progress{display:block;width:100%;height:5px;accent-color:#e4bd74;margin:4px 0}
+.pad-tool :focus-visible,.board-switch :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.siege-scout{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 6px;color:#c8d6df;font-size:11px}
+.siege-scout strong{color:#f1dab1}
+@media(max-width:740px){
+  .arena{grid-template-columns:1fr}
+  .arena .side:not(.is-mobile-side){display:none}
+  .board-switch{position:sticky;z-index:2;top:4px;display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;padding:3px;border:1px solid #4a5c64;border-radius:8px;background:#152431}
+  .board-switch button{min-height:44px;font-size:13px;font-weight:bold}
+  .board-switch button[aria-pressed=true]{color:#251e13;border-color:#f4d78b;background:#f1d088}
+  .pad-tool{grid-template-columns:44px minmax(0,1fr) 44px}
+  .pad-tool button,.pad-tool select{width:100%;min-height:44px}
+  .pad-tool .selection{grid-column:1/-1}
+  .orders .action,.tactic .action{min-height:44px}
+  .status{display:flex;padding:8px}
+  .orders{grid-template-columns:1fr 1fr}
+}
 </style>
 <link rel="stylesheet" href="/game-themes.css"></head>
 <body>
@@ -30,6 +56,7 @@
   <div class="clock"><strong id="timer">00:00</strong><small>THỜI GIAN TRẬN</small></div>
   <nav class="global" aria-label="Điều khiển trận"><button id="help">Cách chơi</button><button id="pause" hidden>Tạm dừng</button><button id="leave-top" hidden>Rời phòng</button></nav>
 </header>
+<nav class="board-switch" aria-label="Chọn chiến trường"><button type="button" data-board="0" aria-controls="board-0" aria-pressed="true">Thành Lam</button><button type="button" data-board="1" aria-controls="board-1" aria-pressed="false">Thành Đỏ</button></nav>
 <div class="arena" id="arena"></div>
 <footer class="foot"><span id="base-income"></span><span>Hạ lính địch nhận 50% giá mua</span><span>Xe công thành gây 2 sát thương lên nhà chính</span></footer>
 </main>
@@ -73,18 +100,21 @@
     <div class="modal-actions"><button class="primary" id="primary">Bắt đầu trận</button><button class="close" id="restart" hidden>Chơi lại</button><button class="close" id="exit-result" hidden>Rời phòng</button></div>
   </section>
 </div>
-<script src="/song-thanh-simulation.js?v=eastern-pass-1"></script>
+<script src="/song-thanh-simulation.js?v=war-room-2"></script>
 <script>
 'use strict';
 
 const W=1100,H=668;
 const GAME_PATH='/crownward-siege';
-const {MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,unitPosition,mineHealth,towerHealth,towerRange,villageIncome,createMatch,actionCost,createPracticeBot,stepPracticeBot}=SongThanh;
+const {MAP,CROSSINGS,ROUTE,PADS,BASE,TROOPS,TOWERS,ACTIONS,VOLLEY,MINE,GATE,GATES,BASE_INCOME,segments,length,position,limit,visionRadius,scoutPositions,opponentView,unitPosition,mineHealth,towerHealth,towerRange,villageIncome,createMatch,actionCost,createPracticeBot,stepPracticeBot}=SongThanh;
 const TEAMS=[
   {name:'Thành Lam',color:'#78cfff',light:'#b4e9ff',dark:'#275d91',className:'blue',previous:'KeyA',next:'KeyD',keys:'QWEZXCVFRTGY',move:'A / D'},
   {name:'Thành Đỏ',color:'#ff9178',light:'#ffd5a1',dark:'#993f42',className:'red',previous:'ArrowLeft',next:'ArrowRight',keys:'JKLBNMHPIUOS',move:'← / →'}
 ];
 const arena=document.querySelector('#arena');
+const boardButtons=[...document.querySelectorAll('[data-board]')];
+const mobileBoards=matchMedia('(max-width:740px)');
+const setText=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
 const timer=document.querySelector('#timer');
 const overlay=document.querySelector('#overlay');
 const title=document.querySelector('#modal-title');
@@ -115,12 +145,24 @@ const seatReady=[byId('ready-lam'),byId('ready-do')];
 const sides=TEAMS.map((team,index)=>{
   const root=document.createElement('section');
   root.className='side '+team.className;
+  root.id='board-'+index;
   root.innerHTML=`<header class="status"><div class="faction"><span class="badge">P${index+1}</span><div><h2>${team.name}</h2><small>Người chơi ${index+1}</small></div></div><div class="hud"><div class="life"><div class="hearts"></div><small class="hp"></small></div><div class="wallet"><strong><i class="coin"></i><span class="money"></span></strong><small class="income"></small></div></div></header>
   <div class="field"><canvas width="${W}" height="${H}" aria-label="Bản đồ ${team.name}"></canvas><span class="field-label">Ironwater Valley · Đèo Đông · ▥ Cổng gỗ</span><span class="notice" hidden></span></div>
-  <div class="commands"><div class="selection"><span></span><small>${team.move} chọn bệ</small></div><div class="orders"><div><h3>Phòng thủ</h3><div class="cards"></div></div><div><h3>Gửi sang đối thủ</h3><div class="cards"></div></div></div><div class="tactic"></div></div>
+  <div class="commands"><div class="pad-tool">
+    <button type="button" data-pad-step="-1" aria-label="Bệ trước">‹</button>
+    <select class="pad-select" aria-label="Chọn bệ xây dựng của ${team.name}">${PADS.map((_,slot)=>'<option value="'+slot+'">Bệ '+(slot+1)+(GATES.some(gate=>gate.slot===slot)?' · Có vị trí cổng':'')+'</option>').join('')}</select>
+    <button type="button" data-pad-step="1" aria-label="Bệ tiếp theo">›</button>
+    <div class="selection"><strong class="pad-summary" aria-live="polite"></strong><small class="pad-detail"></small><progress hidden aria-label="Độ bền công trình"></progress></div>
+  </div><p class="siege-scout"><span>Quân ta đang tiến: <strong class="outbound"></strong></span><span>Địch trong thành: <strong class="inbound"></strong></span></p><div class="orders"><div><h3>Phòng thủ</h3><div class="cards"></div></div><div><h3>Gửi sang đối thủ</h3><div class="cards"></div></div></div><div class="tactic"></div></div>
   <div class="intel ai-status" hidden><strong>Đối thủ máy</strong><small>AI tự xây phòng thủ và gửi lính.</small></div>
   <div class="intel" hidden><strong>Tầm nhìn giới hạn</strong><small>Chỉ thấy khu vực quanh lính của bạn đang tấn công.</small></div>`;
   arena.append(root);
+  const padSelect=root.querySelector('.pad-select');
+  const padSteps=[...root.querySelectorAll('[data-pad-step]')];
+  padSelect.addEventListener('change',()=>selectPad(index,Number(padSelect.value)));
+  for(const button of padSteps){
+    button.addEventListener('click',()=>selectPad(index,(sides[index].selected+Number(button.dataset.padStep)+PADS.length)%PADS.length));
+  }
   const groups=root.querySelectorAll('.cards');
   const buttons=ACTIONS.map((action,id)=>{
     const btn=document.createElement('button');
@@ -165,12 +207,32 @@ const sides=TEAMS.map((team,index)=>{
   });
   return {root,canvas,commands:root.querySelector('.commands'),intel:root.querySelector('.intel:not(.ai-status)'),aiStatus:root.querySelector('.ai-status'),wallet:root.querySelector('.wallet'),fieldLabel:root.querySelector('.field-label'),label:root.querySelector('.faction small'),ctx,buttons,team,
     hearts:root.querySelector('.hearts'),hpText:root.querySelector('.hp'),money:root.querySelector('.money'),incomeLabel:root.querySelector('.wallet .income'),
-    selection:root.querySelector('.selection span'),notice:root.querySelector('.notice')};
+    padSelect,padSteps,selection:root.querySelector('.pad-summary'),padDetail:root.querySelector('.pad-detail'),
+    padHealth:root.querySelector('progress'),outbound:root.querySelector('.outbound'),inbound:root.querySelector('.inbound'),notice:root.querySelector('.notice')};
 });
 
 let mode='menu', elapsed=0, winner=null, match=null;
 let auth=null, online=null, receivedAt=0;
-let practice=false,bot=null;
+let practice=false,bot=null,mobileSide=0,practiceIntel=null,nextPracticeIntel=0;
+function selectPad(index,slot){
+  if(mode!=='playing'||!canControl(index)||!Number.isInteger(slot)||!PADS[slot])return;
+  sides[index].selected=slot;
+  refresh(sides[index]);
+}
+function switchBoard(index){
+  mobileSide=index;
+  for(const [i,side] of sides.entries()){
+    side.root.classList.toggle('is-mobile-side',i===index);
+    boardButtons[i].setAttribute('aria-pressed',String(i===index));
+  }
+  if(sides[index].landscape)render(sides[index]);
+}
+for(const [i,button] of boardButtons.entries())button.onclick=()=>switchBoard(i);
+mobileBoards.addEventListener('change',()=>{for(const side of sides)render(side);});
+function drawActiveBoards(){
+  if(mobileBoards.matches)render(sides[mobileSide]);
+  else sides.forEach(render);
+}
 function canControl(index){
   return auth?online?.you===index:!practice||index===0;
 }
@@ -178,6 +240,9 @@ function reset(){
   for(const side of sides){side.selected=0;side.previewVolley=false;}
   match=createMatch();
   bot=practice?createPracticeBot():null;
+  practiceIntel=null;
+  nextPracticeIntel=0;
+  switchBoard(0);
   applyMatch(match);
   updateClock();
   sides.forEach(refresh);
@@ -186,7 +251,12 @@ function applyMatch(current){
   elapsed=current.elapsed;
   winner=current.winner;
   for(const [index,side] of sides.entries()){
-    const state=current.sides[index];
+    const raw=current.sides[index];
+    if(practice&&!auth&&index===1&&(!practiceIntel||elapsed>=nextPracticeIntel)){
+      practiceIntel=opponentView(raw);
+      nextPracticeIntel=elapsed+.10;
+    }
+    const state=practice&&!auth&&index===1?{...practiceIntel,units:raw.units}:raw;
     Object.assign(side,state);
     side.gold=state.gold??null;
     const noticeText=state.noticeText??'';
@@ -216,23 +286,39 @@ function refresh(side){
   }
   side.label.textContent=player?player.name+(opponent?'':' (Bạn)'):auth?'Đang chờ':practice?(ai?'Máy (AI)':'Bạn'):'Người chơi '+(index+1);
   side.label.classList.toggle('local-badge',Boolean(player&&!opponent));
-  side.wallet.hidden=side.fieldLabel.hidden=opponent;
+  side.wallet.hidden=side.fieldLabel.hidden=opponent||ai;
   side.commands.hidden=opponent||ai;
   side.aiStatus.hidden=!ai;
   side.intel.hidden=!opponent;
-  side.money.textContent=side.gold??'';
-  side.incomeLabel.textContent=opponent?'':'+'+villageIncome(side)+' / giây';
-  const structure=tower?TOWERS[tower.type].name+' cấp '+tower.level+' · '+tower.hp+'/'+towerHealth(tower)+' HP':
-    mine?MINE.name+' cấp '+mine.level:'Bệ trống';
-  const gateState=gateIndex<0?'':gate?.hp>0?' · Cổng '+gate.hp+' HP':gate?' · Cổng đã vỡ':' · Có chỗ dựng cổng';
-  side.selection.textContent=opponent?'':'Bệ '+(side.selected+1)+' · '+structure+gateState;
+  if(opponent||ai)return;
+  setText(side.money,side.gold===null?'':String(side.gold));
+  setText(side.incomeLabel,'+'+villageIncome(side)+' / giây');
+  const slot=String(side.selected);
+  if(side.padSelect.value!==slot)side.padSelect.value=slot;
+  side.padSelect.disabled=mode!=='playing';
+  for(const button of side.padSteps)button.disabled=mode!=='playing';
+  const unitCount=(units)=>units.reduce((count,unit)=>count+(unit.hp>0?1:0),0);
+  setText(side.outbound,String(unitCount(sides[1-index].units)));
+  setText(side.inbound,String(unitCount(side.units)));
+  const structure=tower?TOWERS[tower.type].name+' cấp '+tower.level:mine?MINE.name+' cấp '+mine.level:'Bệ trống';
+  setText(side.selection,'Bệ '+(side.selected+1)+' · '+structure);
+  const building=tower||mine||gate;
+  const max=tower?towerHealth(tower):mine?mineHealth(mine.level):GATE.hp;
+  const hp=building?Math.ceil(building.hp):0;
+  const gateState=gateIndex<0?'':gate?.hp>0?'Cổng '+Math.ceil(gate.hp)+'/'+GATE.hp+' HP':gate?'Cổng đã vỡ':'Có chỗ dựng cổng';
+  setText(side.padDetail,[tower||mine?hp+'/'+max+' HP':'',gateState].filter(Boolean).join(' · '));
+  side.padHealth.hidden=!building||building.hp<=0;
+  if(building){
+    if(side.padHealth.max!==max)side.padHealth.max=max;
+    if(side.padHealth.value!==hp)side.padHealth.value=hp;
+  }
   side.buttons.forEach((button,i)=>{
     const action=ACTIONS[i], cost=actionCost(action,tower,mine);
     const cooldown=action.readyKey?Math.max(0,side[action.readyKey]-elapsed):0;
-    button.lastElementChild.textContent=cooldown>0?Math.ceil(cooldown)+' giây':
+    setText(button.lastElementChild,cooldown>0?Math.ceil(cooldown)+' giây':
       action.kind==='gate'&&gateIndex<0?'Bệ '+GATES.map(site=>site.slot+1).join(', '):
       action.kind==='gate'&&gate?(gate.hp?'Đã xây':'Đã vỡ'):
-      cost===null?(tower||mine?'Tối đa':'—'):cost+' vàng';
+      cost===null?(tower||mine?'Tối đa':'—'):cost+' vàng');
     button.disabled=mode!=='playing'||!canControl(index)||cost===null||side.gold<cost||
       ((action.kind==='build'||action.kind==='mine')&&Boolean(tower||mine))||
       (action.kind==='gate'&&(gateIndex<0||Boolean(gate)))||cooldown>0||
@@ -310,7 +396,7 @@ window.addEventListener('keydown',event=>{
     else if(mode==='paused'||mode==='help')setMode('playing');
     return;
   }
-  if(mode!=='playing')return;
+  if(mode!=='playing'||event.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;
   for(const [index,team] of TEAMS.entries()){
     if(!canControl(index))continue;
     const id=team.keys.indexOf(event.code.startsWith('Key')?event.code.slice(3):' ');
@@ -320,8 +406,7 @@ window.addEventListener('keydown',event=>{
     if(event.repeat)return;
     const side=sides[index];
     if(direction){
-      side.selected=(side.selected+direction+PADS.length)%PADS.length;
-      refresh(side);
+      selectPad(index,(side.selected+direction+PADS.length)%PADS.length);
     }else command(index,id);
     return;
   }
@@ -370,13 +455,15 @@ function updateRoom(){
 }
 function useState(state){
   if(online&&state.version<=online.version)return;
-  if(!online||online.round!==state.round){
+  const newRound=!online||online.round!==state.round;
+  if(newRound){
     for(const side of sides){side.selected=0;side.previewVolley=false;}
     sequence=state.commandSeq;
   }else sequence=Math.max(sequence,state.commandSeq);
   online=state;
   receivedAt=performance.now();
   applyMatch(state.match);
+  if(newRound)switchBoard(state.you);
   updateClock();
   if(state.phase==='ended'){
     if(mode!=='ended')setMode('ended');
@@ -1002,7 +1089,7 @@ function loadMaterials(){
       materials.set(name,sample);
     }
     for(const side of sides)side.landscape=landscape(side);
-    sides.forEach(render);
+    drawActiveBoards();
   };
   atlas.src='/crownward-materials.webp';
 }
@@ -1241,6 +1328,9 @@ function drawEffect(g,effect){
     g.lineWidth=3;g.strokeStyle='#2e342c';g.fillStyle='#ffe095';
     const y=p.y-14-(.8-effect.time)*35;
     g.strokeText('+'+effect.reward,p.x,y);g.fillText('+'+effect.reward,p.x,y);
+  }else if(effect.type===8){
+    g.globalAlpha=Math.min(1,effect.time/.12);
+    ellipse(g,p,12+(.23-effect.time)*18,6,'#ffdc9f95');
   }else if(effect.type===3){
     g.globalAlpha=effect.time/.55;
     ellipse(g,p,43*(1-effect.time)+12,21,'#ff704c90');
@@ -1331,7 +1421,7 @@ function render(side){
     const x=mouth+(n-3)*.23, y=-shift*1.18;
     line(g,project(x,MAP.depth,y),project(x-.06,MAP.depth+.05,y-.14),'#e2fcf197',1.35);
   }
-  const opponent=Boolean(auth&&sides[online?.you]!==side);
+  const opponent=Boolean(auth?sides[online?.you]!==side:practice&&sides[1]===side);
   if(opponent)drawFog(g,side);
   const [x,z]=PADS[side.selected], selected=side.towers[side.selected];
   if((selected||side.previewVolley)&&canControl(sides.indexOf(side))){
@@ -1425,7 +1515,7 @@ function frame(now){
   const dirty=lastIdleMode!==mode||lastFrameVersion!==online?.version;
   const crowded=sides[0].units.length+sides[1].units.length>=22;
   if((active&&now-lastDrawAt>=(crowded?32:15))||(!active&&dirty)){
-    sides.forEach(render);lastDrawAt=now;
+    drawActiveBoards();lastDrawAt=now;
   }
   lastIdleMode=mode;
   lastFrameVersion=online?.version;

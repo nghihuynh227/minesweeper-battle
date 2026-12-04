@@ -2,7 +2,13 @@ const test=require('node:test'),assert=require('node:assert/strict'),http=requir
 const fs=require('node:fs'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'server.js'),'utf8'),html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 let server;
-const fakeCrypto={...require('node:crypto'),randomInt:(min,max)=>min};
+let fixture=null;
+const fakeCrypto={...require('node:crypto'),randomInt:(min,max)=>{
+ if(!fixture)return min;
+ const target=[0,1,2,3,4,6,7,8,9,11][min],index=fixture.indexOf(target);
+ assert.ok(index>=min&&index<max);
+ [fixture[min],fixture[index]]=[fixture[index],fixture[min]];return index;
+}};
 const req=name=>name==='crypto'?fakeCrypto:name==='http'?{createServer(fn){server=http.createServer(fn);server.listen=()=>{http.Server.prototype.listen.call(server,0,'127.0.0.1');return server};return server}}:name==='fs'?{readFileSync:path=>{assert.ok(path.endsWith('/index.html'));return html}}:require(name);
 let now=1e6;
 const fakeDate={now:()=>now};
@@ -31,4 +37,24 @@ test('Minesweeper route and all five presets: online rules',async(t)=>{
   assert.ok(finished.players[1].open.every(([,x])=>x>=0&&x<=8));
   const {state:next}=await post('next',p2);assert.equal(next.round,2);assert.ok(next.players.every(p=>p.open.length===0));
  }
+
+ fixture=Array.from({length:81},(_,i)=>i).filter(i=>![30,31,32,39,40,41,48,49,50].includes(i));
+ const p1=await post('create',{}, {name:'Chord correct',level:'easy'}),p2=await post('join',{}, {name:'Chord wrong',code:p1.state.code});
+ await post('ready',p1);await post('ready',p2);now+=3100;
+ const current=(await post('state',p1)).state;
+ assert.ok(current.players[0].open.some(([i,n])=>i===19&&n===2));
+ assert.ok(!current.players[0].open.some(([i])=>i===10));
+ const unchanged=(await post('move',p1,{i:19,kind:'chord'})).state;
+ assert.deepEqual(unchanged.players[0].open,current.players[0].open);
+ await post('move',p1,{i:9,kind:'flag'});
+ await post('move',p1,{i:11,kind:'flag'});
+ const opened=(await post('move',p1,{i:19,kind:'chord'})).state;
+ assert.ok(opened.players[0].open.some(([i,n])=>i===10&&n===5));
+ assert.deepEqual(opened.players[1].flags,[]);
+ assert.ok(!opened.end);
+ await post('move',p2,{i:9,kind:'flag'});
+ await post('move',p2,{i:10,kind:'flag'});
+ const wrong=(await post('move',p2,{i:19,kind:'chord'})).state;
+ assert.equal(wrong.winner,0);assert.equal(wrong.players[1].dead,true);
+ assert.ok(!wrong.players[1].open.some(([i])=>i===10));
 });

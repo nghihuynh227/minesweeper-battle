@@ -274,3 +274,29 @@ test('A fourth-level tower can be destroyed and its pad can be rebuilt',()=>{
   assert.equal(command(match,0,0,0),true);
   assert.equal(defender.towers[0].level,1);
 });
+
+test('Fog of war removes undiscovered attack sources, defenses and economy without hiding the visible impact',()=>{
+  const {createMatch,command,opponentView}=require('../song-thanh-simulation');
+  const match=createMatch();
+  const board=match.sides[1];
+  command(match,1,0,0);
+  command(match,1,0,13);
+  command(match,0,3,0);
+  board.effects.push(
+    {type:4,x:22,z:12,tx:.6,tz:3,time:.2},
+    {type:6,x:23,z:18,time:.2},
+    {type:0,x:2.6,z:3,tx:.4,tz:3,time:.2},
+    {type:2,x:.5,z:3,reward:15,time:.2}
+  );
+  const view=opponentView(board);
+  assert.equal(view.hp,null);
+  assert.equal(view.towers[0].type,0);
+  assert.equal(view.towers[13],null);
+  assert.equal(view.gold,undefined);
+  assert.equal(view.noticeText,undefined);
+  assert.deepEqual(view.effects,[
+    {type:8,x:.6,z:3,time:.2},
+    {type:0,x:2.6,z:3,tx:.4,tz:3,time:.2},
+    {type:2,x:.5,z:3,time:.2}
+  ]);
+});

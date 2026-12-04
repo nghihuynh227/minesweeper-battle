@@ -19,6 +19,7 @@ test("Neon Rally arenas have unique dimensions and bounce at their rails", () =>
   for (let id = 0; id < 3; id++) {
     const r = room("pong", id);
     const { map, ball } = r.state;
+    r.state.serve = 0;
     dimensions.add(map.race.join(","));
     ball.y = map.race[0] + 11; ball.vy = -5;
     tick(r);
