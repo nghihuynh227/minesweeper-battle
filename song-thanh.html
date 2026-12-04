@@ -73,7 +73,7 @@
     <div class="modal-actions"><button class="primary" id="primary">Bắt đầu trận</button><button class="close" id="restart" hidden>Chơi lại</button><button class="close" id="exit-result" hidden>Rời phòng</button></div>
   </section>
 </div>
-<script src="/song-thanh-simulation.js?v=breakable-towers-1"></script>
+<script src="/song-thanh-simulation.js?v=eastern-pass-1"></script>
 <script>
 'use strict';
 
@@ -116,7 +116,7 @@ const sides=TEAMS.map((team,index)=>{
   const root=document.createElement('section');
   root.className='side '+team.className;
   root.innerHTML=`<header class="status"><div class="faction"><span class="badge">P${index+1}</span><div><h2>${team.name}</h2><small>Người chơi ${index+1}</small></div></div><div class="hud"><div class="life"><div class="hearts"></div><small class="hp"></small></div><div class="wallet"><strong><i class="coin"></i><span class="money"></span></strong><small class="income"></small></div></div></header>
-  <div class="field"><canvas width="${W}" height="${H}" aria-label="Bản đồ ${team.name}"></canvas><span class="field-label">Ironwater Valley · ▥ Vị trí cổng</span><span class="notice" hidden></span></div>
+  <div class="field"><canvas width="${W}" height="${H}" aria-label="Bản đồ ${team.name}"></canvas><span class="field-label">Ironwater Valley · Đèo Đông · ▥ Cổng gỗ</span><span class="notice" hidden></span></div>
   <div class="commands"><div class="selection"><span></span><small>${team.move} chọn bệ</small></div><div class="orders"><div><h3>Phòng thủ</h3><div class="cards"></div></div><div><h3>Gửi sang đối thủ</h3><div class="cards"></div></div></div><div class="tactic"></div></div>
   <div class="intel ai-status" hidden><strong>Đối thủ máy</strong><small>AI tự xây phòng thủ và gửi lính.</small></div>
   <div class="intel" hidden><strong>Tầm nhìn giới hạn</strong><small>Chỉ thấy khu vực quanh lính của bạn đang tấn công.</small></div>`;
@@ -332,7 +332,7 @@ const roomStorageKey='songThanhRoom';
 const getSaved=()=>{
   try{return JSON.parse(sessionStorage.getItem(roomStorageKey));}catch{return null;}
 };
-let entering=false, pollOwner=null, actionOwner=null, sequence=0;
+let entering=false, pollOwner=null, actionOwner=null, sequence=0, nextPollAt=0;
 let commandTail=Promise.resolve();
 function networkError(text,live=false){
   netFeedback.textContent=text;
@@ -463,6 +463,9 @@ function queueCommand(id,slot){
 async function pollRoom(){
   if(!auth||pollOwner===auth||document.hidden)return;
   const owner=auth;
+  const now=performance.now();
+  if(now<nextPollAt)return;
+  nextPollAt=now+(online?.phase==='playing'?85:375);
   pollOwner=owner;
   try{
     const {state}=await api('state',owner);
@@ -514,10 +517,10 @@ function initializeNetwork(){
     });
   }
   setInterval(pollRoom,100);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollRoom();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){nextPollAt=0;pollRoom();}});
 }
 function project(x,z,h=0){
-  return {x:550+(x-14.5)*23.2-(z-10)*15.2,y:332+(x-14.5)*7.2+(z-10)*16.5-h*25};
+  return {x:550+(x-MAP.width/2)*23.2-(z-MAP.depth/2)*15.2,y:315+(x-MAP.width/2)*7.2+(z-MAP.depth/2)*16.5-h*25};
 }
 function polygon(g,points,fill,stroke){
   if(!points.length)return;
@@ -728,9 +731,9 @@ const materials=new Map();
 const riverCenter=z=>13.12+Math.sin(z*.67)*.30+Math.sin(z*.24)*.15;
 const riverWidth=z=>1.00+.83*Math.exp(-((z-17.45)**2)/4.3);
 const terrainEdge=[
-  [0,1.15],[1.2,.15],[8.7,0],[12.6,.1],[18.2,0],[25.9,.3],[28.3,1.1],[29,2.8],
-  [28.75,9.55],[29,15.7],[28.25,18.7],[26.4,19.7],[19.8,20],[14.5,20],
-  [11.4,19.8],[8.45,20],[2.4,19.5],[.45,18.4],[0,15.6],[.18,8.9]
+  [0,1.15],[1.2,.15],[8.7,0],[12.6,.1],[18.2,0],[27.45,.3],[30.4,1.1],[31.8,2.8],
+  [31.4,9.55],[31.8,15.7],[31.8,20.9],[30.7,22.2],[21.6,22.5],[15.4,22.5],
+  [11.0,22.5],[7.5,21.9],[2.3,21.25],[.45,20.4],[0,15.6],[.18,8.9]
 ];
 
 function material(g,name,opacity){
@@ -960,12 +963,13 @@ function landscape(side){
   const decor=[];
   for(const [x,z,size] of [[1.5,7.6,1.4],[2.2,8.2,.84],[6.95,9.28,1.06],[8.50,8.5,.9],
     [11.0,4.4,.8],[19.4,11.4,1.62],[19.85,12.24,1.42],[20.8,11.81,.91],
-    [24.35,3.38,2.2],[26.85,2.45,1.6],[25.5,6.1,1.54],[26.65,7.1,1.17],[27.3,6,.76],[16.93,17.0,1.2],[17.44,18.13,1.3]]){
+    [24.35,3.38,2.2],[26.85,2.45,1.6],[25.5,6.1,1.54],[26.65,7.1,1.17],[27.3,6,.76],[16.93,17.0,1.2],[17.44,18.13,1.3],
+     [23.8,20.05,1.36],[24.65,20.9,.98],[30.55,11.9,1.26],[31.0,12.75,.65]]){
     if(pathDistance(x,z)>1.27&&PADS.every(([px,pz])=>Math.hypot(x-px,z-pz)>1.20))
       decor.push({x,z,size,type:'ridge'});
   }
-  for(let i=0;i<295;i++){
-    const x=.5+rand()*28.0,z=.55+rand()*18.9;
+  for(let i=0;i<332;i++){
+    const x=.65+rand()*(MAP.width-1.7),z=.7+rand()*(MAP.depth-2.2);
     if(Math.abs(x-riverCenter(z))<riverWidth(z)+.31||pathDistance(x,z)<1.30||
       PADS.some(([a,b])=>Math.hypot(x-a,z-b)<1.24)||
       (Math.abs(x-BASE[0])<2.7&&Math.abs(z-BASE[1])<2.35)||
@@ -1198,9 +1202,8 @@ function drawSiege(g,at,team,rotation,flash){
   polygon(g,[at(-.3,.45,.60),at(.26,.45,.60),at(.19,.45,.37),at(-.08,.45,.30),at(-.27,.45,.4)],team.dark);
   line(g,at(-.1,.46,.56),at(.13,.46,.56),team.light,2.2);
 }
-function drawUnit(g,side,unit){
+function drawUnit(g,side,unit,point){
   const team=TEAMS[side===sides[0]?1:0], data=TROOPS[unit.type];
-  const point=unitPosition(unit,visualLead);
   const progress=unit.progress+(unit.raidDistance??0);
   const offset=Math.sin(unit.wobble+progress*1.65)*(unit.engaged?.25:.16);
   const x=point.x-point.dz*offset,z=point.z+point.dx*offset;
@@ -1318,6 +1321,7 @@ function drawFog(g,side){
   dim.globalCompositeOperation='source-over';
   g.drawImage(fog,0,0);
 }
+const rangeCircles=new Map();
 function render(side){
   const g=side.ctx;
   g.drawImage(side.landscape,0,0);
@@ -1332,10 +1336,15 @@ function render(side){
   const [x,z]=PADS[side.selected], selected=side.towers[side.selected];
   if((selected||side.previewVolley)&&canControl(sides.indexOf(side))){
     const range=side.previewVolley?VOLLEY.radius:towerRange(selected);
-    const circle=Array.from({length:42},(_,i)=>{
-      const angle=i*Math.PI*2/42;
-      return project(x+Math.cos(angle)*range,z+Math.sin(angle)*range,.02);
-    });
+    const key=side.selected+':'+range;
+    let circle=rangeCircles.get(key);
+    if(!circle){
+      circle=Array.from({length:42},(_,i)=>{
+        const angle=i*Math.PI*2/42;
+        return project(x+Math.cos(angle)*range,z+Math.sin(angle)*range,.02);
+      });
+      rangeCircles.set(key,circle);
+    }
     g.globalAlpha=.24;
     polygon(g,circle,null,side.previewVolley?'#ffe291':side.team.light);
     g.globalAlpha=1;
@@ -1345,7 +1354,7 @@ function render(side){
   });
   const dynamic=side.units.map(unit=>{
     const p=unitPosition(unit,visualLead);
-    return {depth:project(p.x,p.z).y,unit};
+    return {depth:project(p.x,p.z).y,unit,p};
   });
   side.towers.forEach((tower,slot)=>{
     if(!tower)return;
@@ -1363,7 +1372,7 @@ function render(side){
   }
   dynamic.sort((a,b)=>a.depth-b.depth);
   for(const item of dynamic){
-    if(item.unit)drawUnit(g,side,item.unit);
+    if(item.unit)drawUnit(g,side,item.unit,item.p);
     else if(item.mine)drawMine(g,side.team,item.mine,item.x,item.z);
     else if(item.site)drawFortGate(g,side.team,item.site,item.gate,canControl(sides.indexOf(side))&&side.selected===item.site.slot);
     else drawTower(g,side,item.tower,item.x,item.z);
@@ -1414,7 +1423,8 @@ function frame(now){
   visualLead=online?.phase==='playing'?Math.max(0,Math.min(.15,(now-receivedAt)/1000)):0;
   const active=mode==='playing'||online?.phase==='playing';
   const dirty=lastIdleMode!==mode||lastFrameVersion!==online?.version;
-  if((active&&now-lastDrawAt>=20)||(!active&&dirty)){
+  const crowded=sides[0].units.length+sides[1].units.length>=22;
+  if((active&&now-lastDrawAt>=(crowded?32:15))||(!active&&dirty)){
     sides.forEach(render);lastDrawAt=now;
   }
   lastIdleMode=mode;

@@ -105,8 +105,8 @@ function batchGround(){
  function prune(p){for(let child of [...p.children]){if(!child.isMesh){prune(child);if(!child.children.length)child.removeFromParent()}}}prune(ground);
  ground.updateMatrixWorld(true);ground.traverse(o=>{o.matrixAutoUpdate=false}); 
 }
-const themes=[[0x51762e,0xa86d40,0x8d5837,0x2e5125],[0x789259,0xc5b99c,0xa99679,0x36775c],[0xd8b576,0xe9ce92,0xad7349,0x7e9252],[0x72a16a,0xc6ae77,0xa97b54,0x32855b],[0xc3dce6,0xdce8ea,0x879ba9,0x477682]];
-const names=["Forest Valley","Lost Temple","Desert Canyon","River Kingdom","Frozen Fortress"];
+const themes=[[0x51762e,0xa86d40,0x8d5837,0x2e5125],[0x789259,0xc5b99c,0xa99679,0x36775c],[0xd8b576,0xe9ce92,0xad7349,0x7e9252],[0x72a16a,0xc6ae77,0xa97b54,0x32855b],[0xc3dce6,0xdce8ea,0x879ba9,0x477682],[0x596165,0xc7a78e,0x8c624c,0x415a58],[0x637b52,0xb4a171,0x877251,0x347063]];
+const names=["Forest Valley","Lost Temple","Desert Canyon","River Kingdom","Frozen Fortress","Basalt Works","Amber Marsh"];
 function rand(x,y,n=0){let v=Math.sin(x*127.1+y*311.7+n*91.7)*43758.5453;return v-Math.floor(v)}
 // Sculpted conifer crown: jagged skirts, overlapping tiers and per-vertex canopy shading.
 const pineGeom=new Map();
@@ -193,6 +193,8 @@ const strongholdColors=[
   [0x926144,0xb9855e,0xc99e70],
   [0x547068,0x768b75,0xa3a78c],
   [0x637985,0x8a9fab,0xc6d8df],
+  [0x414a53,0x79695d,0xb7a08c],
+  [0x425b4e,0x7f8560,0xb4ab7a],
 ];
 function buildBricks(tiles,brick,mapIndex){
   const indices=[];
@@ -277,7 +279,7 @@ function terrain(s){
  if(s.map===terrainKey)return;
  terrainKey=s.map;
  clear(ground);
- const moods={'Forest Valley':[0xffe1b0,0xa9c8ff,0x374d41],'Lost Temple':[0xffc98c,0x9bafff,0x49465f],'Desert Canyon':[0xffd39a,0xb0d8ff,0x9b7756],'River Kingdom':[0xffe3ba,0x9edcff,0x395b58],'Frozen Fortress':[0xe7efff,0xa4cfff,0x637c93]};
+ const moods={'Forest Valley':[0xffe1b0,0xa9c8ff,0x374d41],'Lost Temple':[0xffc98c,0x9bafff,0x49465f],'Desert Canyon':[0xffd39a,0xb0d8ff,0x9b7756],'River Kingdom':[0xffe3ba,0x9edcff,0x395b58],'Frozen Fortress':[0xe7efff,0xa4cfff,0x637c93],'Basalt Works':[0xffddbd,0xa5c5ee,0x404653],'Amber Marsh':[0xffce85,0x9dcfda,0x435a54]};
  const mood=moods[s.map]||moods['Forest Valley'];
  sun.color.setHex(mood[0]);
  rim.color.setHex(mood[1]);
@@ -370,7 +372,7 @@ function terrain(s){
  if(temple){for(let y=3;y<H-3;y++)for(let x=2;x<W-2;x++){if(s.tiles[y*W+x]!==2)continue;if(rand(x,y)>.65){let px=x*32+16-halfWidth,pz=y*32+16-halfHeight;box(ground,0xb8a88c,18,36,18,px,18,pz);box(ground,0xd8c9a8,23,5,23,px,38,pz);}}}
  if(desert){for(let side of [-1,1])for(let j=0;j<9;j++){let px=side*(halfWidth+38),pz=-halfHeight+20+j*94;let m=mesh(ground,'rock',0xb9824c,25,1,0,px,24,pz);m.scale.set(.85,1.6,1.1);}}
  if(winter){for(let side of [-1,1])for(let j=0;j<12;j++){let p=tree(ground,side*(halfWidth+47),-halfHeight+20+j*70,0x496b79,.9);mesh(p,'cone',0xe5f2f5,9,13,8,0,36,0);}}
- if(s.map==='River Kingdom'){for(let y=0;y<H;y++)for(let x=1;x<W-1;x++){let i=y*W+x;if(s.tiles[i]!==0||s.tiles[i-1]!==3&&s.tiles[i+1]!==3)continue;let px=x*32+16-halfWidth,pz=y*32+16-halfHeight;for(let j=0;j<4;j++){let m=box(ground,0xb58e60,31,.5,7.5,px,.3,pz-12+j*8);m.castShadow=false;}}}
+ if(s.map==='River Kingdom'||s.map==='Amber Marsh'){for(let y=0;y<H;y++)for(let x=1;x<W-1;x++){let i=y*W+x;if(s.tiles[i]!==0||s.tiles[i-1]!==3&&s.tiles[i+1]!==3)continue;let px=x*32+16-halfWidth,pz=y*32+16-halfHeight;for(let j=0;j<4;j++){let m=box(ground,0xb58e60,31,.5,7.5,px,.3,pz-12+j*8);m.castShadow=false;}}}
  scenery(s,grass,dirt,green);landmarkArt(s);landscapeRelief(s);batchGround();renderer.shadowMap.needsUpdate=true;
 }
 const contactTexture=(()=>{let cv=document.createElement('canvas');cv.width=cv.height=64;let x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,4,32,32,31);gr.addColorStop(0,'rgba(12,20,18,.72)');gr.addColorStop(.55,'rgba(12,20,18,.35)');gr.addColorStop(1,'rgba(12,20,18,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new T.CanvasTexture(cv)})();

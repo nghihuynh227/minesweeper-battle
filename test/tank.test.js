@@ -4,6 +4,7 @@ const http=require('node:http');
 const test=require('node:test');
 const vm=require('node:vm');
 const {arena}=require('../tank-motion');
+const {names}=require('../tank-simulation');
 
 function game(){
   let now=100000;
@@ -41,10 +42,10 @@ async function fixture(t){
 }
 const auth=d=>({code:d.state.code,token:d.token});
 
-test('all five practice maps support movement, base attacks and a rematch',async t=>{
+test('all practice maps support movement, base attacks and a rematch',async t=>{
   const {api,room,step}=await fixture(t);
   const maps=new Set();
-  for(let map=0;map<5;map++){
+  for(let map=0;map<names.length;map++){
     const preview=await api('preview',{map});
     const created=await api('practice',{map,name:'Blue'});
     assert.equal(created.status,200);
@@ -74,10 +75,10 @@ test('all five practice maps support movement, base attacks and a rematch',async
     assert.equal((await api('leave',control)).status,200);
     assert.equal((await api('input',control)).status,404);
   }
-  assert.equal(maps.size,5);
+  assert.equal(maps.size,names.length);
 });
 
-test('online rounds require both players and rotate through five distinct maps',async t=>{
+test('online rounds require both players and rotate through all distinct maps',async t=>{
   const {api,room,step}=await fixture(t);
   const one=await api('create',{name:'Blue'});
   const two=await api('join',{code:one.state.code,name:'Red'});
@@ -87,7 +88,7 @@ test('online rounds require both players and rotate through five distinct maps',
   assert.equal((await api('input',auth(one))).state.bots.length,2);
   assert.equal((await api('join',{code:one.state.code})).status,400);
   const maps=new Set([one.state.map]);
-  for(let round=2;round<=5;round++){
+  for(let round=2;round<=names.length;round++){
     step(r,244000);
     const next=await api('next',auth(one));
     assert.equal(next.state.round,round);
@@ -95,7 +96,7 @@ test('online rounds require both players and rotate through five distinct maps',
     await api('ready',auth(one));
     await api('ready',auth(two));
   }
-  assert.equal(maps.size,5);
+  assert.equal(maps.size,names.length);
 });
 
 test('online support guards another lane, advances with its teammate, and redirects to defend',async t=>{

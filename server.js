@@ -1,11 +1,41 @@
 const http=require('http'),fs=require('fs'),crypto=require('crypto');
-const rooms=new Map(); const levels={easy:[9,9,10],medium:[16,16,40],hard:[16,30,99]};
+const rooms=new Map();
+const levels={easy:[9,9,10],skirmish:[12,12,22],medium:[16,16,40],hard:[16,30,99],marathon:[20,36,150]};
+const adjacency=Object.fromEntries(Object.entries(levels).map(([level,[h,w]])=>[level,Array.from({length:h*w},(_,i)=>{
+  const row=Math.floor(i/w),col=i%w,result=[];
+  for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
+    const yy=row+y,xx=col+x;
+    if((x||y)&&yy>=0&&yy<h&&xx>=0&&xx<w)result.push(yy*w+xx);
+  }
+  return result;
+})]));
+const openCache=new WeakMap();
 function token(){return crypto.randomBytes(16).toString('hex')}
-function reset(r){r.mines=null;r.start=null;r.end=null;r.winner=null;r.players.forEach(p=>{p.open=[];p.flags=[];p.dead=false;p.ready=false});}
-function neighbors(r,i){let [h,w]=levels[r.level],a=[];for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){let yy=Math.floor(i/w)+y,xx=i%w+x;if((x||y)&&yy>=0&&yy<h&&xx>=0&&xx<w)a.push(yy*w+xx)}return a}
-function generate(r){let [h,w,n]=levels[r.level],center=Math.floor(h/2)*w+Math.floor(w/2),safe=new Set([center,...neighbors(r,center)]),a=Array.from({length:h*w},(_,i)=>i).filter(i=>!safe.has(i));for(let i=a.length-1;i>0;i--){let j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}r.mines=new Set(a.slice(0,n));r.start=Date.now()+3000;r.players.forEach(p=>reveal(r,p,center));}
-function reveal(r,p,i){let todo=[i],seen=new Set(p.open);while(todo.length){let k=todo.pop();if(seen.has(k)||p.flags.includes(k)||r.mines.has(k))continue;seen.add(k);if(!neighbors(r,k).some(v=>r.mines.has(v)))todo.push(...neighbors(r,k))}p.open=[...seen]}
-function state(r,p){let [h,w,n]=levels[r.level];return {code:r.code,level:r.level,h,w,n,round:r.round,best:r.best,start:r.start,end:r.end,winner:r.winner,now:Date.now(),you:r.players.indexOf(p),players:r.players.map(q=>({name:q.name,score:q.score,ready:q.ready,dead:q.dead,flags:q===p?q.flags:[],flagCount:q.flags.length,open:q===p||r.end?q.open.map(i=>[i,neighbors(r,i).filter(k=>r.mines?.has(k)).length]):q.open.map(i=>[i,-1])})),mines:r.end&&r.mines?[...r.mines]:[]}}
+function reset(r){r.mines=null;r.counts=null;r.start=null;r.end=null;r.winner=null;r.players.forEach(p=>{p.open=[];p.flags=[];p.dead=false;p.ready=false});}
+function generate(r){
+  const [h,w,n]=levels[r.level],links=adjacency[r.level],center=Math.floor(h/2)*w+Math.floor(w/2);
+  const safe=new Set([center,...links[center]]),candidates=Array.from({length:h*w},(_,i)=>i).filter(i=>!safe.has(i));
+  for(let i=0;i<n;i++){const j=crypto.randomInt(i,candidates.length);[candidates[i],candidates[j]]=[candidates[j],candidates[i]]}
+  r.mines=new Set(candidates.slice(0,n));
+  r.counts=new Uint8Array(h*w);
+  for(const i of r.mines)for(const next of links[i])r.counts[next]++;
+  r.start=Date.now()+3000;
+  r.players.forEach(p=>reveal(r,p,center));
+}
+function reveal(r,p,i){
+  const links=adjacency[r.level],seen=new Set(p.open),flags=new Set(p.flags),todo=[];
+  const enqueue=k=>{if(!seen.has(k)&&!flags.has(k)&&!r.mines.has(k)){seen.add(k);todo.push(k)}};
+  enqueue(i);
+  while(todo.length){const k=todo.pop();if(!r.counts[k])for(const next of links[k])enqueue(next)}
+  p.open=[...seen];
+}
+function serializeOpen(r,p,visible){
+  let entry=openCache.get(p.open);
+  if(!entry){entry={};openCache.set(p.open,entry)}
+  const key=visible?'numbered':'masked';
+  return entry[key]??=(p.open.map(i=>[i,visible?r.counts[i]:-1]));
+}
+function state(r,p){let [h,w,n]=levels[r.level];return {code:r.code,level:r.level,h,w,n,round:r.round,best:r.best,start:r.start,end:r.end,winner:r.winner,now:Date.now(),you:r.players.indexOf(p),players:r.players.map(q=>({name:q.name,score:q.score,ready:q.ready,dead:q.dead,flags:q===p?q.flags:[],flagCount:q.flags.length,open:serializeOpen(r,q,q===p||!!r.end)})),mines:r.end&&r.mines?[...r.mines]:[]}}
 function finish(r,winner){r.end=Date.now();r.winner=winner;r.players[winner].score++}
 function expire(r){if(r.start&&!r.end&&Date.now()>r.start+900000){let a=r.players[0].open.length,b=r.players[1].open.length;if(a===b){r.end=Date.now();r.winner=-1}else finish(r,a>b?0:1)}}
 function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))}

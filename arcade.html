@@ -13,10 +13,11 @@
 <script defer src="/arcade.js"></script>
 </head>
 <body>
+<a class="skip-link" href="#games">Đến tủ game</a>
 <header class="top">
   <div class="wrap top-inner">
     <a class="brand" href="/" aria-label="Trang chủ PlayGrid Arcade"><span class="brand-mark" aria-hidden="true"></span>PLAYGRID<span class="brand-dot">.</span></a>
-    <nav aria-label="Điều hướng"><a class="nav-current" href="/#games">Tủ game</a><button type="button" id="open-join">Vào phòng <span class="nav-icon" aria-hidden="true">＋</span></button></nav>
+    <nav aria-label="Điều hướng"><a class="nav-current" href="/#games">Tủ game</a><button type="button" id="open-join" aria-haspopup="dialog">Vào phòng <span class="nav-icon" aria-hidden="true">＋</span></button></nav>
   </div>
 </header>
 
@@ -28,11 +29,11 @@
         <p class="eyebrow"><span aria-hidden="true"></span> GAME NỔI BẬT</p>
         <h1 id="hero-title">STAR<span>FALL</span></h1>
         <p class="hero-description">Cùng đồng đội bắn phá thiên thạch, giữ tàu sống sót và ghi điểm cho cả đội.</p>
-        <button type="button" id="featured-game" class="primary"><span class="play-icon" aria-hidden="true"></span> Chơi Starfall</button>
+        <button type="button" id="featured-game" aria-haspopup="dialog" class="primary"><span class="play-icon" aria-hidden="true"></span> Chơi Starfall</button>
       </div>
     </section>
 
-    <section class="catalog" id="games" aria-labelledby="games-title">
+    <section class="catalog" id="games" tabindex="-1" aria-labelledby="games-title">
       <div class="catalog-top">
         <div><h2 id="games-title">Tủ game</h2><p id="game-count" role="status">7 trò chơi</p></div>
         <label class="search"><span class="search-icon" aria-hidden="true"></span><input type="search" id="game-search" placeholder="Tìm game" aria-label="Tìm game" autocomplete="off"></label>
@@ -98,14 +99,17 @@
     <div id="room-content" class="room-content">
       <section class="panel player-panel" aria-labelledby="players-title">
         <h2 id="players-title">Người chơi</h2>
-        <ol class="players"><li id="player-one"></li><li id="player-two"></li></ol>
-        <p id="room-help"></p>
+        <ol class="players">
+          <li id="player-one"><span class="seat-tag">P1</span><span class="seat-name"></span></li>
+          <li id="player-two"><span class="seat-tag">P2</span><span class="seat-name"></span></li>
+        </ol>
+        <p id="room-help" role="status"></p>
       </section>
       <section id="invite" class="panel invite" aria-labelledby="invite-title">
         <h2 id="invite-title">Mời bạn bè</h2>
         <p class="room-code">Mã phòng <b id="room"></b></p>
         <label for="link">Link mời</label>
-        <div class="invite-actions"><input id="link" readonly><button id="copy" type="button" class="primary">Sao chép</button></div>
+        <div class="invite-actions"><input id="link" readonly><button id="copy" type="button" class="primary">Sao chép link</button><button id="share" type="button" class="secondary" hidden>Chia sẻ</button></div>
       </section>
     </div>
     <p id="match-feedback" role="status"></p>
@@ -119,13 +123,16 @@
 
 <footer><div class="wrap footer-inner"><a class="brand" href="/">PLAYGRID<span class="brand-dot">.</span></a><a class="footer-link" href="/hub">Chế độ khung chơi</a></div></footer>
 
-<dialog id="room-dialog" aria-labelledby="room-title">
+<dialog id="room-dialog" aria-labelledby="room-title" aria-describedby="room-intro">
   <div class="dialog-head"><h2 id="room-title">Phòng chơi</h2><button type="button" id="close-dialog" class="close" aria-label="Đóng">×</button></div>
   <p id="room-intro"></p>
   <form id="room-form">
-    <label for="name">Tên hiển thị</label>
-    <input id="name" maxlength="18" placeholder="Player" autocomplete="nickname" autofocus>
-    <div id="join-fields" hidden><label for="code">Mã phòng</label><input id="code" maxlength="6" placeholder="VD: A1B2C3" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>
+    <div id="join-fields" hidden>
+      <label for="code">Mã phòng hoặc link mời</label>
+      <input id="code" maxlength="350" placeholder="VD: A1B2C3" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-describedby="notice">
+    </div>
+    <label for="name">Tên hiển thị <span class="optional">(không bắt buộc)</span></label>
+    <input id="name" maxlength="18" placeholder="Player" autocomplete="nickname">
     <button id="submit-room" type="submit" class="primary"></button>
     <p id="notice" role="status"></p>
   </form>

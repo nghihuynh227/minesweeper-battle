@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {addPlayer,createPractice,names,practiceRound,tick}=require('../tank-simulation');
 const {tickMs,arena}=require('../tank-motion');
 
-test('browser and server share practice simulation across all five maps',()=>{
+test('browser and server share practice simulation across all maps',()=>{
   for(const [index,map] of names.entries()){
     const session=createPractice('Blue',index,100000);
     const initial=session.state();
@@ -22,7 +22,7 @@ test('browser and server share practice simulation across all five maps',()=>{
   }
 });
 
-test('all five arenas have breakable HQ cover, blocked cross-map HQ sightlines and three usable crossings',()=>{
+test('all arenas have breakable HQ cover, blocked cross-map HQ sightlines and three usable crossings',()=>{
   const {map}=require('../tank-simulation');
   const {directions,blocked}=require('../tank-motion');
   const {columns,rows,tileSize,bases}=arena;
@@ -61,6 +61,21 @@ test('all five arenas have breakable HQ cover, blocked cross-map HQ sightlines a
         assert.ok(seen.has((mid-1)*columns+x)&&seen.has(mid*columns+x),name+' crossing '+x);
       }
     }
+  }
+});
+
+test('the two new maps have distinct mirrored terrain and three routes',()=>{
+  const {map,roadMask}=require('../tank-simulation');
+  const indexes=['Basalt Works','Amber Marsh'].map(name=>names.indexOf(name));
+  assert.ok(indexes.every(index=>index>=5));
+  const [basalt,marsh]=indexes.map(map);
+  assert.ok(basalt.includes(2)&&!basalt.includes(3),'basalt is a land arena');
+  assert.ok(marsh.includes(3),'marsh movement is constrained by water');
+  for(const index of indexes){
+    const tiles=map(index),mask=roadMask(index);
+    assert.deepEqual(tiles,[...tiles].reverse());
+    assert.deepEqual(mask,[...mask].reverse());
+    assert.ok(mask.includes(1));
   }
 });
 

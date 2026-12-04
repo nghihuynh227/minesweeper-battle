@@ -1,13 +1,14 @@
 'use strict';
 
 (function (publish) {
-const MAP={width:29,depth:20};
+const MAP={width:31.8,depth:22.5};
 const CROSSINGS=[{z:2.8},{z:6.5},{z:12.5}].map(bridge=>({...bridge,x:13.12,width:2.70}));
 const waypoints=[
   [.1,3],[5.1,3],[6.2,5.1],[4.6,7.75],[4.6,10.4],
   [8.45,12.5],[16.7,12.5],[17.0,9.15],[15.0,6.5],[10.7,6.5],
   [9.5,4.1],[11.4,2.8],[16.85,2.8],[19.35,4.6],[20.10,8.1],
-  [23.60,9.4],[23.60,12.0],[21.20,14.6],[23.60,16.9],[26.25,16.9]
+  [23.60,9.4],[23.60,12.0],[21.20,14.6],[23.60,16.9],[26.0,16.25],
+  [28.05,14.6],[29.25,16.9],[27.85,19.15],[29.05,19.65]
 ];
 
 function roundedRoute(points){
@@ -35,10 +36,11 @@ const ROUTE=roundedRoute(waypoints);
 const PADS=[
   [3.1,4.5],[6.85,7.5],[2.85,10.9],[10.2,14.25],
   [16.2,14.4],[18.65,7.05],[11.16,8.35],[7.8,5.2],
-  [15.35,1.22],[21.58,6.5],[25.25,10.45],[20.3,16.65]
+  [15.35,1.22],[21.58,6.5],[25.25,10.45],[20.3,16.65],
+  [27.75,12.92],[26.25,19.55]
 ];
-const BASE=[26.40,16.9];
-const GATE_SLOTS=[1,3,6,9];
+const BASE=[29.20,19.65];
+const GATE_SLOTS=[1,3,6,9,13];
 const gateLabels=GATE_SLOTS.map(slot=>slot+1).join(', ');
 const TROOPS=[
   {name:'Trinh sát',icon:'♞',cost:30,hp:60,speed:3.30,armor:0,desc:'Kỵ binh nhẹ chạy nhanh, ít máu'},
@@ -248,13 +250,18 @@ function command(match,index,id,slot){
     else if(action.kind==='gate')side.gates[gateIndex]={hp:GATE.hp};
     else side.towers[slot]={type:action.type,level:1,hp:TOWERS[action.type].hp,cooldown:.1};
     side.stats.built++;
+    targetCache.delete(side);
     feedback(side,'Đã xây '+action.name,elapsed);
   }
   side.gold-=cost;
   return true;
 }
 
+// Route geometry and structure references are stable between construction events.
+const targetCache=new WeakMap();
 function structuresOnRoute(side){
+  const cached=targetCache.get(side);
+  if(cached)return cached;
   const targets=[];
   side.gates.forEach((building,i)=>{
     if(building?.hp>0){
@@ -269,7 +276,9 @@ function structuresOnRoute(side){
       targets.push({building,kind,slot,stop:padStops[slot]-.10,x,z});
     });
   }
-  return targets.sort((a,b)=>a.stop-b.stop);
+  targets.sort((a,b)=>a.stop-b.stop);
+  targetCache.set(side,targets);
+  return targets;
 }
 
 function advanceUnit(match,side,attacker,unit,targets,dt){
@@ -308,6 +317,7 @@ function advanceUnit(match,side,attacker,unit,targets,dt){
     return;
   }
   side[target.kind][target.slot]=null;
+  targetCache.delete(side);
   unit.retreating=true;
   if(target.kind==='towers'){
     const name=TOWERS[target.building.type].name;
@@ -342,21 +352,24 @@ function simulate(match,dt){
       if(!tower)return;
       tower.cooldown=Math.max(0,tower.cooldown-dt);
       if(tower.cooldown>0)return;
-      const spec=TOWERS[tower.type], [x,z]=PADS[slot], range=towerRange(tower);
+      const spec=TOWERS[tower.type], [x,z]=PADS[slot], rangeSq=towerRange(tower)**2;
       let target=null;
       for(const unit of side.units){
-        if(unit.hp>0&&Math.hypot(unit.x-x,unit.z-z)<=range&&(!target||unit.progress>target.progress))target=unit;
+        if(unit.hp>0&&(!target||unit.progress>target.progress)&&
+          (unit.x-x)**2+(unit.z-z)**2<=rangeSq)target=unit;
       }
       if(!target)return;
       tower.cooldown=spec.rate;
       const damage=spec.damage*(1+(tower.level-1)*.27);
-      for(const unit of side.units){
-        if(unit.hp<=0)continue;
-        const direct=unit===target;
-        if(direct||(spec.splash&&Math.hypot(unit.x-target.x,unit.z-target.z)<=spec.splash)){
-          unit.hp-=damage*(direct?1:.72)*(tower.type===0?1-TROOPS[unit.type].armor:1);
+      target.hp-=damage*(tower.type===0?1-TROOPS[target.type].armor:1);
+      target.hit=.18;
+      if(spec.slow)target.slow=Math.max(target.slow,spec.slow+(tower.level-1)*.1);
+      if(spec.splash){
+        const splashSq=spec.splash**2;
+        for(const unit of side.units){
+          if(unit===target||unit.hp<=0||(unit.x-target.x)**2+(unit.z-target.z)**2>splashSq)continue;
+          unit.hp-=damage*.72;
           unit.hit=.18;
-          if(spec.slow)unit.slow=Math.max(unit.slow,spec.slow+(tower.level-1)*.1);
         }
       }
       side.effects.push({type:tower.type===2?4:tower.type,x,z,height:1.9+(tower.level-1)*.2,tx:target.x,tz:target.z,time:.23});

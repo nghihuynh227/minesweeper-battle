@@ -204,16 +204,18 @@ test('Village buildings pay income, stop raiders and can be destroyed for loot',
   assert.equal(command(match,1,11,site.slot),false);
 });
 
-test('Ironwater Valley routes through all bridges and every pad can defend the road',()=>{
-  const {MAP,PADS,CROSSINGS,GATES,segments,TOWERS}=require('../song-thanh-simulation');
+test('Expanded Ironwater Valley has a defendable Eastern Pass and all three bridges',()=>{
+  const {MAP,PADS,CROSSINGS,GATES,segments,TOWERS,BASE,ROUTE}=require('../song-thanh-simulation');
   const routeDistance=([x,z])=>Math.min(...segments.map(s=>{
     const dx=s.endX-s.x,dz=s.endZ-s.z;
     const t=Math.max(0,Math.min(1,((x-s.x)*dx+(z-s.z)*dz)/(s.run*s.run)));
     return Math.hypot(x-s.x-t*dx,z-s.z-t*dz);
   }));
-  assert.ok(MAP.width*MAP.depth>=580);
-  assert.equal(PADS.length,12);
-  assert.deepEqual(GATES.map(gate=>gate.slot+1),[2,4,7,10]);
+  assert.ok(MAP.width*MAP.depth>710);
+  assert.ok(BASE[0]>29&&BASE[1]>19);
+  assert.ok(ROUTE.some(([x,z])=>x>28&&z<16));
+  assert.equal(PADS.length,14);
+  assert.deepEqual(GATES.map(gate=>gate.slot+1),[2,4,7,10,14]);
   assert.equal(CROSSINGS.length,3);
   assert.ok(CROSSINGS.every(bridge=>routeDistance([bridge.x,bridge.z])<.001));
   for(const pad of PADS){

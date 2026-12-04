@@ -152,3 +152,24 @@ dialog::backdrop { background: #0a0612ce; }
 }
 @media (max-width:355px) { .card-play { display: none; } }
 @media (prefers-reduced-motion:reduce) { .card { transition: none; } }
+
+
+/* Keep room controls comfortable without changing the illustrated catalog. */
+.skip-link { position: absolute; z-index: 20; top: 8px; left: 12px; padding: 10px 14px; transform: translateY(calc(-100% - 16px)); color: #171021; background: var(--lime); border-radius: 5px; font-weight: 800; }
+.skip-link:focus-visible { transform: none; }
+.filters button, .close, nav button { min-height: 44px; }
+.players li { display: flex; align-items: center; gap: 8px; }
+.seat-tag { flex: none; color: var(--lime); font: 700 .76rem/1.2 var(--mono); background: #343237; border-radius: 4px; padding: 4px 6px; }
+.seat-name { min-width: 0; overflow-wrap: anywhere; }
+.empty-seat .seat-tag { color: var(--muted); }
+#notice[data-tone="error"] { color: #ffb18e; }
+#room-form input[aria-invalid="true"] { border-color: #ffb18e; }
+.optional { color: var(--muted); font-size: .76rem; opacity: .88; }
+.invite-actions { flex-wrap: wrap; }
+.invite-actions input { flex: 1 1 160px; }
+.invite-actions button, #leave { min-height: 44px; }
+@media (max-width: 430px) {
+  .invite-actions input { flex-basis: 100%; }
+  .invite-actions button { flex: 1; }
+  #submit-room { justify-self: stretch; }
+}

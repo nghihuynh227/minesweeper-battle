@@ -12,6 +12,11 @@ const info = {
 const allowedRoom = /^[A-F0-9]{6}$/;
 const params = new URLSearchParams(location.search);
 const keys = new Set();
+const nameInput = $("#name");
+const codeInput = $("#code");
+const shareButton = $("#share");
+let opener;
+try { nameInput.value = localStorage.getItem("playgrid-display-name") || ""; } catch {}
 let game, room, token, seat, state;
 let playing = false;
 let busy = false;
@@ -47,19 +52,37 @@ for (const button of filters) {
   });
 }
 
+// Extract only a room code; never navigate to a pasted URL.
+function readRoomCode(value) {
+  const typed = value.trim();
+  if (allowedRoom.test(typed.toUpperCase())) return typed.toUpperCase();
+  try {
+    const url = new URL(typed, location.origin);
+    if (url.origin === location.origin && ["/", "/arcade", "/arcade/"].includes(url.pathname)) {
+      const code = url.searchParams.get("room")?.toUpperCase();
+      if (allowedRoom.test(code || "")) return code;
+    }
+  } catch {}
+  return "";
+}
+
 function openRoom(mode, value = "") {
+  if (dialog.open) return;
+  opener = document.activeElement?.matches("button, a") ? document.activeElement : $("#open-join");
   action = mode;
   const joining = mode === "join";
   if (!joining) game = value;
   $("#room-title").textContent = joining ? "Vào phòng" : info[game].title;
   $("#room-intro").textContent = joining
-    ? (value ? "Bạn có lời mời chơi. Nhập tên rồi vào phòng." : "Nhập mã phòng bạn nhận được từ bạn bè.")
+    ? (value ? "Bạn có lời mời chơi. Nhập tên rồi vào phòng." : "Dán link mời hoặc nhập mã phòng bạn nhận được từ bạn bè.")
     : "Tạo phòng cho 2 người. Bạn sẽ nhận được link mời.";
   $("#join-fields").hidden = !joining;
-  $("#code").value = joining ? value : "";
+  codeInput.value = joining ? value : "";
+  codeInput.removeAttribute("aria-invalid");
   $("#submit-room").textContent = joining ? "Vào phòng" : "Tạo phòng mới";
   $("#notice").textContent = "";
   dialog.showModal();
+  (joining && !value ? codeInput : nameInput).focus();
 }
 
 document.querySelectorAll("button[data-game]").forEach(button => {
@@ -69,8 +92,14 @@ $("#featured-game").addEventListener("click", () => openRoom("create", "meteor")
 $("#open-join").addEventListener("click", () => openRoom("join"));
 $("#close-dialog").addEventListener("click", () => { if (!busy) dialog.close(); });
 dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
-$("#code").addEventListener("input", event => {
-  event.target.value = event.target.value.toUpperCase().replace(/[^A-F0-9]/g, "").slice(0, 6);
+dialog.addEventListener("close", () => {
+  if ($("#match").hidden) opener?.focus();
+});
+codeInput.addEventListener("input", () => {
+  codeInput.removeAttribute("aria-invalid");
+  const code = readRoomCode(codeInput.value);
+  if (code) codeInput.value = code;
+  if ($("#notice").dataset.tone === "error") text("#notice", "");
 });
 
 async function api(action, data = {}) {
@@ -87,22 +116,28 @@ async function api(action, data = {}) {
 $("#room-form").addEventListener("submit", async event => {
   event.preventDefault();
   if (busy) return;
-  const code = $("#code").value.trim().toUpperCase();
+  const code = readRoomCode(codeInput.value);
   const joining = action === "join";
   if (joining && !allowedRoom.test(code)) {
-    $("#notice").textContent = "Nhập mã phòng gồm 6 ký tự.";
-    $("#code").focus();
+    codeInput.setAttribute("aria-invalid", "true");
+    $("#notice").dataset.tone = "error";
+    text("#notice", "Nhập mã 6 ký tự (0–9, A–F) hoặc dán link mời PlayGrid.");
+    codeInput.focus();
     return;
   }
   busy = true;
   $("#submit-room").disabled = true;
   $("#close-dialog").disabled = true;
-  $("#notice").textContent = "Đang kết nối…";
+  $("#notice").dataset.tone = "normal";
+  text("#notice", "Đang kết nối…");
   try {
-    const name = $("#name").value.trim() || "Player";
-    enter(await api(action, joining ? { code, name } : { game, name }));
+    const name = nameInput.value.trim();
+    const data = await api(action, joining ? { code, name: name || "Player" } : { game, name: name || "Player" });
+    try { localStorage.setItem("playgrid-display-name", name); } catch {}
+    enter(data);
   } catch (error) {
-    $("#notice").textContent = error.message || "Không thể kết nối. Thử lại sau.";
+    $("#notice").dataset.tone = "error";
+    text("#notice", error.status ? error.message : "Chưa kết nối được. Kiểm tra mạng rồi thử lại.");
   } finally {
     busy = false;
     $("#submit-room").disabled = false;
@@ -121,6 +156,7 @@ function enter(data) {
   $("#controls").textContent = info[game].controls;
   $("#room").textContent = room;
   $("#link").value = new URL("/arcade?room=" + room, location.origin).href;
+  shareButton.hidden = typeof navigator.share !== "function";
   if (dialog.open) dialog.close();
   $("#lobby-content").hidden = true;
   $("#open-join").hidden = true;
@@ -137,10 +173,12 @@ function updateRoom() {
   text("#match-status", state.ended ? "VÁN KẾT THÚC" : playing ? "ĐANG CHƠI" : "ĐANG CHỜ");
   for (const [i, selector] of ["#player-one", "#player-two"].entries()) {
     const player = players[i];
-    text(selector, player ? player.name + (i === seat ? " (Bạn)" : "") : "Còn trống");
+    text(selector + " .seat-name", player ? player.name + (i === seat ? " (Bạn)" : "") : "Còn trống");
     $(selector).classList.toggle("empty-seat", !player);
   }
-  text("#room-help", players.length === 1 ? "Đang chờ người chơi thứ hai…" : "Đã đủ 2 người.");
+  text("#room-help", state.ended ? "Ván đã kết thúc." : players.length === 1
+    ? "Gửi link mời cho bạn. Trận tự bắt đầu khi đủ 2 người."
+    : "Đã đủ 2 người.");
   $("#invite").hidden = players.length > 1;
   $("#screen").hidden = !state.state;
   $("#controls").hidden = !playing;
@@ -169,13 +207,21 @@ $("#copy").onclick = async () => {
   }
 };
 
+shareButton.onclick = async () => {
+  try {
+    await navigator.share({ title: "Phòng " + info[game].title + " trên PlayGrid", url: $("#link").value });
+  } catch (error) {
+    if (error.name !== "AbortError") text("#match-feedback", "Chia sẻ chưa thành công. Dùng nút Sao chép link.");
+  }
+};
+
 $("#leave").onclick = async () => {
   const leavingToken = token;
   token = "";
   $("#leave").disabled = true;
   try { if (leavingToken) await api("leave", { code: room, token: leavingToken }); }
   catch {}
-  location.href = "/arcade";
+  location.href = "/#games";
 };
 
 window.addEventListener("keydown", event => {
@@ -210,12 +256,14 @@ function getInput() {
 async function sync() {
   if (!token) return;
   try {
-    const data = await api("sync", { code: room, token, input: getInput() });
+    const data = await api("sync", { code: room, token, input: getInput(), rev: state?.rev });
     if (!token) return;
     if (retryDelay) text("#match-feedback", "");
     retryDelay = 0;
-    state = data.state;
-    updateRoom();
+    if (Object.hasOwn(data.state, "state")) {
+      state = data.state;
+      updateRoom();
+    }
   } catch (error) {
     if (!token) return;
     if (error.status === 400) {
@@ -237,13 +285,49 @@ async function sync() {
   setTimeout(sync, retryDelay || (playing ? 40 : state.ended ? 1500 : 420));
 }
 
-function bg(){let g=ctx.createLinearGradient(0,0,0,540);g.addColorStop(0,"#092633");g.addColorStop(.58,"#0a1a27");g.addColorStop(1,"#101520");ctx.fillStyle=g;ctx.fillRect(0,0,960,540);const floor=ctx.createLinearGradient(0,80,0,540);floor.addColorStop(0,"#103943");floor.addColorStop(1,"#0a1921");ctx.beginPath();ctx.moveTo(160,55);ctx.lineTo(800,55);ctx.lineTo(952,530);ctx.lineTo(8,530);ctx.closePath();ctx.fillStyle=floor;ctx.fill();ctx.strokeStyle="#41e6d355";ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle="#41e6d320";ctx.lineWidth=1;for(let i=0;i<=12;i++){let x=480+(i-6)*76;ctx.beginPath();ctx.moveTo(480+(x-480)*.12,55);ctx.lineTo(x,530);ctx.stroke()}for(let i=1;i<=9;i++){let t=i/9,y=55+475*t*t,w=320+150*t;ctx.beginPath();ctx.moveTo(480-w,y);ctx.lineTo(480+w,y);ctx.stroke()}for(let i=0;i<35;i++){let x=(i*157+43)%960,y=(i*97+21)%240;ctx.fillStyle=i%2?"#c4fff326":"#fddc9e25";ctx.fillRect(x,y,2,2)}}
+function buildBackdrop(ctx, game, s){let g=ctx.createLinearGradient(0,0,0,540);g.addColorStop(0,["#092633","#24204e","#4a2028"][s.map?.id ?? 0] ?? "#092633");g.addColorStop(.58,"#0a1a27");g.addColorStop(1,"#101520");ctx.fillStyle=g;ctx.fillRect(0,0,960,540);const floor=ctx.createLinearGradient(0,80,0,540);floor.addColorStop(0,"#103943");floor.addColorStop(1,"#0a1921");ctx.beginPath();ctx.moveTo(160,55);ctx.lineTo(800,55);ctx.lineTo(952,530);ctx.lineTo(8,530);ctx.closePath();ctx.fillStyle=floor;ctx.fill();ctx.strokeStyle="#41e6d355";ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle="#41e6d320";ctx.lineWidth=1;for(let i=0;i<=12;i++){let x=480+(i-6)*76;ctx.beginPath();ctx.moveTo(480+(x-480)*.12,55);ctx.lineTo(x,530);ctx.stroke()}for(let i=1;i<=9;i++){let t=i/9,y=55+475*t*t,w=320+150*t;ctx.beginPath();ctx.moveTo(480-w,y);ctx.lineTo(480+w,y);ctx.stroke()}for(let i=0;i<35;i++){let x=(i*157+43)%960,y=(i*97+21)%240;ctx.fillStyle=i%2?"#c4fff326":"#fddc9e25";ctx.fillRect(x,y,2,2)}
+  if(game==="snake"){
+    const cw=960/s.grid.w,ch=540/s.grid.h;
+    ctx.strokeStyle="#9af9ed1a";ctx.lineWidth=1;ctx.beginPath();
+    for(let x=0;x<=s.grid.w;x++){ctx.moveTo(x*cw,0);ctx.lineTo(x*cw,540)}
+    for(let y=0;y<=s.grid.h;y++){ctx.moveTo(0,y*ch);ctx.lineTo(960,y*ch)}
+    ctx.stroke();
+    for(const p of s.walls??[]){
+      const x=p.x*cw+2,y=p.y*ch+2;
+      ctx.fillStyle="#172737";ctx.fillRect(x,y,cw-4,ch-4);
+      ctx.strokeStyle="#79aeba";ctx.strokeRect(x+.5,y+.5,cw-5,ch-5);
+      ctx.fillStyle="#9ce1cf66";ctx.fillRect(x+3,y+3,cw-10,2);
+    }
+  }
+  if(game==="pong"){
+    const [top,bottom]=s.map?.race??[0,540];
+    ctx.fillStyle="#031018c9";
+    ctx.fillRect(0,0,960,top);ctx.fillRect(0,bottom,960,540-bottom);
+    ctx.setLineDash([9,13]);ctx.strokeStyle="#d4f8ff4d";ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(480,top);ctx.lineTo(480,bottom);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle="#86eacf88";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,top+1);ctx.lineTo(960,top+1);
+    ctx.moveTo(0,bottom-1);ctx.lineTo(960,bottom-1);ctx.stroke();
+  }
+}
+let backdrop, backdropKey;
+function renderBack(s){
+  const key=game+":"+(s.map?.id??0);
+  if(key!==backdropKey){
+    backdrop=document.createElement("canvas");
+    backdrop.width=960;backdrop.height=540;
+    buildBackdrop(backdrop.getContext("2d"),game,s);
+    backdropKey=key;
+  }
+  ctx.drawImage(backdrop,0,0);
+}
+
 function label(t,x,y,size=24,color="#eff5ff"){ctx.fillStyle=color;ctx.font="600 "+size+"px monospace";ctx.textAlign="center";ctx.fillText(t,x,y)}
 function voxel(x,y,w,h,top,front,side,d=5){ctx.fillStyle=side;ctx.fillRect(x+w-d,y+d,d,h-d);ctx.fillStyle=front;ctx.fillRect(x,y+d,w-d,h-d);ctx.fillStyle=top;ctx.beginPath();ctx.moveTo(x,y+d);ctx.lineTo(x+d,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w-d,y+d);ctx.closePath();ctx.fill();ctx.fillStyle="#ffffff55";ctx.fillRect(x+d,y+d,Math.max(1,w-2*d),2)}
-function drawPong(s){ctx.save();ctx.setLineDash([9,13]);ctx.strokeStyle="#d4f8ff4d";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(480,55);ctx.lineTo(480,525);ctx.stroke();ctx.setLineDash([]);for(let i=0;i<2;i++){let x=i?922:25,y=s.paddles[i]-56,c=i?"#ff916f":"#69f4d5";ctx.shadowBlur=17;ctx.shadowColor=c;let grad=ctx.createLinearGradient(x,y,x+18,y);grad.addColorStop(0,"#f3ffff");grad.addColorStop(.2,c);grad.addColorStop(1,i?"#ab3e67":"#258d9c");ctx.fillStyle=grad;ctx.beginPath();ctx.roundRect(x,y,16,112,8);ctx.fill()}ctx.shadowBlur=24;ctx.shadowColor="#f4fff6";let ball=ctx.createRadialGradient(s.ball.x-3,s.ball.y-4,1,s.ball.x,s.ball.y,13);ball.addColorStop(0,"#ffffff");ball.addColorStop(.45,"#effff4");ball.addColorStop(1,"#7ce9d1");ctx.fillStyle=ball;ctx.beginPath();ctx.arc(s.ball.x,s.ball.y,11,0,Math.PI*2);ctx.fill();ctx.restore();label(s.score[0],420,78,42,"#8fffe0");label(s.score[1],540,78,42,"#ffad8c")}
-function drawSnake(s){let cw=960/s.grid.w,ch=540/s.grid.h;ctx.strokeStyle="#9af9ed1a";ctx.lineWidth=1;for(let x=0;x<=s.grid.w;x++){ctx.beginPath();ctx.moveTo(x*cw,0);ctx.lineTo(x*cw,540);ctx.stroke()}for(let y=0;y<=s.grid.h;y++){ctx.beginPath();ctx.moveTo(0,y*ch);ctx.lineTo(960,y*ch);ctx.stroke()}let fx=(s.food.x+.5)*cw,fy=(s.food.y+.5)*ch;ctx.save();ctx.shadowBlur=22;ctx.shadowColor="#ff9e82";ctx.fillStyle="#ffb08d";ctx.beginPath();ctx.arc(fx,fy,Math.min(cw,ch)*.28,0,Math.PI*2);ctx.fill();ctx.restore();for(let i=0;i<2;i++){let sn=s.snakes[i],c=i?"#ff9b77":"#7cf4d4";sn.body.forEach((p,j)=>{let x=p.x*cw+1.5,y=p.y*ch+1.5,w=cw-3,h=ch-3;ctx.save();ctx.globalAlpha=sn.alive?1:.35;ctx.shadowBlur=j===0?12:4;ctx.shadowColor=c;let grad=ctx.createLinearGradient(x,y,x+w,y+h);grad.addColorStop(0,j===0?"#f5fff0":c);grad.addColorStop(1,i?"#b45166":"#287f91");ctx.fillStyle=grad;ctx.beginPath();ctx.roundRect(x,y,w,h,Math.min(8,w*.28));ctx.fill();ctx.restore();if(j===0){ctx.fillStyle="#10222a";ctx.fillRect(x+w*.6,y+h*.22,3,3);ctx.fillRect(x+w*.78,y+h*.22,3,3)}})}label(s.score[0],400,36,19,"#8fffe0");label(s.score[1],560,36,19,"#ffad8c")}
-function drawMeteor(s){for(let i=0;i<2;i++){let p=s.players[i],c=i?"#c9a5ff":"#7cf4d4";ctx.save();ctx.shadowBlur=18;ctx.shadowColor=c;ctx.fillStyle="#ffb86b";ctx.beginPath();ctx.moveTo(p.x,p.y+9);ctx.lineTo(p.x-6,p.y+23);ctx.lineTo(p.x,p.y+18);ctx.lineTo(p.x+6,p.y+23);ctx.closePath();ctx.fill();ctx.fillStyle=i?"#9877d6":"#28a9a1";ctx.beginPath();ctx.moveTo(p.x-17,p.y+13);ctx.lineTo(p.x-9,p.y-5);ctx.lineTo(p.x,p.y-21);ctx.lineTo(p.x+9,p.y-5);ctx.lineTo(p.x+17,p.y+13);ctx.lineTo(p.x,p.y+7);ctx.closePath();ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(p.x,p.y-21);ctx.lineTo(p.x+12,p.y+12);ctx.lineTo(p.x,p.y+7);ctx.lineTo(p.x-12,p.y+12);ctx.closePath();ctx.fill();ctx.fillStyle="#faffea";ctx.fillRect(p.x-2,p.y-10,4,11);ctx.restore()}for(let b of s.bullets){ctx.save();ctx.fillStyle="#fff4bc";ctx.shadowBlur=12;ctx.shadowColor="#8cf7d3";ctx.fillRect(b.x-2,b.y-7,4,13);ctx.restore()}for(let r of s.rocks){let pts=[];for(let j=0;j<9;j++){let a=j*Math.PI*2/9,rr=r.r*(.82+.18*Math.sin(j*17+r.x*.03));pts.push({x:r.x+Math.cos(a)*rr,y:r.y+Math.sin(a)*rr})}ctx.save();ctx.fillStyle="#6d5160";ctx.beginPath();ctx.moveTo(pts[0].x+4,pts[0].y+6);pts.slice(1).forEach(q=>ctx.lineTo(q.x+4,q.y+6));ctx.closePath();ctx.fill();let grad=ctx.createLinearGradient(r.x-r.r,r.y-r.r,r.x+r.r,r.y+r.r);grad.addColorStop(0,"#f3b887");grad.addColorStop(.45,"#b57a6c");grad.addColorStop(1,"#755469");ctx.fillStyle=grad;ctx.strokeStyle="#ffd5ad";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);pts.slice(1).forEach(q=>ctx.lineTo(q.x,q.y));ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}label("SCORE "+s.score,100,35,16,"#8fffe0");label("LIVES "+s.lives,850,35,16,"#ffb18e")}
-function render(){bg();let s=state?.state;if(!s)return;if(game==="pong")drawPong(s);if(game==="snake")drawSnake(s);if(game==="meteor")drawMeteor(s)}
+function drawPong(s){ctx.save();const half=s.map?.half??56;for(let i=0;i<2;i++){let x=i?922:25,y=s.paddles[i]-half,c=i?"#ff916f":"#69f4d5";ctx.shadowBlur=17;ctx.shadowColor=c;let grad=ctx.createLinearGradient(x,y,x+18,y);grad.addColorStop(0,"#f3ffff");grad.addColorStop(.2,c);grad.addColorStop(1,i?"#ab3e67":"#258d9c");ctx.fillStyle=grad;ctx.beginPath();ctx.roundRect(x,y,16,half*2,8);ctx.fill()}ctx.shadowBlur=24;ctx.shadowColor="#f4fff6";let ball=ctx.createRadialGradient(s.ball.x-3,s.ball.y-4,1,s.ball.x,s.ball.y,13);ball.addColorStop(0,"#ffffff");ball.addColorStop(.45,"#effff4");ball.addColorStop(1,"#7ce9d1");ctx.fillStyle=ball;ctx.beginPath();ctx.arc(s.ball.x,s.ball.y,11,0,Math.PI*2);ctx.fill();ctx.restore();label(s.score[0],420,78,42,"#8fffe0");label(s.score[1],540,78,42,"#ffad8c")}
+function drawSnake(s){const cw=960/s.grid.w,ch=540/s.grid.h;if(s.food){let fx=(s.food.x+.5)*cw,fy=(s.food.y+.5)*ch;ctx.save();ctx.shadowBlur=22;ctx.shadowColor="#ff9e82";ctx.fillStyle="#ffb08d";ctx.beginPath();ctx.arc(fx,fy,Math.min(cw,ch)*.28,0,Math.PI*2);ctx.fill();ctx.restore()}for(let i=0;i<2;i++){let sn=s.snakes[i],c=i?"#ff9b77":"#7cf4d4";sn.body.forEach((p,j)=>{let x=p.x*cw+1.5,y=p.y*ch+1.5,w=cw-3,h=ch-3;ctx.save();ctx.globalAlpha=sn.alive?1:.35;ctx.shadowBlur=j===0?9:0;ctx.shadowColor=c;ctx.fillStyle=j===0?"#f5fff0":c;ctx.beginPath();ctx.roundRect(x,y,w,h,Math.min(8,w*.28));ctx.fill();ctx.restore();if(j===0){ctx.fillStyle="#10222a";ctx.fillRect(x+w*.6,y+h*.22,3,3);ctx.fillRect(x+w*.78,y+h*.22,3,3)}})}label(s.score[0],400,36,19,"#8fffe0");label(s.score[1],560,36,19,"#ffad8c")}
+function drawMeteor(s){for(let i=0;i<2;i++){let p=s.players[i],c=i?"#c9a5ff":"#7cf4d4";ctx.save();ctx.shadowBlur=18;ctx.shadowColor=c;ctx.fillStyle="#ffb86b";ctx.beginPath();ctx.moveTo(p.x,p.y+9);ctx.lineTo(p.x-6,p.y+23);ctx.lineTo(p.x,p.y+18);ctx.lineTo(p.x+6,p.y+23);ctx.closePath();ctx.fill();ctx.fillStyle=i?"#9877d6":"#28a9a1";ctx.beginPath();ctx.moveTo(p.x-17,p.y+13);ctx.lineTo(p.x-9,p.y-5);ctx.lineTo(p.x,p.y-21);ctx.lineTo(p.x+9,p.y-5);ctx.lineTo(p.x+17,p.y+13);ctx.lineTo(p.x,p.y+7);ctx.closePath();ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(p.x,p.y-21);ctx.lineTo(p.x+12,p.y+12);ctx.lineTo(p.x,p.y+7);ctx.lineTo(p.x-12,p.y+12);ctx.closePath();ctx.fill();ctx.fillStyle="#faffea";ctx.fillRect(p.x-2,p.y-10,4,11);ctx.restore()}for(let b of s.bullets){ctx.save();ctx.fillStyle="#fff4bc";ctx.shadowBlur=12;ctx.shadowColor="#8cf7d3";ctx.fillRect(b.x-2,b.y-7,4,13);ctx.restore()}for(let r of s.rocks){let pts=[];for(let j=0;j<9;j++){let a=j*Math.PI*2/9,rr=r.r*(.82+.18*Math.sin(j*17+r.x*.03));pts.push({x:r.x+Math.cos(a)*rr,y:r.y+Math.sin(a)*rr})}ctx.save();ctx.fillStyle="#6d5160";ctx.beginPath();ctx.moveTo(pts[0].x+4,pts[0].y+6);pts.slice(1).forEach(q=>ctx.lineTo(q.x+4,q.y+6));ctx.closePath();ctx.fill();let grad=ctx.createLinearGradient(r.x-r.r,r.y-r.r,r.x+r.r,r.y+r.r);grad.addColorStop(0,r.heavy?"#ff7c61":"#f3b887");grad.addColorStop(.45,"#b57a6c");grad.addColorStop(1,"#755469");ctx.fillStyle=grad;ctx.strokeStyle="#ffd5ad";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);pts.slice(1).forEach(q=>ctx.lineTo(q.x,q.y));ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}label("SCORE "+s.score,100,35,16,"#8fffe0");label("LIVES "+s.lives,850,35,16,"#ffb18e");label("ĐỢT "+(s.wave??1),480,70,15,"#ffcca7")}
+function render(){const s=state?.state;if(!s)return;renderBack(s);if(game==="pong")drawPong(s);if(game==="snake")drawSnake(s);if(game==="meteor")drawMeteor(s);if(s.map)label(s.map.name,480,game==="pong"?114:35,16,"#b5fce8")}
 
 const invitedCode = params.get("room")?.toUpperCase();
 const selectedGame = params.get("game");

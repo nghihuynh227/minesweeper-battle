@@ -5,7 +5,9 @@
     'Lost Temple':{floor:'#766d61',light:'#92826d',trail:'#a18a66',wall:'#b0a286',front:'#665644',leaf:'#5a6948',water:'#417077'},
     'Desert Canyon':{floor:'#a2734f',light:'#b9895e',trail:'#c5a06f',wall:'#be946c',front:'#744e3e',leaf:'#687348',water:'#527c73'},
     'River Kingdom':{floor:'#516957',light:'#687e62',trail:'#887557',wall:'#85887b',front:'#4c5048',leaf:'#48674a',water:'#2f667d'},
-    'Frozen Fortress':{floor:'#879ca5',light:'#b3c6ca',trail:'#7f99a5',wall:'#b1c4ce',front:'#5b7384',leaf:'#5b7c82',water:'#496c83'}
+    'Frozen Fortress':{floor:'#879ca5',light:'#b3c6ca',trail:'#7f99a5',wall:'#b1c4ce',front:'#5b7384',leaf:'#5b7c82',water:'#496c83'},
+    'Basalt Works':{floor:'#535f64',light:'#74858b',trail:'#9b7e69',wall:'#909087',front:'#4c453f',leaf:'#425c56',water:'#3b6679'},
+    'Amber Marsh':{floor:'#596d53',light:'#778562',trail:'#99815a',wall:'#9b9673',front:'#56523f',leaf:'#4e6950',water:'#35777b'}
   };
   const teams=[{fill:'#348bd0',edge:'#8ad8ff',dark:'#22435f'},{fill:'#d36348',edge:'#ffc099',dark:'#632f28'}];
   const pickupColors={repair:'#a7ef9e',shield:'#92ceff',speed:'#ffdd8a',fortify:'#efe2aa'};
