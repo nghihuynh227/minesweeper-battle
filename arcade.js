@@ -12,7 +12,7 @@ const info = {
 const variants = {
   pong: {id:"ricochet", title:"Cổng bật bóng", tip:"Đánh bóng qua cổng sau khi chạm thành để lấy 2 điểm. Ghi bàn vẫn được 1 điểm."},
   snake: {id:"territory", title:"Chiếm trạm", tip:"Chiếm 3 trạm giữa sân. Trạm đang giữ cho điểm mỗi 2 giây; chạm 25 điểm, dẫn sau 90 giây hoặc sống lâu hơn để thắng."},
-  meteor: {id:"expedition", title:"Viễn chinh", tip:"Vượt các đợt thiên thạch, hạ mục tiêu cuối và rút lui cùng đồng đội."}
+  meteor: {id:"expedition", title:"Viễn chinh", tip:"Một tàu giữ vòng quét và ngừng bắn; tàu kia phá lõi hộ vệ. Hạ Hộ vệ rồi rút lui cùng nhau."}
 };
 const modeInput = $("#game-mode");
 const allowedRoom = /^[A-F0-9]{6}$/;
@@ -77,7 +77,7 @@ function readRoomCode(value) {
 modeInput.onchange = () => {
   text("#mode-help",modeInput.value==="classic" ? "Luật chơi gốc." : (variants[game]?.tip??""));
 };
-function openRoom(mode, value = "") {
+function openRoom(mode, value = "", variantId = "classic") {
   if (dialog.open) return;
   opener = document.activeElement?.matches("button, a") ? document.activeElement : $("#open-join");
   action = mode;
@@ -86,6 +86,7 @@ function openRoom(mode, value = "") {
     game = value;
     const variant=variants[game];
     modeInput.replaceChildren(new Option("Cổ điển","classic"),new Option(variant.title,variant.id));
+    if (variant?.id === variantId) modeInput.value = variantId;
     modeInput.onchange();
   }
   $("#mode-fields").hidden = joining;
@@ -106,7 +107,7 @@ function openRoom(mode, value = "") {
 document.querySelectorAll("button[data-game]").forEach(button => {
   button.addEventListener("click", () => openRoom("create", button.dataset.game));
 });
-$("#featured-game").addEventListener("click", () => openRoom("create", "meteor"));
+$("#featured-game").addEventListener("click", () => openRoom("create", "meteor", "expedition"));
 $("#open-join").addEventListener("click", () => openRoom("join"));
 $("#close-dialog").addEventListener("click", () => { if (!busy) dialog.close(); });
 dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
@@ -220,6 +221,7 @@ function updateRoom() {
     text("#result-message", game === "meteor" ? (state.state?.mission ? (state.state.mission.phase === "won" ? (state.state.mission.loot ? "Thoát hiểm cùng kiện hàng! " : "Cả hai tàu đã thoát hiểm! ") : "Nhiệm vụ thất bại. ") + "Điểm đội: " + state.state.score : "Điểm của đội: " + (state.state?.score ?? 0))
       : state.winner === seat ? "Bạn thắng!" : state.winner === -1 ? "Hòa" : "Bạn thua");
   }
+  updateMissionPanel();
   if (state.state) render();
 }
 
@@ -445,7 +447,92 @@ function drawSnake(s){
   label("P1 "+s.score[0]+"/"+(s.goal??12),68,33,16,"#8fffe0");
   label("P2 "+s.score[1]+"/"+(s.goal??12),892,33,16,"#ffad8c");
 }
+function updateMissionPanel() {
+  const onboarding = $("#expedition-onboarding");
+  const briefing = $("#mission-brief");
+  if (!onboarding && !briefing) return;
+  const expedition = game === "meteor" && state.mode === "expedition";
+  const mission = expedition ? state.state?.mission : null;
+  if (onboarding) onboarding.hidden = !expedition || !!mission;
+  if (!briefing) return;
+  briefing.hidden = !mission;
+  if (!mission) return;
+  const b = mission.beacon;
+  const name = i => "P" + (i + 1);
+  let status, role;
+  if (mission.phase === "approach" && b) {
+    if (b.status === "won") {
+      status = name(b.scanner) + " mở lõi · " + name(1-b.scanner) + " phá giáp · Hộ vệ mất 4 HP";
+      role = "Phối hợp thành công! +35 điểm cho cả đội.";
+    } else if (b.scanner === null) {
+      status = "Dụ hộ vệ · Cả hai đều có thể vào vòng quét";
+      role = "Chọn một vai: vào vòng quét và ngừng bắn, hoặc chờ đồng đội mở lõi.";
+    } else if (b.status === "open") {
+      status = name(b.scanner) + " đã mở lõi · Chờ " + name(1-b.scanner) + " bắn";
+      role = seat === b.scanner ? "Bạn đang nhử. Giữ vòng, không bắn." : "Bạn là xạ thủ. Bắn lõi sáng ở làn đối diện.";
+    } else {
+      status = name(b.scanner) + " đang nhử hộ vệ";
+      role = seat === b.scanner ? "Bạn đang nhử. Đứng trong vòng và ngừng bắn để mở lõi." : "Bạn là xạ thủ. Sang làn đối diện và chờ lõi sáng.";
+    }
+  } else if (mission.phase === "warden") {
+    status = b?.status === "won" ? "Hộ vệ đã mất 4 HP nhờ phối hợp" : "Hộ vệ xuất hiện";
+    role = "Né loạt đạn; tấn công khi lõi sáng.";
+  } else if (mission.phase === "extract") {
+    status = "Đã hạ Hộ vệ";
+    role = "Cả hai tàu giữ cùng một cổng để rút lui.";
+  } else {
+    status = mission.phase === "won" ? "Đã rút lui" : "Nhiệm vụ thất bại";
+    role = "Bấm Đấu lại để chơi tiếp trong phòng này.";
+  }
+  text("#mission-status",status);
+  text("#mission-role",role);
+}
+
+function drawBeacon(s) {
+  const b = s.mission.beacon;
+  if (!b || b.status === "won" || b.status === "missed") return;
+  const on = b.status === "open";
+  const target = b.target;
+  ctx.save();
+  for (const [i,pad] of b.pads.entries()) {
+    const active = b.scanner !== null && b.pad === i;
+    if (b.scanner !== null && !active) continue;
+    const {x,y,r} = pad;
+    ctx.fillStyle = "#113e42a0";ctx.strokeStyle = active ? "#ffe3a0" : "#7ceac8";ctx.lineWidth = active ? 4 : 2;
+    ctx.setLineDash(active ? [] : [6,4]);
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.setLineDash([]);
+    if (active) {
+      ctx.beginPath();ctx.arc(x,y,r-6,-Math.PI/2,-Math.PI/2+Math.PI*2*b.charge/36);ctx.stroke();
+    }
+    label(active ? "P"+(b.scanner+1)+" ĐANG NHỬ" : "VÒNG QUÉT",x,y+r+20,14,"#d4ffe8");
+  }
+  if (target) {
+    const{x,y,r}=target;
+    const lure = b.pads[b.pad];
+    ctx.strokeStyle = on ? "#fff0a48d" : "#8ab4e14f";
+    ctx.lineWidth = 2;ctx.setLineDash([8,7]);
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(lure.x,lure.y);ctx.stroke();ctx.setLineDash([]);
+    // Flank line and exposed cross distinguish the weak point by shape as well as color.
+    ctx.strokeStyle = on ? "#fff0a4" : "#9badd0";
+    ctx.fillStyle = on ? "#4e3655" : "#203551";
+    ctx.lineWidth = 3;ctx.translate(x,y);
+    ctx.beginPath();ctx.moveTo(-r-16,-4);ctx.lineTo(-r,-r+7);ctx.lineTo(r,-r+7);
+    ctx.lineTo(r+16,-4);ctx.lineTo(r,21);ctx.lineTo(-r,21);ctx.closePath();ctx.fill();ctx.stroke();
+    if (on) {
+      ctx.fillStyle = "#fff8c4";ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.moveTo(-19,0);ctx.lineTo(19,0);ctx.moveTo(0,-19);ctx.lineTo(0,19);ctx.stroke();
+    } else {
+      ctx.strokeRect(-6,-2,12,11);ctx.beginPath();ctx.arc(0,-2,4,Math.PI,0);ctx.stroke();
+    }
+    if (b.blockedAt && s.tick - b.blockedAt < 10) label("LỆCH VAI",0,51,13,"#ffcbaa");
+    label(on ? "P"+(2-b.scanner)+" BẮN LÕI" : "LÕI ĐÃ KHÓA",0,-36,15,on?"#fff8c4":"#b9d5ff");
+  }
+  ctx.restore();
+}
+
 function drawMeteor(s){
+  if(s.mission?.phase==="approach")drawBeacon(s);
   if(s.mission)drawExpedition(s.mission);
   if(s.formation){
     const [lead,wing]=s.players;
@@ -474,7 +561,7 @@ function drawMeteor(s){
   label(guide,480,531,14,s.linkFlash?"#fff3ab":"#a5f6ec");
 }
 function expeditionGuide(m){
-  if(m.phase==="approach")return "VƯỢT VÀNH ĐAI · HỘ VỆ SẮP XUẤT HIỆN";
+  if(m.phase==="approach")return m.beacon?.status==="won"?"ĐÃ PHÁ GIÁP · HỘ VỆ MẤT 4 HP":m.beacon?.status==="open"?"GIỮ VÒNG · ĐỒNG ĐỘI BẮN LÕI":"MỘT TÀU VÀO VÒNG QUÉT & NGỪNG BẮN";
   if(m.phase==="warden")return m.boss.open?"LÕI ĐÃ MỞ · BẮN VÀO ĐIỂM SÁNG":"HỘ VỆ ĐANG KHÓA LÕI · NÉ ĐÒN BẮN";
   if(m.phase==="extract")return "CẢ HAI TÀU GIỮ CÙNG MỘT CỔNG";
   if(m.phase==="won")return m.loot?"ĐÃ THOÁT CÙNG KIỆN HÀNG":"ĐÃ THOÁT AN TOÀN";
@@ -521,4 +608,5 @@ function render(){const s=state?.state;if(!s)return;renderBack(s);if(game==="pon
 const invitedCode = params.get("room")?.toUpperCase();
 const selectedGame = params.get("game");
 if (allowedRoom.test(invitedCode || "")) openRoom("join", invitedCode);
+else if (params.get("play") === "starfall") openRoom("create", "meteor", "expedition");
 else if (Object.hasOwn(info, selectedGame)) openRoom("create", selectedGame);

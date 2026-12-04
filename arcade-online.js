@@ -52,7 +52,7 @@ function fresh(game, arenaId = crypto.randomInt(arenas[game].length), mode='clas
  return freshMeteor(map,mode);
 }
 function freshMeteor(map,mode){
- const mission=mode==="expedition"?{phase:"approach",phaseAt:0,seconds:100,hold:0,pad:null,pads:[],loot:false,boss:null,shots:[]}:null;
+ const mission=mode==="expedition"?{beacon:{status:"seeking",scanner:null,charge:0,lockedAt:0,winnerAt:0,blockedAt:0,target:null,pads:[{x:307,y:375,r:50},{x:653,y:375,r:50}]},phase:"approach",phaseAt:0,seconds:100,hold:0,pad:null,pads:[],loot:false,boss:null,shots:[]}:null;
  return {map,mission,wave:1,players:[{x:W*.32,y:H-70},{x:W*.68,y:H-70}],bullets:[],rocks:[],pickups:[],kills:0,formation:false,linkFlash:0,shield:0,repairFlash:0,score:0,lives:5,tick:0,spawn:0};
 }
 function newGate(arena,index){
@@ -208,7 +208,7 @@ function tick(r){
   for(let i=0;i<2;i++){
    const p=s.players[i],v=r.players[i]?.input||{},dx=(v.right?1:0)-(v.left?1:0),dy=(v.down?1:0)-(v.up?1:0),len=dx&&dy?Math.SQRT2:1;
    p.x=clamp(p.x+dx/len*4,25,W-25);p.y=clamp(p.y+dy/len*4,25,H-25);
-   if(v.fire&&s.tick%8===i*4)s.bullets.push({x:p.x,y:p.y-20});
+   if(v.fire&&s.tick%8===i*4)s.bullets.push({x:p.x,y:p.y-20,...(s.mission?.phase==='approach'?{owner:i,fired:s.tick}:{})});
   }
   const [lead,wing]=s.players;
   s.formation=dist2(lead,wing)<=144**2;
@@ -260,14 +260,55 @@ function tick(r){
    return true;
   });
   s.lives=Math.max(0,s.lives);
-  if(s.mission)updateExpedition(r,s);
-  else if(!s.lives)finish(r,-1);
+  if(s.mission){
+   updateExpedition(r,s);
+   if(s.bullets.some(b=>b.hit))s.bullets=s.bullets.filter(b=>!b.hit);
+  }else if(!s.lives)finish(r,-1);
  }
 }
 // The expedition is optional. All timings use authoritative 30Hz game ticks.
 function meteorDamage(s){
  if(s.shield)return;
  s.lives--;s.shield=36;
+}
+const BEACON_HOLD=36;
+function updateBeacon(r,s){
+ const b=s.mission.beacon;
+ if(b.status==="won"||b.status==="missed")return;
+ // A pilot can use either of the mirrored pads; leaving it closes the
+ // lock immediately so the other pilot can take the scanner.
+ if(b.scanner!==null&&(r.players[b.scanner]?.input?.fire||dist2(s.players[b.scanner],b.pads[b.pad])>b.pads[b.pad].r**2)){
+  b.scanner=null;b.charge=0;b.target=null;b.status="seeking";
+ }
+ if(b.scanner===null){
+  let best=null;
+  for(let offset=0;offset<2;offset++){
+   const i=(offset+s.map.id)%2;
+   if(r.players[i]?.input?.fire)continue;
+   for(const [j,pad] of b.pads.entries()){
+    const d=dist2(s.players[i],pad);
+    if(d<=pad.r**2&&(!best||d<best.distance))best={i,j,distance:d};
+   }
+  }
+  if(!best)return;
+  b.scanner=best.i;b.pad=best.j;b.charge=0;
+  b.target={x:b.pads[1-b.pad].x,y:205,r:30};
+ }
+ if(b.charge<BEACON_HOLD){
+  b.charge++;
+  b.status=b.charge===BEACON_HOLD?"open":"charging";
+  if(b.status==="open")b.lockedAt=s.tick;
+ }
+ // The scanner cannot also be the shooter. Old bolts and shared plasma
+ // visibly deflect; the partner must fire a fresh individual shot.
+ for(const bolt of s.bullets){
+  if(bolt.hit||dist2(bolt,b.target)>b.target.r**2)continue;
+  bolt.hit=true;
+  if(b.status==="open"&&bolt.owner===1-b.scanner&&bolt.fired>b.lockedAt){
+   b.status="won";b.winnerAt=s.tick;s.score+=35;return;
+  }
+  b.blockedAt=s.tick;
+ }
 }
 function updateExpedition(r,s){
  const m=s.mission;
@@ -276,9 +317,14 @@ function updateExpedition(r,s){
  // A destroyed hull loses even on the tick when the team would board.
  if(s.lives<=0||!m.seconds){s.lives=Math.max(0,s.lives);m.phase="lost";finish(r,-1);return}
  let elapsed=s.tick-m.phaseAt;
- if(m.phase==="approach"&&elapsed>=360){
-  m.phase="warden";m.phaseAt=s.tick;
-  m.boss={x:W/2,y:107,hp:16,maxHp:16,open:false,warning:false};
+ if(m.phase==="approach"){
+  updateBeacon(r,s);
+  const used=m.beacon.status==="won";
+  if((used&&elapsed>=225&&s.tick-m.beacon.winnerAt>=54)||elapsed>=360){
+   if(!used)m.beacon.status="missed";
+   m.phase="warden";m.phaseAt=s.tick;
+   m.boss={x:W/2,y:107,hp:used?12:16,maxHp:16,open:false,warning:false};
+  }
   return;
  }
  if(m.phase==="warden"){

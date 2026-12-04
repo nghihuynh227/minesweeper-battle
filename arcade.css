@@ -193,3 +193,53 @@ dialog::backdrop { background: #0a0612ce; }
 #mode-fields { display:grid;gap:5px; }
 #game-mode { min-height:44px; width:100%; background:#261932;color:var(--ink);padding:7px 11px;border:1px solid #59456b;border-radius:7px;font:inherit; }
 #mode-help { margin:1px 0 5px; color:var(--muted);font-size:.82rem; }
+
+/* Starfall Expedition: brief players in the lobby, then show the current action in flight. */
+.expedition-onboarding {
+  margin-top: 13px;
+  padding: 9px 11px;
+  border: 1px solid #386365;
+  border-inline-start: 3px solid #8ceedc;
+  border-radius: 6px;
+  background: #172b35;
+}
+.expedition-onboarding h3, .mission-brief h2 {
+  margin: 0 0 3px;
+  color: #acffef;
+  font: 800 .91rem/1.25 system-ui,sans-serif;
+}
+.expedition-onboarding p, #mission-status {
+  margin: 0;
+  color: #e1e5f5;
+  font-size: .82rem;
+  line-height: 1.45;
+}
+.mission-brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
+  gap: 6px 12px;
+  align-items: center;
+  padding: 9px 11px;
+  border: 1px solid #386365;
+  border-radius: 7px;
+  background: linear-gradient(120deg, #192c39, #182538);
+}
+.mission-brief + .screen { margin-top: 8px; }
+.mission-brief[hidden] + .screen { margin-top: 15px; }
+.mission-role {
+  justify-self: end;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #243659;
+  color: #f4f6ff;
+  font-size: .78rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.mission-role:empty { display: none; }
+@media (max-width: 550px) {
+  .mission-brief { grid-template-columns: minmax(0, 1fr); padding: 8px 10px; }
+  .mission-role { justify-self: start; }
+}

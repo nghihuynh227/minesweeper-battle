@@ -39,8 +39,8 @@
       <div class="hero-copy">
         <p class="eyebrow"><span aria-hidden="true"></span> GAME NỔI BẬT</p>
         <h1 id="hero-title">STAR<span>FALL</span></h1>
-        <p class="hero-description">Cùng đồng đội bắn phá thiên thạch, giữ tàu sống sót và ghi điểm cho cả đội.</p>
-        <button type="button" id="featured-game" aria-haspopup="dialog" class="primary"><span class="play-icon" aria-hidden="true"></span> Chơi Starfall</button>
+        <p class="hero-description">Cùng đồng đội vượt mưa thiên thạch. Trong Viễn chinh, một người mở lõi hộ vệ, người kia bắn hạ.</p>
+        <button type="button" id="featured-game" aria-haspopup="dialog" class="primary"><span class="play-icon" aria-hidden="true"></span> Chơi Starfall: Viễn chinh</button>
       </div>
     </section>
 
@@ -115,6 +115,10 @@
           <li id="player-two"><span class="seat-tag">P2</span><span class="seat-name"></span></li>
         </ol>
         <p id="room-mode" class="optional"></p><p id="room-help" role="status"></p>
+        <aside id="expedition-onboarding" class="expedition-onboarding" aria-labelledby="expedition-onboarding-title" hidden>
+          <h3 id="expedition-onboarding-title">Phối hợp trong Viễn chinh</h3>
+          <p>Một người đứng yên trong vòng quét để mở lõi hộ vệ. Người còn lại bắn vào lõi sáng ở làn đối diện.</p>
+        </aside>
       </section>
       <section id="invite" class="panel invite" aria-labelledby="invite-title">
         <h2 id="invite-title">Mời bạn bè</h2>
@@ -124,6 +128,13 @@
       </section>
     </div>
     <p id="match-feedback" role="status"></p>
+    <section id="mission-brief" class="mission-brief" aria-label="Mục tiêu nhiệm vụ" hidden>
+      <div class="mission-brief-copy">
+        <h2>Viễn chinh · Hộ vệ</h2>
+        <p id="mission-status" role="status" aria-atomic="true"></p>
+      </div>
+      <p id="mission-role" class="mission-role"></p>
+    </section>
     <div id="screen" class="screen" hidden><canvas id="board" width="960" height="540"></canvas><div id="result" hidden><p id="result-message" role="status"></p><button id="rematch" type="button" class="primary">Đấu lại</button></div></div>
     <div class="controls" id="controls" hidden></div>
     <div class="touchpad" id="touchpad" aria-label="Điều khiển cảm ứng" hidden>
