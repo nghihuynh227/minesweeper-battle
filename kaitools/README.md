@@ -27,3 +27,7 @@ Local AI: Rewrite Text optionally runs Qwen3-1.7B Q4_K_M in a wllama worker.
 Only its weights (about 1.1 GB) are fetched from a pinned Hugging Face revision.
 Text stays on the device. The weights may be kept in browser site storage.
 A local GGUF file can be used instead. Browser and RAM limits apply.
+
+Cloud AI is separate from local media tools. The FLUX and Wan demos use the
+public Hugging Face Gradio APIs directly. They send data only after consent,
+without any KaiTools API key or server proxy, and are subject to shared quotas.
