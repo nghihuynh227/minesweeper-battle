@@ -1,11 +1,11 @@
 import {$,tool,status} from './common.mjs';
-import {polish,fixesForRewrite,keepsIdentifiers} from './rewrite-rules.mjs';
+import {polish,fixesForRewrite,keepsIdentifiers,editingHints} from './rewrite-rules.mjs';
 const CAP=12000;
 const grammar=tool==='grammar-checker', rewrite=tool==='rewrite-text';
 const draftKeys=['recipient','subject','completed','current','next','sender'];
 const undo=[];
 const pending=new Map();
-let worker=null,seq=0,working=false,abortAI;
+let worker=null,seq=0,working=false,abortAI,checkedSource='',checkedIssues=[];
 const make=(tag,text,cls='')=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el};
 function stopWorker(message){
   worker?.terminate();worker=null;
@@ -34,6 +34,7 @@ function lock(on){
   if($('tone'))$('tone').disabled=on;
   if($('dialect'))$('dialect').disabled=on;
   if($('undo'))$('undo').disabled=on||!undo.length;
+  if($('apply-safe'))$('apply-safe').disabled=on||safeResult()===checkedSource;
   if($('ai-run'))$('ai-run').disabled=on;
   if($('use-result'))$('use-result').disabled=on||!$('result').value.trim();
   if($('ai-cancel'))$('ai-cancel').hidden=!abortAI;
@@ -44,7 +45,17 @@ function showResult(value,note,warning=false){
   if($('use-result'))$('use-result').disabled=!value.trim();
   status(note,warning);
 }
+function safeResult(){
+  if(!checkedSource || $('text')?.value!==checkedSource)return checkedSource;
+  const next=fixesForRewrite(checkedSource,checkedIssues);
+  return next.length<=CAP&&keepsIdentifiers(checkedSource,next)?next:checkedSource;
+}
+function applyText(next,source){
+  undo.push(source);if(undo.length>20)undo.shift();
+  $('text').value=next;runGrammar();
+}
 function renderIssues(items,source,limit){
+  checkedSource=source;checkedIssues=items;
   const list=$('issues');
   list.replaceChildren();
   const entries=items.sort((a,b)=>a.start-b.start).slice(0,60);
@@ -65,8 +76,7 @@ function renderIssues(items,source,limit){
           if(working||$('text').value!==source)return;
           const next=source.slice(0,item.start)+(edit.append?item.problem:'')+edit.replacement+source.slice(item.end);
           if(next.length>CAP){status('This change would exceed the 12,000 character limit.',true);return}
-          undo.push(source);if(undo.length>20)undo.shift();
-          $('text').value=next;runGrammar();
+          applyText(next,source);
         };
         actions.append(button);
       }
@@ -79,7 +89,7 @@ async function runGrammar(){
   if(working)return;
   const text=$('text').value;
   if(!text.trim()){status('Enter some English text before checking.',true);$('text').focus();return}
-  $('issues').replaceChildren();lock(true);
+  $('issues').replaceChildren();checkedSource='';checkedIssues=[];lock(true);
   status(worker?'Checking grammar…':'Loading the grammar engine for the first time…');
   try{
     const {issues,limit}=await check(text,Number($('dialect').value));
@@ -91,7 +101,8 @@ async function runRewrite(){
   if(working)return;
   const original=$('text').value;
   if(!original.trim()){status('Enter some English text to rewrite.',true);$('text').focus();return}
-  let result=polish(original,$('tone').value),checked=false;
+  const fixed=fixesForRewrite(original,editingHints(original));
+  let result=polish(fixed,$('tone').value),checked=false;
   lock(true);status('Polishing your text…');
   try{
     const {issues}=await check(result);
@@ -134,7 +145,7 @@ $('clear').onclick=()=>{
   if($('text'))$('text').value='';else for(const id of draftKeys)$(id).value='';
   if($('result'))$('result').value='';
   if($('issues'))$('issues').replaceChildren();
-  undo.length=0;
+  undo.length=0;checkedSource='';checkedIssues=[];
   $('copy').disabled=true;lock(false);status('Cleared.');
   ($('text')||$('recipient')).focus();
 };
@@ -145,9 +156,14 @@ $('copy').onclick=async()=>{
   catch{field.focus();field.select();status('Clipboard access failed. Use your usual copy shortcut.',true)}
 };
 if(grammar){
+  $('apply-safe').onclick=()=>{
+    if(working||checkedSource!==$('text').value)return;
+    const result=safeResult();
+    if(result!==checkedSource)applyText(result,checkedSource);
+  };
   $('undo').onclick=()=>{if(!working&&undo.length){$('text').value=undo.pop();runGrammar()}};
   $('dialect').onchange=()=>{if($('text').value.trim())runGrammar()};
-  $('text').oninput=()=>{undo.length=0;$('undo').disabled=true;$('issues').replaceChildren();status('Text changed. Check grammar again.');$('copy').disabled=true};
+  $('text').oninput=()=>{undo.length=0;checkedSource='';checkedIssues=[];$('undo').disabled=true;$('apply-safe').disabled=true;$('issues').replaceChildren();status('Text changed. Check grammar again.');$('copy').disabled=true};
 }
 if($('result'))$('result').oninput=()=>{
   $('copy').disabled=!$('result').value.trim();

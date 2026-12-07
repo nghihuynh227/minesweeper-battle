@@ -1,6 +1,6 @@
 import {LocalLinter, SuggestionKind} from './harper/index.js';
 import {slimBinary} from './harper/slimBinary.js';
-import {protectedRanges} from './rewrite-rules.mjs';
+import {protectedRanges,editingHints} from './rewrite-rules.mjs';
 const linter=new LocalLinter({binary:slimBinary});
 let dialect=0;
 let queue=Promise.resolve();
@@ -13,7 +13,7 @@ self.onmessage=({data})=>{
       lints=await linter.lint(text,{language:'plaintext'});
       const units=[0]; let offset=0;
       for(const c of text){offset+=c.length;units.push(offset)}
-      const issues=[], ranges=protectedRanges(text);
+      const issues=editingHints(text), ranges=protectedRanges(text);
       for(const lint of lints.slice(0,120)){
         const span=lint.span(), rawStart=span.start,rawEnd=span.end, problem=lint.get_problem_text();
         span.free();
@@ -22,7 +22,7 @@ self.onmessage=({data})=>{
         const utf16=text.slice(rawStart,rawEnd)===problem;
         if(!cp&&!utf16)continue;
         const start=cp?cpStart:rawStart,end=cp?cpEnd:rawEnd;
-        if(ranges.some(([a,b])=>start<b&&end>a))continue;
+        if(ranges.some(([a,b])=>start<b&&end>a)||issues.some(i=>start<i.end&&end>i.start))continue;
         const suggestions=lint.suggestions();
         try{
           issues.push({start,end,problem,kind:lint.lint_kind(),category:lint.lint_kind_pretty(),message:lint.message(),

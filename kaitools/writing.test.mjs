@@ -23,3 +23,13 @@ test('automatic grammar rewrite applies a single clear fix, not ambiguous spelli
   assert.equal(fixesForRewrite(source,[issue(10,12,'is','are'),issue(end-4,end,'4129','4130'),issue(13,18,'ready','done',2)]),
     'The tests are ready. AOSDEV-4129.');
 });
+test('work status language repairs an incomplete target without inventing one',async()=>{
+  const {editingHints}=await import('./assets/rewrite-rules.mjs');
+  const broken="Once the service is stable, I'll complete the regression cycle on  with the release build soon as possible.";
+  const want="Once the service is stable, I'll complete the regression cycle using the release build as soon as possible.";
+  assert.equal(editingHints(broken).length,2);
+  assert.equal(fixesForRewrite(broken,editingHints(broken)),want);
+  const okay='We carried on with the release build. Run on the staging system with the latest build as soon as possible.';
+  assert.deepEqual(editingHints(okay),[]);
+  assert.deepEqual(editingHints('Keep the literal `soon as possible` unchanged.'),[]);
+});

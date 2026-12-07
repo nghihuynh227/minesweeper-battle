@@ -21,7 +21,7 @@ function render(card,{shell,write,tiles}){
   const controls=compose?draft:raw('text','Your text','Paste or type English text here…')+(grammar?dialect:tone);
   const ai=rewrite?'<div id="ai-options" class="ai-options" hidden><button id="ai-run">Rewrite with browser AI</button><p class="note" id="ai-note">Optional: this uses your browser’s on-device model and may download it first.</p></div>':'';
   const results=grammar
-    ?'<p class="note">Select a suggested edit to apply it to your text and recheck.</p><ul id="issues" class="issue-list" aria-label="Grammar suggestions"></ul><div class="actions"><button id="undo" disabled>Undo last fix</button><button id="copy" disabled>Copy checked text</button></div>'
+    ?'<p class="note">Apply clear grammar fixes together, or review and apply one suggestion at a time. Ambiguous spelling is not changed automatically.</p><ul id="issues" class="issue-list" aria-label="Grammar suggestions"></ul><div class="actions"><button id="apply-safe" disabled>Apply safe fixes</button><button id="undo" disabled>Undo last fix</button><button id="copy" disabled>Copy checked text</button></div>'
     :label('result',rewrite?'Rewritten text':'Draft')+'<textarea id="result" spellcheck="false" placeholder="Your result will appear here."></textarea><div class="actions"><button id="copy" disabled>Copy result</button>'+(rewrite?'<button id="use-result" disabled>Use result as input</button>':'')+'</div>';
   write(id,shell(title,description,`<section data-tool="${id}">
     <a href="/#writing">← Writing tools</a><h1>${title}</h1><p>${description}</p><span class="badge">Processed on your device · No uploads</span>

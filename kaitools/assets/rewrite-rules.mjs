@@ -53,6 +53,25 @@ export function polish(text,tone='clear'){
   return clean;
 }
 export const protectedRanges=source=>[...source.matchAll(special)].map(x=>[x.index,x.index+x[0].length]);
+export function editingHints(text){
+  const ranges=protectedRanges(text), out=[];
+  const push=(start,end,value,message)=>{
+    if(ranges.some(([a,b])=>start<b&&end>a)||out.some(i=>start<i.end&&end>i.start))return;
+    const problem=text.slice(start,end);
+    out.push({start,end,problem,kind:'Grammar',category:'Grammar',message,
+      suggestions:[{replacement:applyCase(problem,value),append:false}],count:1});
+  };
+  for(const m of text.matchAll(/\b(soon|early|quickly)\s+as\s+possible\b/gi)){
+    if(!/\bas\s+$/i.test(text.slice(0,m.index))){
+      push(m.index,m.index+m[0].length,'as '+m[1].toLowerCase()+' as possible','Add “as” at the start of this expression.');
+    }
+  }
+  for(const m of text.matchAll(/\b(?:regression\s+(?:cycle|suite|tests?)|test\s+(?:cycle|suite|run))\s+(on\s+(?:with|using))\s+(?:(?:the|a|an|our|this|that|your)\s+)?(?:[a-z0-9._-]+\s+){0,3}(?:build|release|version|firmware)\b/gi)){
+    const start=m.index+m[0].toLowerCase().indexOf(m[1].toLowerCase());
+    push(start,start+m[1].length,'using','“On” has no target here. Remove it, or name the system you tested on.');
+  }
+  return out;
+}
 export function fixesForRewrite(source,issues){
   const changes=[], ranges=protectedRanges(source);
   for(const issue of issues){
