@@ -5,7 +5,7 @@ const grammar=tool==='grammar-checker', rewrite=tool==='rewrite-text';
 const draftKeys=['recipient','subject','completed','current','next','sender'];
 const undo=[];
 const pending=new Map();
-let worker=null,seq=0,working=false,abortAI,checkedSource='',checkedIssues=[];
+let worker=null,seq=0,working=false,abortAI,localAbort,localModule,checkedSource='',checkedIssues=[];
 const make=(tag,text,cls='')=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el};
 function stopWorker(message){
   worker?.terminate();worker=null;
@@ -36,6 +36,10 @@ function lock(on){
   if($('undo'))$('undo').disabled=on||!undo.length;
   if($('apply-safe'))$('apply-safe').disabled=on||safeResult()===checkedSource;
   if($('ai-run'))$('ai-run').disabled=on;
+  if($('local-run')){
+    $('local-run').disabled=on;$('local-unload').disabled=on;$('local-file').disabled=on;
+    $('local-stop').hidden=!localAbort;
+  }
   if($('use-result'))$('use-result').disabled=on||!$('result').value.trim();
   if($('ai-cancel'))$('ai-cancel').hidden=!abortAI;
 }
@@ -141,7 +145,7 @@ $('example').onclick=()=>{
     const notes=['Maya','QA status update','Finished the browser checks on version 1.4.2','Reviewing two intermittent test failures','Rerun both cases and share the results','Kai'];
     draftKeys.forEach((k,i)=>$(k).value=notes[i]);
   }
-  $('run').click();
+  if(rewrite){$('text').focus();status('Example loaded. Choose Local AI or Quick edit.')}else $('run').click();
 };
 $('clear').onclick=()=>{
   if($('text'))$('text').value='';else for(const id of draftKeys)$(id).value='';
@@ -172,6 +176,49 @@ if($('result'))$('result').oninput=()=>{
   if($('use-result'))$('use-result').disabled=!$('result').value.trim()||working;
 };
 if(rewrite){
+  const drawLocal=()=>{
+    const ready=localModule?.localModelReady();
+    $('local-run').textContent=ready?'Rewrite with local AI':$('local-file').files.length?'Load file & rewrite':'Download model & rewrite';
+    $('local-unload').hidden=!ready;
+  };
+  $('local-file').onchange=drawLocal;
+  $('local-stop').onclick=()=>localAbort?.abort();
+  $('local-unload').onclick=async()=>{
+    if(working||!localModule)return;
+    lock(true);
+    try{await localModule.unloadLocalModel();status('Model released. Downloaded files may remain in your browser storage.')}
+    finally{drawLocal();lock(false)}
+  };
+  $('local-run').onclick=async()=>{
+    if(working)return;
+    const original=$('text').value.trim();
+    if(!original||original.length>2500){status('Enter between 1 and 2,500 characters for local AI.',true);$('text').focus();return}
+    const file=$('local-file').files[0];
+    localAbort=new AbortController();
+    const signal=localAbort.signal,tone=$('tone').value;
+    lock(true);$('result').value='';$('copy').disabled=true;
+    status('Starting local AI…');
+    let last='';
+    const report=message=>{if(message!==last&&!signal.aborted){last=message;status(message);$('local-run').textContent=message.replace(/\. Keep this tab open…$/,'…')}};
+    try{
+      localModule ||= await import('./local-rewriter.mjs');
+      const result=await localModule.localRewrite(original,{tone,signal,report,file});
+      const verified=keepsIdentifiers(original,result);
+      showResult(result,verified?'Local AI draft ready. Review the wording before using it.':
+        'Review carefully: a number, link, or technical identifier changed in the AI draft.',!verified);
+    }catch(e){
+      const detail=e?.message||'';
+      const network=/download|fetch|network|Failed to load model|CORS/i.test(detail);
+      const storage=/no space|quota|storage is full/i.test(detail+' '+(e?.name||''));
+      if(!signal.aborted&&(network||storage))$('local-file').closest('details').open=true;
+      status(signal.aborted?'Local AI rewrite canceled.':storage?
+        'Your browser does not have enough site storage. Use a regular tab, or download and select the GGUF file below.':network?
+        'Could not download or open the model. Try again, or download and select the GGUF file below.':
+        'Local AI could not finish. '+detail,!signal.aborted);
+    }finally{
+      localAbort=null;drawLocal();lock(false);
+    }
+  };
   $('use-result').onclick=()=>{
     if(working||!$('result').value.trim())return;
     if($('result').value.length>CAP){status('The result exceeds the 12,000 character input limit.',true);return}

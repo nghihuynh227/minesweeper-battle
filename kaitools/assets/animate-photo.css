@@ -1,0 +1,7 @@
+.animate-photo .panel h2 { margin-top: 0; }
+.animate-photo .animate-workspace { align-items: start; }
+.animate-photo #animate-frame,.animate-photo #video-output { display: block; width: 100%; max-height: min(60vh,520px); height: auto; object-fit: contain; border-radius: 10px; background: #14283c; }
+.animate-photo #animate-progress { width: 100%; margin-top: 12px; }
+.animate-photo #video-output { margin-top: 8px; }
+.animate-photo #save { display: inline-block; padding: 9px 13px; border-radius: 8px; background: #075e9d; color: #fff; font-weight: 700; text-decoration: none; }
+.animate-photo [hidden] { display:none !important; }

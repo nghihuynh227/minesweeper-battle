@@ -22,3 +22,8 @@ Writing and comparison:
 - Standard rewriting is rules-based; browser AI is offered only when supported.
 - Text compare accepts up to 4,000 lines and 500,000 characters per side.
 - No writing or comparison text is sent to a server.
+
+Local AI: Rewrite Text optionally runs Qwen3-1.7B Q4_K_M in a wllama worker.
+Only its weights (about 1.1 GB) are fetched from a pinned Hugging Face revision.
+Text stays on the device. The weights may be kept in browser site storage.
+A local GGUF file can be used instead. Browser and RAM limits apply.
