@@ -33,3 +33,13 @@ test('work status language repairs an incomplete target without inventing one',a
   assert.deepEqual(editingHints(okay),[]);
   assert.deepEqual(editingHints('Keep the literal `soon as possible` unchanged.'),[]);
 });
+test('rewrite recovers a missing apostrophe and a clipped time expression',async()=>{
+  const {editingHints,mayBeUnfinished}=await import('./assets/rewrite-rules.mjs');
+  const broken="After the service restarts, Ill complete the tests soon as .";
+  assert.equal(polish(fixesForRewrite(broken,editingHints(broken))),"After the service restarts, I'll complete the tests as soon as possible.");
+  assert.deepEqual(editingHints('Ill patients will be seen first.'),[]);
+  assert.deepEqual(editingHints('We will start as soon as testing ends.'),[]);
+  assert.deepEqual(editingHints("I'll complete the tests as soon as possible."),[]);
+  assert.equal(mayBeUnfinished("I'll start as soon as the."),true);
+  assert.equal(mayBeUnfinished("I'll start as soon as the network is ready."),false);
+});

@@ -61,6 +61,12 @@ export function editingHints(text){
     out.push({start,end,problem,kind:'Grammar',category:'Grammar',message,
       suggestions:[{replacement:applyCase(problem,value),append:false}],count:1});
   };
+  for(const m of text.matchAll(/\bIll(?=[ \t]+(?:prioritize|complete|finish|start|continue|check|verify|rerun|run|review|send|share|update|try|follow|let|have|be|need|do|make|take|help|look|get|call|keep|confirm|test|report|wait)\b)/g)){
+    push(m.index,m.index+3,"I'll","Use the apostrophe in the contraction “I'll”.");
+  }
+  for(const m of text.matchAll(/\b(?:as[ \t]+)?(soon|early|quickly)[ \t]+as(?=[ \t]*[.!?]?[ \t]*\r?$)/gim)){
+    push(m.index,m.index+m[0].length,'as '+m[1].toLowerCase()+' as possible','Complete the unfinished expression. If you meant a specific event, name that event instead.');
+  }
   for(const m of text.matchAll(/\b(soon|early|quickly)\s+as\s+possible\b/gi)){
     if(!/\bas\s+$/i.test(text.slice(0,m.index))){
       push(m.index,m.index+m[0].length,'as '+m[1].toLowerCase()+' as possible','Add “as” at the start of this expression.');
@@ -71,6 +77,11 @@ export function editingHints(text){
     push(start,start+m[1].length,'using','“On” has no target here. Remove it, or name the system you tested on.');
   }
   return out;
+}
+export function mayBeUnfinished(text){
+  const ranges=protectedRanges(text);
+  return [...text.matchAll(/\bas[ \t]+soon[ \t]+as[ \t]+(?:the|an?|this|that|our|your)(?=[ \t]*[.!?]?[ \t]*\r?$)/gim)]
+    .some(x=>!ranges.some(([a,b])=>x.index<b&&x.index+x[0].length>a));
 }
 export function fixesForRewrite(source,issues){
   const changes=[], ranges=protectedRanges(source);

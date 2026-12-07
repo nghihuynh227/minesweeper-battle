@@ -1,5 +1,5 @@
 import {$,tool,status} from './common.mjs';
-import {polish,fixesForRewrite,keepsIdentifiers,editingHints} from './rewrite-rules.mjs';
+import {polish,fixesForRewrite,keepsIdentifiers,editingHints,mayBeUnfinished} from './rewrite-rules.mjs';
 const CAP=12000;
 const grammar=tool==='grammar-checker', rewrite=tool==='rewrite-text';
 const draftKeys=['recipient','subject','completed','current','next','sender'];
@@ -113,9 +113,11 @@ async function runRewrite(){
   finally{
     lock(false);
     if(!keepsIdentifiers(original,result))result=original;
-    showResult(result,result===original?'No clear edits found. Your text is unchanged.':
+    const unfinished=mayBeUnfinished(result);
+    showResult(result,unfinished?'The ending may be incomplete. Add the event after “as soon as”.':
+      result===original?'No clear edits found. Your text is unchanged.':
       checked?'Rewrite ready. Review the changes before using it.':
-      'Style edits are ready. The grammar engine was unavailable.');
+      'Style edits are ready. The grammar engine was unavailable.',unfinished);
   }
 }
 function buildUpdate(){
