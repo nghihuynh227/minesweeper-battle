@@ -1,5 +1,6 @@
 const crypto=require('crypto');
 const rooms=new Map(), W=960,H=540;
+const INPUT_TIMEOUT_MS=1000;
 const modes={pong:'ricochet',snake:'territory',meteor:'expedition'};
 const allowed=new Set(Object.keys(modes));
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+n)?+n:a));
@@ -119,6 +120,13 @@ function spawnFood(s){
 }
 function tick(r){
  const s=r.state;if(!s||r.ended)return;
+ const now=Date.now();
+ for(const player of r.players){
+  if(player.inputUntil && player.inputUntil<=now){
+   player.input={};
+   player.inputUntil=0;
+  }
+ }
  const arena=arenas[r.game][s.map.id];
  if(r.game==='pong'){
   r.rev++;
@@ -380,7 +388,7 @@ function start(r,rematch=false){
  const next=rematch?(r.state.map.id+1)%arenas[r.game].length:undefined;
  if(r.timer)clearInterval(r.timer);
  r.round++;r.started=true;r.ended=false;r.winner=null;r.state=fresh(r.game,next,r.mode);r.state.mode=r.mode;
- for(const p of r.players){p.input={};p.rematch=false}
+ for(const p of r.players){p.input={};p.inputUntil=0;p.rematch=false}
  r.rev++;r.timer=setInterval(()=>tick(r),1000/30);
 }
 module.exports=async function(req,res){
@@ -413,6 +421,7 @@ module.exports=async function(req,res){
   if((b.round===undefined||b.round===r.round)&&b.input&&typeof b.input==='object'){
    if(r.game==='snake')acceptSnakeTurns(r,p,b.input);
    p.input={up:!!b.input.up,down:!!b.input.down,left:!!b.input.left,right:!!b.input.right,fire:!!b.input.fire,dir:!(r.game==='snake'&&Array.isArray(b.input.turns))&&['U','D','L','R'].includes(b.input.dir)?b.input.dir:null};
+   p.inputUntil=r.updated+INPUT_TIMEOUT_MS;
   }
  } else if(b.action==='rematch'){
   if(r.ended&&r.players.length===2&&b.round===r.round){

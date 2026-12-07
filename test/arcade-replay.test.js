@@ -68,3 +68,23 @@ test("Arcade rematch needs both seats, rotates maps, rejects stale round input a
   await call("leave",{code,token:g.token});
  }
 });
+
+test("Arcade stops held input when a player's input polling stops",async()=>{
+ const host=await call("create",{game:"meteor",name:"Host"});
+ const code=host.state.code;
+ const guest=await call("join",{code,name:"Guest"});
+ await call("sync",{code,token:host.token,round:1,input:{left:true,fire:true}});
+ const room=rooms.get(code), hostPlayer=room.players[0], ship=room.state.players[0];
+ assert.ok(hostPlayer.inputUntil>Date.now());
+ const initialX=ship.x;
+ tick(room);
+ assert.ok(ship.x<initialX);
+ const beforeTimeout=ship.x;
+ hostPlayer.inputUntil=Date.now()-1;
+ await call("sync",{code,token:guest.token,round:1,input:{right:true}});
+ tick(room);
+ assert.equal(ship.x,beforeTimeout);
+ assert.deepEqual(Object.keys(hostPlayer.input),[]);
+ assert.equal(room.players[1].input.right,true);
+ await call("leave",{code,token:guest.token});
+});

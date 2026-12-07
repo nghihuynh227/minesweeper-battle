@@ -36,7 +36,7 @@ body{background:radial-gradient(ellipse at 50% 0%,#283a43,#0c141b 65%)}canvas{bo
 #quick-tactics button[aria-pressed="true"]{border-color:#ffc477;color:#ffda9e}
 #quick-result button{margin-left:auto}
 #quick-friend:focus-visible,#quick-tactics button:focus-visible{outline:2px solid #ffe3a7;outline-offset:2px}
-</style><link rel="stylesheet" href="/game-themes.css"><main><header><div><small>IRON FRONT</small><h1>TANK BATTLE <span class="brand">//</span></h1></div><a id="back-playgrid" href="/">Dò mìn ↗</a></header><section id="lobby"><h2 id="lobby-title">Chọn chiến trường.<br>Chọn cách thắng.</h2><p id="lobby-description">Luồn qua địa hình, giữ căn cứ và tấn công từ sườn. Đấu 1v1 qua link mời hoặc luyện tập với AI trên 7 chiến trường.</p><div class="controls"><input id="name" placeholder="Tên người chơi" aria-label="Tên người chơi" maxlength="20"><button class="primary" id="create">Tạo phòng</button><input id="code" placeholder="Mã phòng" aria-label="Mã phòng" size="11"><button id="join">Vào phòng</button></div><div class="controls training">
+</style><link rel="stylesheet" href="/game-themes.css"><main><header><div><small>IRON FRONT</small><h1>TANK BATTLE <span class="brand">//</span></h1></div><a id="back-playgrid" href="/">Về PlayGrid</a></header><section id="lobby"><h2 id="lobby-title">Chọn chiến trường.<br>Chọn cách thắng.</h2><p id="lobby-description">Luồn qua địa hình, giữ căn cứ và tấn công từ sườn. Đấu 1v1 qua link mời hoặc luyện tập với AI trên 7 chiến trường.</p><div class="controls"><input id="name" placeholder="Tên người chơi" aria-label="Tên người chơi" maxlength="20"><button class="primary" id="create">Tạo phòng</button><input id="code" placeholder="Mã phòng" aria-label="Mã phòng" size="11"><button id="join">Vào phòng</button></div><div class="controls training">
 <label for="tank-mode">Chế độ</label><select id="tank-mode"><option value="base">Phá căn cứ</option><option value="relay">Relay Control · Chiếm trạm</option></select><small id="tank-mode-help">Phá căn cứ địch để thắng. Khi vào link mời, chế độ do chủ phòng chọn.</small></div><div class="controls training">
 <label for="practice-map">Chiến trường</label><select id="practice-map"></select><button id="practice">Luyện tập với AI</button><button id="preview">Xem chiến trường</button>
 </div></section><div id="error" class="err" role="status"></div><div id="game" class="hidden"><section><div class="controls"><b id="room"></b><button id="copy">Sao chép link mời</button><button class="primary" id="ready">Sẵn sàng</button><button id="next" class="hidden">Ván mới</button><button id="leave">Rời phòng</button><span id="quick-settings-anchor" hidden></span><button id="graphics" type="button" aria-pressed="true">Đồ họa: 3D</button><button id="sound" aria-pressed="true">Âm thanh: Bật</button><small id="net"></small><small id="bot-order" class="hidden" role="status"></small><small id="graphics-status" role="status"></small></div><div id="practice-tools" class="practice-tools hidden" role="group" aria-label="Điều khiển luyện tập"><button id="practice-pause" type="button" aria-keyshortcuts="Escape" aria-pressed="false">Tạm dừng</button><button id="practice-restart" type="button">Chơi lại từ đầu</button><label class="quick-map-choice" for="practice-switch">Đổi chiến trường</label><select class="quick-map-choice" id="practice-switch"></select><button class="quick-map-choice" id="practice-load" type="button">Vào map</button><small id="practice-help" role="status">Esc để tạm dừng hoặc tiếp tục luyện tập.</small></div><div id="relay-panel" class="hidden"><b id="relay-site">Relay Control</b><span id="relay-status" role="status"></span><progress id="relay-meter" value="0" max="100" aria-label="Tiến độ chiếm trạm"></progress><small id="quick-route-mini" class="hidden">Đi tắt dọc dải đá hoặc vòng sang sườn có che.</small></div><span id="quick-tactics-anchor" hidden></span><div id="quick-tactics" class="hidden" aria-label="Gợi ý tuyến xuất phát"><b>Tuyến xuất phát:</b><button id="route-fast" type="button" aria-pressed="true">Đường nhanh</button><button id="route-cover" type="button" aria-pressed="false">Vòng có che</button><small id="quick-route-text"></small><div id="quick-settings"></div></div>
@@ -118,7 +118,7 @@ function apply(s,rtt){
   matchSounds(s,S);
   if(s.mode==='quick'&&S?.round!==s.round)releaseControls();
   S=s;
-  if(previewing)queueFrame();
+  if(!practice)queueFrame();
   window.tankReceived=Date.now();
   offset=s.now-Date.now();
   if(!practice)motion.accept(s,performance.now(),rtt);
@@ -546,9 +546,9 @@ function draw(at){
   }
   const elapsed=lastFrame===null?0:Math.min(100,at-lastFrame);
   lastFrame=at;
-  if(practice&&!practicePaused){
+  if(practice&&!practicePaused&&S.winner===null){
     remaining+=elapsed;
-    while(remaining>=stepMs){
+    while(remaining>=stepMs&&S.winner===null){
       remaining-=stepMs;
       previousLocal=S;
       apply(practice.step(control));
@@ -562,7 +562,8 @@ function draw(at){
   const sec=S.start?Math.max(0,Math.min(duration/1000,Math.ceil((S.start+duration-(S.end||now))/1000))):duration/1000;
   const timer=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
   if(timer!==lastTimer){$('timer').textContent=timer;lastTimer=timer}
-  if(!practicePaused)queueFrame();
+  if(!practicePaused&&S.start&&S.winner===null)queueFrame();
+  else lastFrame=null;
 }
 window.tankState=()=>S;
 const practiceMap=$('practice-map');

@@ -110,4 +110,25 @@ test('Minesweeper route and all five presets: online rules',async(t)=>{
  const timeout=(await post('state',rival)).state;
  assert.equal(timeout.players[1].timedOut,true);assert.equal(timeout.players[1].bank,null);
  assert.equal(timeout.winner,0);assert.equal(timeout.players[0].score,2);
+
+ const host=await post('create',{}, {name:'Host'});
+ const guest=await post('join',{}, {name:'Original guest',code:host.state.code});
+ const uri='?room='+host.state.code;
+ for (const link of ['/'+uri,'/minesweeper'+uri]) {
+  const invite=await fetch(base+link);
+  assert.match(await invite.text(), /Minesweeper Battle/);
+ }
+ await post('ready',host);
+ assert.equal((await post('leave',guest)).ok,true);
+ const lobby=(await post('state',host)).state;
+ assert.equal(lobby.players.length,1);
+ assert.equal(lobby.players[0].ready,false);
+ await reject('state',guest);
+ const replacement=await post('join',{}, {name:'Replacement',code:host.state.code});
+ await post('ready',host);
+ await post('ready',replacement);
+ await post('leave',host);
+ const expired=await fetch(base+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'state',code:host.state.code,token:replacement.token})});
+ assert.equal(expired.status,410);
+ assert.match((await expired.json()).error,/đã rời phòng/);
 });

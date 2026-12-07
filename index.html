@@ -2,14 +2,205 @@
 *{box-sizing:border-box}body{margin:0;background:#10151e;color:#e8edf5;font:15px system-ui,sans-serif}main{max-width:1500px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:25px;margin:0}small,.muted{color:#9daac0}section,.panel{background:#192331;border:1px solid #344255;border-radius:14px;padding:18px;margin-top:18px}button,input,select{font:inherit;border:1px solid #46566d;border-radius:8px;padding:10px;background:#26364a;color:#fff}button{cursor:pointer}button.primary{background:#b9f66c;color:#16220b;font-weight:700;border:0}button:disabled{opacity:.45;cursor:default}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.arena{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{min-width:0;overflow:hidden}.boardwrap{overflow:auto;padding:5px 0}.board{display:grid;gap:2px;width:max-content;margin:auto}.cell{width:var(--cell);height:var(--cell);border:0;border-radius:3px;padding:0;background:#3a4b60;font-size:calc(var(--cell)*.58);font-weight:800;display:grid;place-items:center;user-select:none;touch-action:manipulation}.cell:not(:disabled):hover{background:#607994}.cell.open{background:#111b28}.cell:disabled{opacity:1;cursor:default}.cell.mine{background:#a43b43}.cell.flag{background:#604b30}.cell.n1{color:#66b5ff}.cell.n2{color:#9ee678}.cell.n3{color:#ff7979}.cell.n4{color:#c4a0ff}.cell.n5,.cell.n6,.cell.n7,.cell.n8{color:#ffd37e}.score{font-size:26px;font-weight:800;color:#b9f66c}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px}.bar{height:6px;background:#10151e;border-radius:8px;overflow:hidden;margin:12px 0}.bar div{background:#b9f66c;height:100%;transition:width .2s}.timer{font:700 28px monospace;color:#ffbc79}.message{font-weight:700;margin:14px 0;min-height:22px}.hidden{display:none!important}#error{color:#ff9494;min-height:20px}a{color:#b9f66c}@media(max-width:740px){main{padding:12px}.arena{grid-template-columns:1fr}.panel{padding:10px}h1{font-size:20px}}
 </style><link rel="stylesheet" href="/game-themes.css"><style>.boardwrap{overscroll-behavior-x:contain}.boardwrap:focus-visible{outline:2px solid #b9f66c;outline-offset:2px}.cell:focus-visible{outline:2px solid #fff;outline-offset:-2px}.cell.chord{box-shadow:inset 0 0 0 1px #b9f66c;cursor:pointer}.cell.chord:hover{background:#324326}.expedition{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;padding:10px 12px;border:1px solid #665539;background:#2c261e;border-radius:10px;margin:0 0 12px}
 .expedition strong{color:#ffd37e}.cell.relic{position:relative}.cell.relic::after{content:'◆';position:absolute;right:1px;top:0;line-height:1;color:#ffd37e;font-size:.55em}.cell.scanned{background:#63512a;box-shadow:inset 0 0 0 2px #ffe18d;color:#ffe18d}
+header nav{display:flex;flex-wrap:wrap;gap:8px 16px;font-weight:700}
+@media(max-width:520px){header{align-items:flex-start;flex-direction:column}header nav{font-size:.85rem}.controls input{max-width:100%}}
 .cell.scanned:not(:disabled):hover{background:#80602a}.clock-low{color:#ff8c81}
-</style><main><header><div><small>ONLINE • 1 VS 1</small><h1>💣 Minesweeper Battle</h1></div><span class="muted" id="connection">● Lobby</span></header><section id="lobby"><h2>Vào trận</h2><p class="muted">Cùng bản đồ, cùng thời điểm. Đấu dò mìn: ai giải trước sẽ thắng. Thám hiểm: tìm cổ vật rồi rút lui trước khi dính mìn hoặc hết 4 phút; ai mang về nhiều hơn sẽ thắng.</p><div class="controls"><input id="name" maxlength="20" placeholder="Nickname"><select id="level" aria-label="Bản đồ"><option value="easy">Easy · 9×9</option><option value="skirmish">Skirmish · 12×12</option><option value="medium">Medium · 16×16</option><option value="hard">Hard · 30×16</option><option value="marathon">Marathon · 36×20</option></select><select id="mode" aria-label="Chế độ"><option value="duel">Đấu dò mìn</option><option value="expedition">Thám hiểm cổ vật</option></select><select id="best" aria-label="Số ván"><option value="1">BO1</option><option value="3" selected>BO3</option><option value="5">BO5</option></select><button class="primary" id="create">Tạo phòng</button><input id="code" placeholder="Mã phòng" size="10"><button id="join">Vào phòng</button></div></section><div id="error" role="alert"></div><div id="game" class="hidden"><section><div class="topline"><div><small id="room"></small><div id="round"></div></div><div class="timer" id="timer">00:00</div></div><div class="message" id="message"></div><div id="expedition" class="hidden expedition" aria-label="Tình trạng thám hiểm"><strong id="haul"></strong><small id="expedition-hint">Mỗi ván có một lượt dò vị trí cổ vật chắc chắn an toàn.</small></div><div class="controls"><button id="copy">Copy link mời</button><button class="primary" id="ready">Sẵn sàng</button><button id="next" class="hidden">Ván tiếp / Rematch</button><button id="scan" class="hidden">Dò cổ vật (1)</button><button id="extract" class="primary hidden">Rút lui</button><button id="flagmode" aria-pressed="false">🚩 Chế độ cờ: Tắt</button><button id="leave">Rời phòng</button></div></section><div class="arena"><div class="panel"><div class="topline"><b id="myname">Bạn</b><span class="score" id="myscore">0</span></div><small id="mystats"></small><div class="bar"><div id="mybar"></div></div><div class="boardwrap" tabindex="0" role="region" aria-label="Bản đồ của bạn, có thể cuộn ngang"><div class="board" id="myboard"></div></div></div><div class="panel"><div class="topline"><b id="theirname">Đối thủ</b><span class="score" id="theirscore">0</span></div><small id="theirstats"></small><div class="bar"><div id="theirbar"></div></div><div id="their-wrap" class="boardwrap" tabindex="0" role="region" aria-label="Bản đồ đối thủ, có thể cuộn ngang"><div class="board" id="theirboard"></div></div></div></div><p class="muted" id="controls-help">Bấm ô kín để mở. Bấm lại ô số khi đã cắm đủ cờ quanh nó để mở nhanh các ô còn lại; cờ đặt sai có thể làm bạn thua ngay. Chuột phải hoặc phím F: cắm/gỡ cờ. Điện thoại: bật chế độ cờ. Số của đối thủ được ẩn trong trận để tránh nhìn đáp án. <span id="mode-duration">Đấu dò mìn có giới hạn 15 phút.</span></p></div></main><script>
-const $=id=>document.getElementById(id);let S=null,auth=null,busy=false,flag=false,offset=0;const invited=new URLSearchParams(location.search).get('room');if(invited)$('code').value=invited;$('name').value=localStorage.getItem('mineName')||'';
-async function api(action,extra={}){let res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...auth,...extra})});let d=await res.json();if(!res.ok)throw Error(d.error);return d}
-function apply(s){S=s;offset=s.now-Date.now();render();$('connection').textContent='● Online'}
-async function enter(action){try{let name=$('name').value||'Player';localStorage.setItem('mineName',name);let code=$('code').value.trim();let previous=JSON.parse(sessionStorage.getItem('mineAuth')||'null');let d=await api(action,{name,code,token:previous?.code===code?previous.token:null,level:$('level').value,mode:$('mode').value,best:+$('best').value});auth={code:d.state.code,token:d.token};sessionStorage.setItem('mineAuth',JSON.stringify(auth));history.replaceState(null,'','?room='+auth.code);$('lobby').classList.add('hidden');$('game').classList.remove('hidden');$('error').textContent='';apply(d.state)}catch(e){$('error').textContent=e.message}}
-$('create').onclick=()=>enter('create');$('join').onclick=()=>enter('join');let queue=Promise.resolve();async function act(action,extra={}){if(!auth)return;if(action==='state'){if(busy)return;busy=true;try{let d=await api(action,extra);apply(d.state)}catch(e){$('connection').textContent='● Reconnecting';$('error').textContent=e.message}finally{busy=false}return}queue=queue.then(async()=>{while(busy)await new Promise(r=>setTimeout(r,15));busy=true;try{let d=await api(action,extra);apply(d.state);$('error').textContent=''}catch(e){$('error').textContent=e.message}finally{busy=false}});return queue}
-$('ready').onclick=()=>act('ready');$('scan').onclick=()=>act('scan');$('extract').onclick=()=>act('extract');$('next').onclick=()=>act('next');$('flagmode').onclick=()=>{flag=!flag;$('flagmode').setAttribute('aria-pressed',String(flag));$('flagmode').textContent='🚩 Chế độ cờ: '+(flag?'Bật':'Tắt')};$('copy').onclick=async()=>{let link=location.origin+'/?room='+auth.code;try{await navigator.clipboard.writeText(link);$('copy').textContent='Đã copy!';setTimeout(()=>$('copy').textContent='Copy link mời',1500)}catch{prompt('Copy link này:',link)}};$('leave').onclick=()=>{sessionStorage.removeItem('mineAuth');location.href='/'};
+</style><main><header><div><small>ĐẤU TRỰC TUYẾN · 1V1</small><h1>💣 Minesweeper Battle</h1></div><span class="muted" id="connection">● Sảnh chờ</span></header><section id="lobby"><h2>Vào trận</h2><p class="muted">Cùng bản đồ, cùng thời điểm. Đấu dò mìn: ai giải trước sẽ thắng. Thám hiểm: tìm cổ vật rồi rút lui trước khi dính mìn hoặc hết 4 phút; ai mang về nhiều hơn sẽ thắng.</p><div class="controls"><input id="name" maxlength="20" placeholder="Tên hiển thị" aria-label="Tên hiển thị" autocomplete="nickname"><select id="level" aria-label="Bản đồ"><option value="easy">Easy · 9×9</option><option value="skirmish">Skirmish · 12×12</option><option value="medium">Medium · 16×16</option><option value="hard">Hard · 30×16</option><option value="marathon">Marathon · 36×20</option></select><select id="mode" aria-label="Chế độ"><option value="duel">Đấu dò mìn</option><option value="expedition">Thám hiểm cổ vật</option></select><select id="best" aria-label="Số ván"><option value="1">BO1</option><option value="3" selected>BO3</option><option value="5">BO5</option></select><button class="primary" id="create">Tạo phòng</button><input id="code" aria-label="Mã phòng hoặc link mời" placeholder="Mã phòng hoặc link mời" size="23" maxlength="350" autocomplete="off" spellcheck="false"><button id="join">Vào phòng</button></div></section><div id="error" role="alert"></div><div id="game" class="hidden"><section><div class="topline"><div><small id="room"></small><div id="round"></div></div><div class="timer" id="timer">00:00</div></div><div class="message" id="message" role="status"></div><div id="expedition" class="hidden expedition" aria-label="Tình trạng thám hiểm"><strong id="haul"></strong><small id="expedition-hint">Mỗi ván có một lượt dò vị trí cổ vật chắc chắn an toàn.</small></div><div class="controls"><button id="copy">Sao chép link mời</button><button class="primary" id="ready">Sẵn sàng</button><button id="next" class="hidden">Ván tiếp / Rematch</button><button id="scan" class="hidden">Dò cổ vật (1)</button><button id="extract" class="primary hidden">Rút lui</button><button id="flagmode" aria-pressed="false">🚩 Chế độ cờ: Tắt</button><button id="leave">Rời phòng</button></div></section><div class="arena hidden" id="arena"><div class="panel"><div class="topline"><b id="myname">Bạn</b><span class="score" id="myscore">0</span></div><small id="mystats"></small><div class="bar"><div id="mybar"></div></div><div class="boardwrap" tabindex="0" role="region" aria-label="Bản đồ của bạn, có thể cuộn ngang"><div class="board" id="myboard"></div></div></div><div class="panel"><div class="topline"><b id="theirname">Đối thủ</b><span class="score" id="theirscore">0</span></div><small id="theirstats"></small><div class="bar"><div id="theirbar"></div></div><div id="their-wrap" class="boardwrap" tabindex="0" role="region" aria-label="Bản đồ đối thủ, có thể cuộn ngang"><div class="board" id="theirboard"></div></div></div></div><p class="muted hidden" id="controls-help">Bấm ô kín để mở. Bấm lại ô số khi đã cắm đủ cờ quanh nó để mở nhanh các ô còn lại; cờ đặt sai có thể làm bạn thua ngay. Chuột phải hoặc phím F: cắm/gỡ cờ. Điện thoại: bật chế độ cờ. Số của đối thủ được ẩn trong trận để tránh nhìn đáp án. <span id="mode-duration">Đấu dò mìn có giới hạn 15 phút.</span></p></div></main><script>
+const $ = id => document.getElementById(id);
+const gamePath = '/minesweeper';
+const roomCode = /^[a-f0-9]{8}$/;
+const lobbyError = $('error');
+const slowConnection = 'Chưa kết nối được. Đang thử kết nối lại…';
+let S = null, auth = null, busy = false, entering = false, leaving = false, flag = false, offset = 0;
+let connectionError = false;
+let queue = Promise.resolve();
+
+function storageRead(store, key) {
+  try { return window[store].getItem(key); } catch { return null; }
+}
+function storageSave(store, key, value) {
+  try {
+    if (value === null) window[store].removeItem(key);
+    else window[store].setItem(key, value);
+  } catch {}
+}
+function savedAuth() {
+  try { return JSON.parse(storageRead('sessionStorage', 'mineAuth')); } catch { return null; }
+}
+function readRoom(value) {
+  const raw = value.trim();
+  if (roomCode.test(raw.toLowerCase())) return raw.toLowerCase();
+  try {
+    const link = new URL(raw, location.origin);
+    if (link.origin === location.origin && ['/', gamePath].includes(link.pathname)) {
+      const code = link.searchParams.get('room')?.toLowerCase() || '';
+      if (roomCode.test(code)) return code;
+    }
+  } catch {}
+  return '';
+}
+const invited = readRoom(new URLSearchParams(location.search).get('room') || '');
+$('code').value = invited;
+$('name').value = storageRead('localStorage', 'mineName') || '';
+
+async function api(action, extra = {}, identity = auth) {
+  const response = await fetch('/api', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...identity, ...extra }),
+    signal: AbortSignal.timeout(8000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw Object.assign(new Error(data.error || 'Máy chủ chưa phản hồi.'), { status: response.status });
+  return data;
+}
+const roomErrors = {
+  'Room not found': 'Phòng đã đóng hoặc mã phòng không đúng.',
+  'Room is full': 'Phòng đã đủ hai người.',
+  'Invalid player': 'Phiên chơi đã kết thúc.',
+  'Round already started': 'Ván đã bắt đầu.',
+  'Round not active': 'Ván này đã kết thúc hoặc chưa bắt đầu.',
+  'Round not finished': 'Ván này chưa kết thúc.'
+};
+function errorText(error) {
+  return error.status ? (roomErrors[error.message] || error.message) : 'Chưa kết nối được. Kiểm tra mạng rồi thử lại.';
+}
+function apply(state) {
+  S = state;
+  offset = state.now - Date.now();
+  render();
+  $('connection').textContent = '● Đã kết nối';
+  if (connectionError) lobbyError.textContent = '';
+  connectionError = false;
+}
+function enterRoom(data, identity) {
+  auth = identity;
+  storageSave('sessionStorage', 'mineAuth', JSON.stringify(auth));
+  history.replaceState(null, '', gamePath + '?room=' + auth.code);
+  $('lobby').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  lobbyError.textContent = '';
+  apply(data.state);
+  schedulePoll(0);
+}
+function setLobbyBusy(value) {
+  entering = value;
+  $('create').disabled = value;
+  $('join').disabled = value;
+}
+async function enter(action) {
+  if (entering) return;
+  const code = action === 'join' ? readRoom($('code').value) : '';
+  if (action === 'join' && !code) {
+    lobbyError.textContent = 'Nhập mã phòng 8 ký tự hoặc dán link mời Minesweeper.';
+    $('code').focus();
+    return;
+  }
+  setLobbyBusy(true);
+  lobbyError.textContent = '';
+  try {
+    const name = $('name').value.trim();
+    const previous = savedAuth();
+    const data = await api(action, {
+      name: name || 'Player', code,
+      token: action === 'join' && previous?.code === code ? previous.token : null,
+      level: $('level').value, mode: $('mode').value, best: Number($('best').value)
+    });
+    storageSave('localStorage', 'mineName', name);
+    enterRoom(data, { code: data.state.code, token: data.token });
+  } catch (error) {
+    lobbyError.textContent = errorText(error);
+  } finally {
+    setLobbyBusy(false);
+  }
+}
+$('create').onclick = () => enter('create');
+$('join').onclick = () => enter('join');
+$('code').addEventListener('keydown', event => {
+  if (event.key === 'Enter') enter('join');
+});
+function restoreLobby(message) {
+  auth = null;
+  S = null;
+  connectionError = false;
+  storageSave('sessionStorage', 'mineAuth', null);
+  history.replaceState(null, '', gamePath);
+  $('game').classList.add('hidden');
+  $('lobby').classList.remove('hidden');
+  $('connection').textContent = '● Sảnh chờ';
+  lobbyError.textContent = message;
+}
+async function syncRoom() {
+  if (!auth || busy || leaving) return;
+  busy = true;
+  try {
+    const data = await api('state');
+    apply(data.state);
+  } catch (error) {
+    if (error.status === 400 || error.status === 410) restoreLobby(errorText(error));
+    else {
+      $('connection').textContent = '● Mất kết nối';
+      lobbyError.textContent = slowConnection;
+      connectionError = true;
+    }
+  } finally {
+    busy = false;
+  }
+}
+let pendingActions = 0;
+function act(action, extra = {}) {
+  if (!auth || leaving) return;
+  const identity = auth, round = S?.round, start = S?.start;
+  pendingActions++;
+  queue = queue.then(async () => {
+    while (busy) await new Promise(resolve => setTimeout(resolve, 15));
+    if (auth !== identity || leaving || round !== S?.round || start !== S?.start) return;
+    busy = true;
+    try {
+      const data = await api(action, extra, identity);
+      apply(data.state);
+      lobbyError.textContent = '';
+    } catch (error) {
+      lobbyError.textContent = errorText(error);
+    } finally {
+      busy = false;
+    }
+  }).finally(() => { pendingActions--; });
+}
+$('ready').onclick = () => act('ready');
+$('scan').onclick = () => act('scan');
+$('extract').onclick = () => act('extract');
+$('next').onclick = () => act('next');
+$('flagmode').onclick = () => {
+  flag = !flag;
+  $('flagmode').setAttribute('aria-pressed', String(flag));
+  $('flagmode').textContent = '🚩 Chế độ cờ: ' + (flag ? 'Bật' : 'Tắt');
+};
+$('copy').onclick = async () => {
+  if (!auth) return;
+  const link = new URL(gamePath + '?room=' + auth.code, location.origin).href;
+  try {
+    await navigator.clipboard.writeText(link);
+    $('copy').textContent = 'Đã sao chép';
+    setTimeout(() => { $('copy').textContent = 'Sao chép link mời'; }, 1500);
+  } catch {
+    prompt('Sao chép link mời này', link);
+  }
+};
+$('leave').onclick = async () => {
+  if (!auth || leaving) return;
+  leaving = true;
+  $('leave').disabled = true;
+  try {
+    await api('leave');
+    storageSave('sessionStorage', 'mineAuth', null);
+    location.href = '/';
+  } catch (error) {
+    leaving = false;
+    $('leave').disabled = false;
+    lobbyError.textContent = errorText(error);
+  }
+};
 let timerText=null;
 function clock(){
   let next=S?.mode==='expedition'?'04:00':'00:00',low=false;
@@ -71,6 +262,9 @@ function render(){
     $(prefix+'stats').textContent=expo&&!own&&!S.end?(p?.settled?'Đã kết thúc lượt':'Bản đồ được giữ kín') : count+'/'+total+' ô an toàn · 🚩 '+(p?.flagCount||0)+'/'+S.n;
     $(prefix+'bar').style.width=100*count/total+'%';
   }
+  $('arena').classList.toggle('hidden', !S.start);
+  $('controls-help').classList.toggle('hidden', !S.start);
+  $('flagmode').classList.toggle('hidden', !S.start || !!S.end);
   $('their-wrap').classList.toggle('hidden',expo&&!S.end);
   $('room').textContent='PHÒNG '+S.code;
   $('round').textContent='Ván '+S.round+' · BO'+S.best+' · '+S.level.toUpperCase()+(expo?' · THÁM HIỂM':'');
@@ -92,15 +286,17 @@ function render(){
   }
   const champion=S.players.find(p=>p.score>=Math.ceil(S.best/2));
   $('message').textContent=S.end?(S.winner===-1?'Hòa!':(S.winner===S.you?'🏆 Bạn thắng ván này!':'💥 Đối thủ thắng ván này!'))+(champion?' Chung cuộc: '+champion.name+' thắng!':''):!other?'Đang chờ bạn bè vào phòng…':!S.start?(me.ready?'Đang chờ đối thủ sẵn sàng…':'Hai người bấm Sẵn sàng để bắt đầu.'):!live?'Chuẩn bị…':expo&&me.settled?(me.dead?'Bạn dính mìn. Cổ vật trong túi đã mất.':'Bạn đã rút lui. Đang chờ đối thủ.') :expo?'Tìm cổ vật. Rút lui để giữ số đã tìm được.':'Đang thi đấu!';
-  board('myboard',me,true);
-  if(!expo||S.end)board('theirboard',other,false);
+  if (S.start) {
+    board('myboard',me,true);
+    if(!expo||S.end)board('theirboard',other,false);
+  }
   clock();
 }
 let pollingTimer;
 function schedulePoll(delay){
   clearTimeout(pollingTimer);
   pollingTimer=setTimeout(async()=>{
-    if(auth)await act('state');
+    if (auth && !pendingActions) await syncRoom();
     schedulePoll(document.hidden?2400:!auth?700:S?.start&&!S.end?350:900);
   },delay);
 }
@@ -109,5 +305,20 @@ schedulePoll(0);
 setInterval(()=>{
   if(S?.start&&!S.end&&!S.players[S.you]?.settled&&Date.now()+offset>=S.start&&$('myboard').dataset.renderKey?.endsWith('|0'))render();
   else clock();
-},150);let saved=JSON.parse(sessionStorage.getItem('mineAuth')||'null');if(invited&&saved?.code===invited){auth=saved;api('state').then(d=>{$('lobby').classList.add('hidden');$('game').classList.remove('hidden');apply(d.state)}).catch(()=>{auth=null})}
+},150);
+async function resumeRoom() {
+  const saved = savedAuth();
+  if (!invited || saved?.code !== invited || typeof saved.token !== 'string') return;
+  setLobbyBusy(true);
+  try {
+    const data = await api('state', {}, saved);
+    enterRoom(data, saved);
+  } catch (error) {
+    if (error.status === 400 || error.status === 410) storageSave('sessionStorage', 'mineAuth', null);
+    lobbyError.textContent = errorText(error);
+  } finally {
+    setLobbyBusy(false);
+  }
+}
+resumeRoom();
 </script></html>

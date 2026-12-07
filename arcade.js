@@ -20,6 +20,8 @@ const params = new URLSearchParams(location.search);
 const keys = new Set();
 const nameInput = $("#name");
 const codeInput = $("#code");
+const roomStorageKey = "playgrid-arcade-room";
+const tidebreakOrigin = "https://metal-slug-3-render.onrender.com";
 const shareButton = $("#share");
 let opener;
 try { nameInput.value = localStorage.getItem("playgrid-display-name") || ""; } catch {}
@@ -44,7 +46,7 @@ function renderCatalog() {
   let count = 0;
   for (const card of cards) {
     const text = normalize(card.textContent);
-    card.hidden = (filter !== "all" && filter !== card.dataset.category) || !text.includes(query);
+    card.hidden = (filter !== "all" && !card.dataset.category.split(" ").includes(filter)) || !text.includes(query);
     if (!card.hidden) count += 1;
   }
   $("#game-count").textContent = count + " trò chơi";
@@ -60,18 +62,47 @@ for (const button of filters) {
   });
 }
 
-// Extract only a room code; never navigate to a pasted URL.
-function readRoomCode(value) {
+function parseInvite(value) {
   const typed = value.trim();
-  if (allowedRoom.test(typed.toUpperCase())) return typed.toUpperCase();
+  const code = typed.toUpperCase();
+  if (allowedRoom.test(code)) return { code };
+  if (/^[a-f0-9]{10}$/i.test(typed)) return { href: "/tank?room=" + typed.toLowerCase() };
+  if (/^[a-f0-9]{12}$/i.test(typed)) return { href: tidebreakOrigin + "/?room=" + typed.toLowerCase() };
   try {
     const url = new URL(typed, location.origin);
-    if (url.origin === location.origin && ["/", "/arcade", "/arcade/"].includes(url.pathname)) {
-      const code = url.searchParams.get("room")?.toUpperCase();
-      if (allowedRoom.test(code || "")) return code;
+    const roomCode = url.searchParams.get("room") || "";
+    if (url.origin === tidebreakOrigin && url.pathname === "/" && /^[a-f0-9]{12}$/i.test(roomCode)) {
+      return { href: tidebreakOrigin + "/?room=" + roomCode.toLowerCase() };
+    }
+    if (url.origin !== location.origin) return null;
+    if (["/", "/arcade", "/arcade/"].includes(url.pathname) && allowedRoom.test(roomCode.toUpperCase())) {
+      return { code: roomCode.toUpperCase() };
+    }
+    const path = url.pathname === "/" ? "/minesweeper" : url.pathname;
+    if (["/minesweeper", "/crownward-siege", "/song-thanh"].includes(path) && /^[a-f0-9]{8}$/i.test(roomCode)) {
+      return { href: path + "?room=" + roomCode.toLowerCase() };
+    }
+    if (path === "/tank" && /^[a-f0-9]{10}$/i.test(roomCode)) {
+      const query = new URLSearchParams({ room: roomCode.toLowerCase() });
+      if (url.searchParams.get("quick") === "1") query.set("quick", "1");
+      return { href: path + "?" + query };
     }
   } catch {}
-  return "";
+  return null;
+}
+
+function readSavedRoom(code) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(roomStorageKey));
+    return saved?.code === code ? saved.token : null;
+  } catch { return null; }
+}
+
+function setSavedRoom(value) {
+  try {
+    if (value) sessionStorage.setItem(roomStorageKey, JSON.stringify(value));
+    else sessionStorage.removeItem(roomStorageKey);
+  } catch {}
 }
 
 modeInput.onchange = () => {
@@ -93,7 +124,7 @@ function openRoom(mode, value = "", variantId = "classic") {
   modeInput.disabled = joining;
   $("#room-title").textContent = joining ? "Vào phòng" : info[game].title;
   $("#room-intro").textContent = joining
-    ? (value ? "Bạn có lời mời chơi. Nhập tên rồi vào phòng." : "Dán link mời hoặc nhập mã phòng bạn nhận được từ bạn bè.")
+    ? (value ? "Bạn có lời mời chơi. Nhập tên rồi vào phòng." : "Dán link mời của game hoặc nhập mã phòng arcade. Với Minesweeper và Crownward Siege, dùng link đầy đủ.")
     : "Tạo phòng cho 2 người. Bạn sẽ nhận được link mời.";
   $("#join-fields").hidden = !joining;
   codeInput.value = joining ? value : "";
@@ -108,7 +139,9 @@ document.querySelectorAll("button[data-game]").forEach(button => {
   button.addEventListener("click", () => openRoom("create", button.dataset.game));
 });
 $("#featured-game").addEventListener("click", () => openRoom("create", "meteor", "expedition"));
-$("#open-join").addEventListener("click", () => openRoom("join"));
+for (const selector of ["#open-join", "#hero-join"]) {
+  $(selector).addEventListener("click", () => openRoom("join"));
+}
 $("#close-dialog").addEventListener("click", () => { if (!busy) dialog.close(); });
 dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
 dialog.addEventListener("close", () => {
@@ -116,8 +149,6 @@ dialog.addEventListener("close", () => {
 });
 codeInput.addEventListener("input", () => {
   codeInput.removeAttribute("aria-invalid");
-  const code = readRoomCode(codeInput.value);
-  if (code) codeInput.value = code;
   if ($("#notice").dataset.tone === "error") text("#notice", "");
 });
 
@@ -125,7 +156,8 @@ async function api(action, data = {}) {
   const response = await fetch("/arcade-api", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, ...data })
+    body: JSON.stringify({ action, ...data }),
+    signal: AbortSignal.timeout(12000)
   });
   const payload = await response.json();
   if (!response.ok) throw Object.assign(new Error(payload.error || "Máy chủ không phản hồi"), { status: response.status });
@@ -135,13 +167,17 @@ async function api(action, data = {}) {
 $("#room-form").addEventListener("submit", async event => {
   event.preventDefault();
   if (busy) return;
-  const code = readRoomCode(codeInput.value);
   const joining = action === "join";
-  if (joining && !allowedRoom.test(code)) {
+  const invite = joining ? parseInvite(codeInput.value) : null;
+  if (joining && !invite) {
     codeInput.setAttribute("aria-invalid", "true");
     $("#notice").dataset.tone = "error";
-    text("#notice", "Nhập mã 6 ký tự (0–9, A–F) hoặc dán link mời PlayGrid.");
+    text("#notice", "Kiểm tra lại link mời hoặc mã phòng.");
     codeInput.focus();
+    return;
+  }
+  if (invite?.href) {
+    location.assign(invite.href);
     return;
   }
   busy = true;
@@ -151,10 +187,14 @@ $("#room-form").addEventListener("submit", async event => {
   text("#notice", "Đang kết nối…");
   try {
     const name = nameInput.value.trim();
-    const data = await api(action, joining ? { code, name: name || "Player" } : { game, mode:modeInput.value, name: name || "Player" });
+    const savedToken = joining && readSavedRoom(invite.code);
+    const data = savedToken
+      ? await api("sync", { code: invite.code, token: savedToken, input: {} })
+      : await api(action, joining ? { code: invite.code, name: name || "Player" } : { game, mode: modeInput.value, name: name || "Player" });
     try { localStorage.setItem("playgrid-display-name", name); } catch {}
     enter(data);
   } catch (error) {
+    if (joining && error.status === 400 && readSavedRoom(invite.code)) setSavedRoom(null);
     $("#notice").dataset.tone = "error";
     text("#notice", error.status ? error.message : "Chưa kết nối được. Kiểm tra mạng rồi thử lại.");
   } finally {
@@ -170,6 +210,7 @@ function enter(data) {
   seat = state.seat;
   game = state.game;
   token = data.token;
+  setSavedRoom({ code: room, token });
   playing = false;
   $("#title").textContent = info[game].title;
   const variant=state.mode&&state.mode!=="classic"?variants[game]:null;
@@ -278,6 +319,7 @@ $("#rematch").onclick = async () => {
 $("#leave").onclick = async () => {
   const leavingToken = token;
   token = "";
+  setSavedRoom(null);
   $("#leave").disabled = true;
   try { if (leavingToken) await api("leave", { code: room, token: leavingToken }); }
   catch {}
@@ -345,6 +387,7 @@ async function sync() {
     if (!token) return;
     if (error.status === 400) {
       token = "";
+      setSavedRoom(null);
       playing = false;
       keys.clear();
       $("#invite").hidden = true;
@@ -607,6 +650,15 @@ function render(){const s=state?.state;if(!s)return;renderBack(s);if(game==="pon
 
 const invitedCode = params.get("room")?.toUpperCase();
 const selectedGame = params.get("game");
-if (allowedRoom.test(invitedCode || "")) openRoom("join", invitedCode);
+if (allowedRoom.test(invitedCode || "")) {
+  const savedToken = readSavedRoom(invitedCode);
+  if (savedToken) {
+    api("sync", { code: invitedCode, token: savedToken, input: {} }).then(enter).catch(error => {
+      if (error.status === 400) setSavedRoom(null);
+      openRoom("join", invitedCode);
+      text("#notice", error.status === 400 ? error.message : "Chưa khôi phục được phòng. Bấm Vào phòng để thử lại.");
+    });
+  } else openRoom("join", invitedCode);
+}
 else if (params.get("play") === "starfall") openRoom("create", "meteor", "expedition");
 else if (Object.hasOwn(info, selectedGame)) openRoom("create", selectedGame);

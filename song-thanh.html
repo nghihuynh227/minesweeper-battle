@@ -53,6 +53,8 @@
  .route-tool{grid-template-columns:max-content minmax(0,1fr);align-items:center;margin:0 0 7px}
  .route-tool small{grid-column:1/-1}
  .route-tool select:focus-visible,.variant-field select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.modal .lobby-link{display:inline-block;margin-top:12px;color:#f6e2b3;text-underline-offset:3px}
+.modal .lobby-link:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 </style>
 <link rel="stylesheet" href="/game-themes.css"></head>
 <body>
@@ -86,6 +88,7 @@
       </div>
       <button class="close" id="practice-game">Đấu với máy (AI)</button>
       <button class="close" id="local-game">Hai người cùng máy</button>
+      <div><a href="/#games" class="lobby-link">Về sảnh PlayGrid</a></div>
     </div>
     <div id="network-room" hidden>
       <p id="room-status"></p><p id="room-mode"></p>
@@ -397,10 +400,11 @@ function setMode(next){
   }else if(next==='ended'){
     title.textContent=winner===null?'Hai thành cùng thất thủ':TEAMS[winner].name+' chiến thắng!';
     const score=auth?'Nhà chính của bạn còn '+sides[online.you].hp+' máu.':
-      'Thành Lam còn '+sides[0].hp+' máu, Thành Đỏ còn '+sides[1].hp+' máu.';
+      'Thành Lam còn '+match.sides[0].hp+' máu, Thành Đỏ còn '+match.sides[1].hp+' máu.';
     message.textContent='Trận kết thúc sau '+timer.textContent+'. '+score;
-    const reports=auth?[sides[online.you]]:sides;
-    matchStats.textContent=reports.map(({team,stats})=>
+    const reports=auth?[[TEAMS[online.you],sides[online.you].stats]]:
+      match.sides.map(({stats},index)=>[TEAMS[index],stats]);
+    matchStats.textContent=reports.map(([team,stats])=>
       team.name+' · '+stats.sent+' lượt gửi lính · '+stats.kills+' lính địch bị hạ · '+stats.breaches+' sát thương công thành · '+stats.demolished+' công trình bị phá · '+stats.loot+' vàng cướp được'
     ).join(' | ');
     primary.textContent='Chơi trận mới';

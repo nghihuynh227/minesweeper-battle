@@ -23,9 +23,21 @@
 
 <main class="wrap">
   <div id="lobby-content">
+    <section class="hero" aria-labelledby="hero-title">
+      <img class="hero-art" src="/arcade-art/hero.webp" width="1360" height="580" fetchpriority="high" alt="">
+      <div class="hero-copy">
+        <h1 id="hero-title">PLAYGRID <span>ARCADE</span></h1>
+        <p class="hero-description">Chọn game, tạo phòng và gửi link cho bạn bè. Muốn vào trận ngay? Chơi Tank Battle với máy.</p>
+        <div class="hero-actions">
+          <a class="primary" href="#games"><span class="play-icon" aria-hidden="true"></span> Chọn game</a>
+          <button type="button" class="secondary" id="hero-join" aria-haspopup="dialog">Vào phòng</button>
+        </div>
+      </div>
+    </section>
+
     <section class="tank-quick" aria-labelledby="tank-quick-title">
       <div class="tank-quick-copy">
-        <span class="tank-quick-kicker">THỬ CHẾ ĐỘ MỚI</span>
+        <span class="tank-quick-kicker">CHƠI NHANH</span>
         <h2 id="tank-quick-title">Tank Battle: Relay 75s</h2>
         <p>Giữ trạm trung tâm để ghi điểm. Dẫn điểm khi hết 75 giây thì thắng.</p>
       </div>
@@ -34,24 +46,17 @@
         <a class="secondary" href="/tank?quick=1&amp;online=1">Mời bạn chơi</a>
       </div>
     </section>
-    <section class="hero" aria-labelledby="hero-title">
-      <img class="hero-art" src="/arcade-art/hero.webp" width="1360" height="580" fetchpriority="high" alt="">
-      <div class="hero-copy">
-        <p class="eyebrow"><span aria-hidden="true"></span> GAME NỔI BẬT</p>
-        <h1 id="hero-title">STAR<span>FALL</span></h1>
-        <p class="hero-description">Cùng đồng đội vượt mưa thiên thạch. Trong Viễn chinh, một người mở lõi hộ vệ, người kia bắn hạ.</p>
-        <button type="button" id="featured-game" aria-haspopup="dialog" class="primary"><span class="play-icon" aria-hidden="true"></span> Chơi Starfall: Viễn chinh</button>
-      </div>
-    </section>
 
     <section class="catalog" id="games" tabindex="-1" aria-labelledby="games-title">
       <div class="catalog-top">
         <div><h2 id="games-title">Tủ game</h2><p id="game-count" role="status">7 trò chơi</p></div>
+        <button type="button" id="featured-game" class="secondary catalog-feature" aria-haspopup="dialog">Chơi Starfall: Viễn chinh</button>
         <label class="search"><span class="search-icon" aria-hidden="true"></span><input type="search" id="game-search" placeholder="Tìm game" aria-label="Tìm game" autocomplete="off"></label>
       </div>
       <div class="filters" aria-label="Chế độ chơi">
         <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
         <button type="button" data-filter="duel" aria-pressed="false">Đối kháng</button>
+        <button type="button" data-filter="practice" aria-pressed="false">Đấu với máy / Solo</button>
         <button type="button" data-filter="coop" aria-pressed="false">Co-op</button>
       </div>
       <div class="cards">
@@ -61,19 +66,19 @@
             <span class="card-info"><span><strong>Starfall</strong><small>Bắn thiên thạch · Co-op</small></span><span class="card-play" aria-hidden="true"><span class="play-icon"></span></span></span>
           </button>
         </article>
-        <article class="game-card" data-category="duel">
+        <article class="game-card" data-category="duel practice">
           <a class="card" href="/tank">
             <img class="cover" src="/arcade-art/tank.webp" alt="" width="400" height="225" loading="lazy" decoding="async">
             <span class="card-info"><span><strong>Tank Battle</strong><small>Đấu xe tăng · 1v1</small></span><span class="card-play" aria-hidden="true"><span class="play-icon"></span></span></span>
           </a>
         </article>
-        <article class="game-card" data-category="coop">
+        <article class="game-card" data-category="coop practice">
           <a class="card" href="https://metal-slug-3-render.onrender.com/">
             <img class="cover" src="/arcade-art/tidebreak.webp" alt="" width="400" height="225" loading="lazy" decoding="async">
             <span class="card-info"><span><strong>Tidebreak Co-op</strong><small>Chạy bắn · Co-op</small></span><span class="card-play" aria-hidden="true"><span class="play-icon"></span></span></span>
           </a>
         </article>
-        <article class="game-card" data-category="duel">
+        <article class="game-card" data-category="duel practice">
           <a class="card" href="/crownward-siege">
             <img class="cover" src="/arcade-art/crownward.webp" alt="" width="400" height="225" loading="lazy" decoding="async">
             <span class="card-info"><span><strong>Crownward Siege</strong><small>Công thủ thành · 1v1</small></span><span class="card-play" aria-hidden="true"><span class="play-icon"></span></span></span>
@@ -135,7 +140,7 @@
       </div>
       <p id="mission-role" class="mission-role"></p>
     </section>
-    <div id="screen" class="screen" hidden><canvas id="board" width="960" height="540"></canvas><div id="result" hidden><p id="result-message" role="status"></p><button id="rematch" type="button" class="primary">Đấu lại</button></div></div>
+    <div id="screen" class="screen" hidden><canvas id="board" width="960" height="540" aria-label="Sân chơi"></canvas><div id="result" hidden><p id="result-message" role="status"></p><button id="rematch" type="button" class="primary">Đấu lại</button></div></div>
     <div class="controls" id="controls" hidden></div>
     <div class="touchpad" id="touchpad" aria-label="Điều khiển cảm ứng" hidden>
       <button data-key="ArrowLeft" aria-label="Trái">←</button><button data-key="ArrowUp" aria-label="Lên">↑</button><button data-key="ArrowDown" aria-label="Xuống">↓</button><button data-key="ArrowRight" aria-label="Phải">→</button><button data-key="Space">Bắn</button>
