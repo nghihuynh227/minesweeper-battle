@@ -10,23 +10,23 @@ $('file').onchange=async()=>{
   const token=++epoch; release();
   file=$('file').files[0];
   if($('run'))$('run').disabled=true;
-  if(!file){status('Chọn file để bắt đầu.');return}
+  if(!file){status('Choose a file to get started.');return}
   const selected=file;
-  status('Đang đọc ảnh…');
+  status('Loading image…');
   try {
     if(!selected.size||selected.size>30*1024*1024||(selected.type&&!types.has(selected.type))||
-        (!selected.type&&!/\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(selected.name)))throw Error('Chọn file ảnh được hỗ trợ, tối đa 30 MB.');
+        (!selected.type&&!/\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(selected.name)))throw Error('Choose a supported image up to 30 MB.');
     const bitmap=await createImageBitmap(selected);
     if(epoch!==token){bitmap.close();return}
     if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>24000000||Math.max(bitmap.width,bitmap.height)>8192){
-      bitmap.close();throw Error('Ảnh tối đa 24 megapixel và 8192 px mỗi cạnh.');
+      bitmap.close();throw Error('Images can be up to 24 megapixels and 8192 px on either side.');
     }
     source=bitmap;
-    $('details').textContent=bitmap.width+' × '+bitmap.height+' px · '+bytes(selected.size)+' · '+(selected.type||'ảnh');
+    $('details').textContent=bitmap.width+' × '+bitmap.height+' px · '+bytes(selected.size)+' · '+(selected.type||'image');
     $('details').hidden=false;
-    if(tool==='image-info'){status('Đã đọc thông tin ảnh.');return}
-    $('run').disabled=false; status('Ảnh sẵn sàng. Chọn thiết lập rồi xử lý.');
-  }catch(e){if(epoch===token)status(e?.message||'Không đọc được ảnh.',true)}
+    if(tool==='image-info'){status('Image details are ready.');return}
+    $('run').disabled=false; status('Image ready. Choose your settings and process it.');
+  }catch(e){if(epoch===token)status(e?.message||'Could not read this image.',true)}
 };
 if($('quality'))$('quality').oninput=()=>$('q').textContent=$('quality').value+'%';
 if($('ratio'))$('ratio').onchange=()=>$('custom').hidden=$('ratio').value!=='custom';
@@ -34,7 +34,7 @@ if($('run'))$('run').onclick=async()=>{
   if(!source)return;
   const token=epoch, selected=file;
   clearDownload();
-  $('run').disabled=true; status('Đang xử lý ảnh…');
+  $('run').disabled=true; status('Processing image…');
   try{
     let {width:w,height:h}=source, sw=w,sh=h,sx=0,sy=0, imageW=w,imageH=h;
     const type=$('format')?.value||'image/png', angle=Number($('rotation')?.value||0);
@@ -52,7 +52,7 @@ if($('run'))$('run').onclick=async()=>{
     }
     const swapped=angle===90||angle===270;
     const outW=swapped?imageH:imageW,outH=swapped?imageW:imageH;
-    if(outW*outH>24000000||Math.max(outW,outH)>8192)throw Error('Kết quả quá lớn. Hãy giảm kích thước.');
+    if(outW*outH>24000000||Math.max(outW,outH)>8192)throw Error('Output is too large. Choose smaller dimensions.');
     const cv=document.createElement('canvas');
     cv.width=outW;cv.height=outH;
     const ct=cv.getContext('2d');
@@ -67,7 +67,7 @@ if($('run'))$('run').onclick=async()=>{
     const ext=type==='image/jpeg'?'jpg':type.split('/')[1];
     showDownload(blob,filename(selected,tool,ext),$('preview'));
     let msg=outW+' × '+outH+' px · '+bytes(selected.size)+' → '+bytes(blob.size);
-    if(tool==='compress-image')msg+=blob.size<selected.size?' · Giảm '+Math.round((1-blob.size/selected.size)*100)+'%.':' · Không giảm; hãy thử chất lượng thấp hơn.';
+    if(tool==='compress-image')msg+=blob.size<selected.size?' · '+Math.round((1-blob.size/selected.size)*100)+'% smaller.':' · The output is not smaller. Try a lower quality.';
     status(msg);
   }catch(e){if(epoch===token)status(e.message,true)}
   finally{if(epoch===token)$('run').disabled=false}

@@ -8,7 +8,7 @@ export const bytes=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/10485
 export const number=(id,min,max)=>{
   const el=$(id),v=el.valueAsNumber;
   if(!Number.isFinite(v)||v<min||v>max||(el.step==='1'&&!Number.isInteger(v))) {
-    throw new Error('Kiểm tra ô “'+el.labels?.[0]?.textContent+'” ('+min+'–'+max+').');
+    throw new Error('Check the field “'+el.labels?.[0]?.textContent+'” ('+min+'–'+max+').');
   }
   return v;
 };
@@ -32,5 +32,5 @@ export function clearDownload(){
 }
 export function canvasBlob(canvas,type='image/png',quality){
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>
-    blob&&blob.type===type?resolve(blob):reject(new Error('Trình duyệt không hỗ trợ xuất định dạng đã chọn.')),type,quality));
+    blob&&blob.type===type?resolve(blob):reject(new Error('Your browser does not support the selected output format.')),type,quality));
 }

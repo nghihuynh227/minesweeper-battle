@@ -10,6 +10,8 @@
     "node": ">=18"
   },
   "dependencies": {
+    "diff": "9.0.0",
+    "harper.js": "2.4.0",
     "three": "0.160.1"
   }
 }

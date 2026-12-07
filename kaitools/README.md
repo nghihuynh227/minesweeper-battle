@@ -1,7 +1,8 @@
 # KaiTools
-Run `node kaitools/build.cjs` from the repository root, then serve `kaitools/dist`
+Run `npm ci` and then `node kaitools/build.cjs` from the repository root, then serve `kaitools/dist`
 as the root of a static HTTP server. The build runs the original logic smoke
-checks and writes a page for every tool. No npm dependencies are required.
+checks and writes a page for every tool. It copies the pinned Harper and jsdiff
+assets and their licenses from the dependency tree.
 
 The existing Render service builds this folder from the `kaitools-web` branch.
 File input uses local browser object URLs. There are no uploads or media
@@ -15,3 +16,9 @@ Media support:
   side when encoding video. It is not a frame-accurate editor.
 - The client installs no codecs and never forces an extension that does not
   match the selected recorder MIME type. Some browsers only support WebM.
+
+Writing and comparison:
+- Harper runs in a dedicated worker, loaded only when checking text.
+- Standard rewriting is rules-based; browser AI is offered only when supported.
+- Text compare accepts up to 4,000 lines and 500,000 characters per side.
+- No writing or comparison text is sent to a server.
